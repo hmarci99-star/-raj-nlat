@@ -91,7 +91,13 @@ function illeszt(szoveg, sorok) {
 // mezo nélkül: két ár esetén a nagyobb a bolti, a kisebb a kedvezményes.
 // mezo = 'bolti' / 'kedvezmenyes': a PDF csak ezt az árat tartalmazza; ha mégis
 // két ár van a sorban, a bolti a nagyobb, a kedvezményes a kisebb.
-function arakSzamokbol(szamok, mennyiseg, mezo = null) {
+// bruttoOsszeg: a táblázat oszlopai "Mennyiség | Nettó egységár | Nettó érték | Bruttó érték" – ilyenkor a sor
+// utolsó száma a bruttó sorösszeg, a bruttó egységár ebből és a mennyiségből jön (a nettó árak nem kellenek).
+function arakSzamokbol(szamok, mennyiseg, mezo = null, { bruttoOsszeg = false } = {}) {
+  if (bruttoOsszeg && mennyiseg > 0 && szamok.length >= 2) {
+    const ar = Math.round((szamok.at(-1) / mennyiseg) * 100) / 100;
+    return mezo ? { [mezo]: ar } : { bolti: ar, kedvezmenyes: null };
+  }
   let n = [...szamok];
   if (n.length >= 2 && n[0] === mennyiseg) n = n.slice(1);
   // Soronkénti összeg (érték) felismerése: ár × mennyiség. A boltok az egységárat
@@ -144,7 +150,7 @@ export const nemTetelNev = (nev) => NEM_TETEL.test(` ${nev}`) || nev.includes('%
 
 // Egy tételhez nem köthető sorból új tétel javaslata: megnevezés, mennyiség,
 // egység és ár(ak). Ha a sor nem tételnek látszik, null.
-export function ujTetelJelolt(sor, mezo = null) {
+export function ujTetelJelolt(sor, mezo = null, opciok = {}) {
   const { szamok, szoveg } = sorVegiSzamok(sor);
   if (szamok.length === 0) return null;
   const menny = mennyisegASorban(sor, szoveg);
@@ -155,7 +161,7 @@ export function ujTetelJelolt(sor, mezo = null) {
   if (!menny && szamok.length < 2) return null;
   const mennyiseg = menny?.mennyiseg ?? 1;
   const egyseg = menny?.egyseg ?? 'db';
-  const ar = arakSzamokbol(szamok, mennyiseg, mezo);
+  const ar = arakSzamokbol(szamok, mennyiseg, mezo, opciok);
   if (!ar || !Object.values(ar).some((v) => v >= 10)) return null;
 
   const t = nevTisztitas(szoveg);
@@ -173,6 +179,13 @@ function nevTisztitas(szoveg) {
   // "UH-499811", "PIP_KAB32-45") nem kell: levágjuk.
   const csz = nev.match(/^(\d{4,}|(?=[A-Z0-9_./-]*\d)[A-Z][A-Z0-9]*[_-][A-Z0-9_./-]+)\s+(.*)$/);
   if (csz) nev = csz[2];
+  // Az előző tétel ide tördelt vége ("(600m/karton) REH_11301211100 Rehau …"): a bolti kód előtti rész nem ehhez tartozik.
+  const kozepen = nev.match(/^.*?\s((?=[A-Z0-9_]*\d)[A-Z]{2,5}_[A-Z0-9][A-Z0-9_.-]*)\s+(\S.*)$/);
+  if (kozepen) nev = kozepen[2];
+  // Felesleges zárójeles részek: régi cikkszám, kiszerelés ("(régi: 366100-008)", "(100db/doboz)").
+  nev = nev.replace(/\s*\(\s*régi:[^)]*\)/gi, '')
+    .replace(/\s*\(\s*\d+\s*(?:db|m|pár)?\s*\/\s*(?:doboz|csomag|karton|kaloda|zsák|raklap|tekercs)\s*\)/gi, '')
+    .replace(/\s{2,}/g, ' ').trim();
   nev = nev.replace(/[\s–:;|-]+$/, '').trim();
   if ((nev.match(/\p{L}/gu) ?? []).length < 3 || nemTetelNev(nev)) return null;
   return { nev };
@@ -211,7 +224,11 @@ export function anyagListaBeolvasas(text) {
 // mezo: null (mindkét ár a szövegben), 'bolti' vagy 'kedvezmenyes' (külön PDF).
 // Eredmény: { arak: Map(kulcs -> {bolti?, kedvezmenyes?}), mennyisegek: Map(kulcs -> PDF szerinti mennyiség,
 // ha eltér a listától), jeloltek: [új tétel], nemIllesztett: [sor] }.
+// A fejléc alapján: nettó és bruttó sorösszeg oszlop is van ("Nettó érték … Bruttó érték").
+export const bruttoOsszegesTablazat = (text) => /nett[óo]\s*érték/i.test(text) && /brutt[óo]\s*érték/i.test(text);
+
 export function boltValaszBeolvasas(text, sorok, mezo = null) {
+  const opciok = { bruttoOsszeg: bruttoOsszegesTablazat(text) };
   const arak = new Map();
   const mennyisegek = new Map();
   const jeloltek = [];
@@ -227,7 +244,8 @@ export function boltValaszBeolvasas(text, sorok, mezo = null) {
     // a mennyiség- és az összegoszlopot az árak közül.
     const menny = tetel && mennyisegASorban(sor, szoveg);
     const pdfMenny = menny && menny.egyseg === egysegNormal(tetel.egyseg) ? menny.mennyiseg : null;
-    const ar = tetel && arakSzamokbol(szamok, pdfMenny ?? tetel.mennyiseg, mezo);
+    // Bruttó sorösszegből a PDF szerinti mennyiséggel kell osztani (akkor is, ha az egység más néven szerepel).
+    const ar = tetel && arakSzamokbol(szamok, opciok.bruttoOsszeg ? (menny?.mennyiseg ?? pdfMenny ?? tetel.mennyiseg) : (pdfMenny ?? tetel.mennyiseg), mezo, opciok);
     if (tetel && ar) {
       const k = tetelKulcs(tetel);
       const q = pdfMenny ?? tetel.mennyiseg;
@@ -251,7 +269,7 @@ export function boltValaszBeolvasas(text, sorok, mezo = null) {
       }
       continue;
     }
-    const jelolt = ujTetelJelolt(sor, mezo);
+    const jelolt = ujTetelJelolt(sor, mezo, opciok);
     if (jelolt) jeloltek.push(jelolt);
     else nemIllesztett.push(sor);
   }

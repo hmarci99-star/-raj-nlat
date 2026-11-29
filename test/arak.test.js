@@ -254,3 +254,23 @@ test('anyagszükséglet PDF-ből: megnevezés, mennyiség, egység, árak nélk�
   assert.deepEqual([fischer.cikk, fischer.cikkszam, fischer.mennyiseg], ['Fischer ED 18 beütőszeg 200 db/doboz', undefined, 200]);
   assert.deepEqual(t.find((x) => x.cikk.startsWith('Rothenberger')).mennyiseg, 0.3);
 });
+
+test('nettó és bruttó sorösszeges táblázat: a bruttó egységár a bruttó értékből jön', () => {
+  const szoveg = [
+    'Saját cikkszám\tMennyiség\tNettó\tNettó érték Bruttó érték Dev.',
+    '1.\tBME_9999004600 1/2´´ vízóra csatlakozó pár\t1,0 pár\t1 666\t1 666\t2 116 Ft',
+    '9.\tREH_11301311100 Rehau Rautitan Stabil PEXa/Al/PEHD ötrétegű cső, 20x2.9mm, 100m/tek\t20,0 fm\t1 865\t37 300\t47 371 Ft',
+    '11.\t(600m/karton) REH_11301211100 Rehau Rautitan Stabil PEXa/Al/PEHD ötrétegű cső, 16.2x2.6mm, 100m/tek\t10,0 fm\t1 400\t14 000\t17 780 Ft',
+    '8.\tREH_14563591001 Rehau RX 20-1/2´´ belső menetes rövid falikorong (régi: 366100-008)\t4,0 db\t5 832\t23 328\t29 627 Ft',
+  ].join('\n');
+  const lista = [{ cikk: 'Rehau Rautitan Stabil cső 20x2,9 mm', egyseg: 'fm', mennyiseg: 12 }];
+  for (const mezo of ['bolti', 'kedvezmenyes']) {
+    const e = boltValaszBeolvasas(szoveg, lista, mezo);
+    assert.deepEqual(e.arak.get('Rehau Rautitan Stabil cső 20x2,9 mm|fm'), { [mezo]: 2368.55 });
+    assert.deepEqual(e.jeloltek.map((j) => [j.cikk, j.mennyiseg, j.ar[mezo]]), [
+      ['1/2´´ vízóra csatlakozó pár', 1, 2116],
+      ['Rehau Rautitan Stabil PEXa/Al/PEHD ötrétegű cső, 16.2x2.6mm, 100m/tek', 10, 1778],
+      ['Rehau RX 20-1/2´´ belső menetes rövid falikorong', 4, 7406.75],
+    ]);
+  }
+});
