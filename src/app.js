@@ -2592,8 +2592,8 @@ function regiAjanlatSzerkeszto(r = null) {
         <label class="mezo"><span>Kivitelezés kezdete (nem kötelező)</span><input name="kezdes" type="date"></label>
         <label class="mezo"><span>Hány nap?</span><input name="napok" type="number" min="1" step="1" placeholder="pl. 4"></label>
       </div>
-      <label class="mezo"><span>Anyag összesen, bruttó (ha nem tételesen adod meg)</span>
-        <input name="anyagOsszeg" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 615900" value="${escape(regi.anyagOsszeg ?? '')}"></label>
+      <label class="mezo"><span>Anyag összesen, bruttó (a tételek bolti árából számolja, felülírható)</span>
+        <input name="anyagOsszeg" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 615900" value="${escape(regi.anyagOsszeg ?? '')}"${regi.anyagOsszegKezi ? ' data-kezi="1"' : ''}></label>
       <div class="mezo"><span>Anyag tételesen (nem kötelező)</span>
         <div class="actions kicsi-gombok"><label class="button kicsi fajl-gomb-kicsi" for="regi-pdf" data-ikon="feltolt">Bolti / ajánlat PDF</label>
           <input type="file" id="regi-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
@@ -2630,7 +2630,9 @@ function regiAjanlatSzerkeszto(r = null) {
       // Ha nincs tételes anyag, az összeg egy "Anyag" tételként kerül be (így a teljes ajánlatban is számol).
       const benne = tetelesen.length || !anyagOsszeg ? tetelesen
         : [{ be: true, cikk: 'Anyag (az elfogadott ajánlat szerint)', mennyiseg: 1, egyseg: 'tétel', ar: anyagOsszeg, osszesitett: true }];
-      const anyagBolti = Math.round(benne.reduce((ö, t) => ö + (t.ar ?? 0) * t.mennyiseg, 0));
+      // Kézzel átírt anyagösszeg (pl. kerekített régi ajánlat) felülírja a tételek összegét.
+      const anyagKezi = Boolean(urlap.elements.anyagOsszeg.dataset.kezi) && anyagOsszeg > 0;
+      const anyagBolti = anyagKezi ? anyagOsszeg : Math.round(benne.reduce((ö, t) => ö + (t.ar ?? 0) * t.mennyiseg, 0));
       const munkaOssz = munkadij.reduce((ö, m) => ö + m.osszeg, 0);
       const beszerzes = urlap.elements.beszerzes.value === '' ? null : Math.round(Number(urlap.elements.beszerzes.value));
       const datum = urlap.elements.datum.value || maISO();
@@ -2657,7 +2659,7 @@ function regiAjanlatSzerkeszto(r = null) {
           plusz: benne.map((t) => ({ cikk: t.cikk, egyseg: t.egyseg, mennyiseg: t.mennyiseg, forras: 'regi' })),
           arak,
           adatok: { ugyfel: { nev: urlap.elements.nev.value.trim(), cim: urlap.elements.cim.value.trim() }, ajanlat: { datum } },
-          regi: { anyag, munkadij, beszerzes, beszerzesKezi: Boolean(urlap.elements.beszerzes.dataset.kezi), anyagOsszeg: anyagOsszeg || '' },
+          regi: { anyag, munkadij, beszerzes, beszerzesKezi: Boolean(urlap.elements.beszerzes.dataset.kezi), anyagOsszeg: anyagOsszeg || '', anyagOsszegKezi: anyagKezi },
         },
       });
       if (urlap.elements.tudastar.checked) armemoriaRogzites(tudastarba, datum);
@@ -2717,7 +2719,10 @@ function regiAjanlatSzerkeszto(r = null) {
       if (k !== '') vanKedv = true;
       kedv += (k === '' ? b : Number(k) || 0) * q;
     }
-    if (!anyag) anyag = Number(urlap.elements.anyagOsszeg.value) || 0;
+    // A bruttó anyagösszeg a bolti árakból számolódik, amíg kézzel át nem írod (üresre törölve újra számol).
+    const anyagMezo = urlap.elements.anyagOsszeg;
+    if (!anyagMezo.dataset.kezi && urlap.querySelector('.regi-sor')) anyagMezo.value = anyag > 0 ? Math.round(anyag) : '';
+    if (anyagMezo.dataset.kezi || !anyag) anyag = Number(anyagMezo.value) || 0;
     // A beszerzés a kedvezményes árakból számolódik, amíg kézzel át nem írod (üresre törölve újra számol).
     if (vanKedv && !beszerzesMezo.dataset.kezi) beszerzesMezo.value = Math.round(kedv);
     const munka = [...urlap.querySelectorAll('.rm-osszeg')].reduce((ö, el) => ö + (Number(el.value) || 0), 0);
@@ -2725,6 +2730,9 @@ function regiAjanlatSzerkeszto(r = null) {
     urlap.querySelector('.regi-osszeg').innerHTML = `Anyag <strong>${penz(Math.round(anyag))}</strong> + munkadíj <strong>${penz(munka)}</strong> = <strong>${penz(Math.round(anyag + munka))}</strong>`
       + (besz !== null ? `<br><span class="muted">Beszerzés ${penz(Math.round(besz))} · anyaghaszon <strong>${penz(Math.round(anyag - besz))}</strong> · profit <strong>${penz(Math.round(anyag - besz + munka))}</strong></span>` : '');
   };
+  urlap.elements.anyagOsszeg.addEventListener('input', (ev) => {
+    if (ev.target.value === '') delete ev.target.dataset.kezi; else ev.target.dataset.kezi = '1';
+  });
   beszerzesMezo.addEventListener('input', () => {
     if (beszerzesMezo.value === '') delete beszerzesMezo.dataset.kezi; else beszerzesMezo.dataset.kezi = '1';
   });
