@@ -137,9 +137,41 @@ export const ANYAG_CSOPORTOK = [
 
 export const anyagCsoport = (cikk) => ANYAG_CSOPORTOK.find((c) => c.minta.test(cikk)).nev;
 
-export function anyaglistaSzoveg(sorok) {
-  // Egyszerű lista: soronként egy tétel, ábécérendben (így az azonos fajták egymás alá kerülnek), sorszám és csoportcím nélkül.
+// Márka (gyártó) a tétel nevéből: az első szó, ha nagybetűs és márkának látszik (Rehau, Pipelife, Grohe, TDM…).
+// Ami nem márkával kezdődik (pl. "1/2" sarokszelep", "8-as anya"), az az "Egyéb" csoportba kerül.
+const NEM_MARKA = new Set(['bojler', 'wc', 'mosdó', 'csaptelep', 'sarokszelep', 'golyóscsap', 'cső', 'csőhéj', 'idom', 'könyök',
+  'tömítés', 'teflon', 'teflonszalag', 'szifon', 'dűbel', 'tipli', 'csavar', 'anya', 'bilincs', 'kád', 'zuhany', 'radiátor', 'szelep']);
+const ISMERT_MARKAK = new Set(['rehau', 'pipelife', 'grohe', 'geberit', 'schell', 'kaiflex', 'alcaplast', 'alföldi', 'danfoss',
+  'hansgrohe', 'viega', 'wavin', 'uponor', 'valsir', 'tece', 'ariston', 'vaillant', 'bosch', 'junkers', 'stiebel', 'hajdu',
+  'riello', 'grundfos', 'wilo', 'ferro', 'mofém', 'tdm', 'rpp', 'hl', 'giacomini', 'caleffi', 'herz', 'oventrop', 'immergas',
+  'baxi', 'saunier', 'ideal', 'kludi', 'jika', 'roca', 'villeroy', 'ravak', 'kolo', 'sanit', 'mepa', 'fischer', 'rothenberger']);
+export function anyagMarka(cikk, gyakorisag = null) {
+  const elso = String(cikk).trim().split(/\s+/)[0] ?? '';
+  if (!/^\p{Lu}[\p{L}+-]*$/u.test(elso) || NEM_MARKA.has(elso.toLocaleLowerCase('hu'))) return null;
+  // Csak egyszer előforduló, nem csupa nagybetűs szó: inkább egyedi megnevezés, mint márka (pl. "Avabilincs").
+  if (ISMERT_MARKAK.has(elso.toLocaleLowerCase('hu'))) return elso;
+  if (gyakorisag && (gyakorisag.get(elso) ?? 0) < 2 && elso !== elso.toLocaleUpperCase('hu')) return null;
+  return elso;
+}
+
+// Márkánként csoportosítva: a legtöbb tételes márka elöl, ábécérendben; a márka nélküliek a végén.
+export function markaCsoportok(sorok) {
   const rend = new Intl.Collator('hu', { numeric: true, sensitivity: 'base' });
-  return [...sorok].sort((a, b) => rend.compare(a.cikk, b.cikk))
-    .map((s) => `${s.cikk} – ${String(s.mennyiseg).replace('.', ',')} ${s.egyseg}`).join('\n');
+  const gyakorisag = new Map();
+  for (const s of sorok) { const e = String(s.cikk).trim().split(/\s+/)[0]; gyakorisag.set(e, (gyakorisag.get(e) ?? 0) + 1); }
+  const csoportok = new Map();
+  for (const s of sorok) {
+    const m = anyagMarka(s.cikk, gyakorisag) ?? '';
+    if (!csoportok.has(m)) csoportok.set(m, []);
+    csoportok.get(m).push(s);
+  }
+  return [...csoportok].map(([marka, lista]) => ({ marka, sorok: lista.sort((a, b) => rend.compare(a.cikk, b.cikk)) }))
+    .sort((a, b) => (a.marka === '') - (b.marka === '') || b.sorok.length - a.sorok.length || rend.compare(a.marka, b.marka));
+}
+
+export function anyaglistaSzoveg(sorok) {
+  // Soronként egy tétel, márkánként egy blokkban (Rehau, Pipelife…), köztük üres sor; sorszám és címek nélkül.
+  return markaCsoportok(sorok)
+    .map((cs) => cs.sorok.map((s) => `${s.cikk} – ${String(s.mennyiseg).replace('.', ',')} ${s.egyseg}`).join('\n'))
+    .join('\n\n');
 }

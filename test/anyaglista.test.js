@@ -71,15 +71,23 @@ test('a könyvtár nem változik a felülírástól', () => {
   assert.equal(JSON.stringify([...konyvtar]), elotte);
 });
 
-test('e-mail szöveg: egyszerű lista ábécérendben, sorszám és csoport nélkül', () => {
+test('e-mail szöveg: márkánként egy blokkban, sorszám és cím nélkül, a márka nélküliek a végén', () => {
   assert.equal(
     anyaglistaSzoveg([
       { cikk: 'Schell Polar II fagybiztos kifolyószelep', mennyiseg: 1, egyseg: 'db' },
       { cikk: 'Rehau PX 20 T-idom', mennyiseg: 3, egyseg: 'db' },
-      { cikk: 'Kaiflex csőhéj 4x18 mm', mennyiseg: 2.5, egyseg: 'fm' },
+      { cikk: '1/2" csaptoldó 2cm', mennyiseg: 9, egyseg: 'db' },
+      { cikk: 'Pipelife KAEM lefolyócső 50/0,5 m', mennyiseg: 4, egyseg: 'db' },
       { cikk: 'Rehau PX 16 toldóhüvely', mennyiseg: 2, egyseg: 'db' },
+      { cikk: 'TDM menetes sárgaréz 1/2 közcsavar', mennyiseg: 1, egyseg: 'db' },
+      { cikk: 'Avabilincs 16-27', mennyiseg: 1, egyseg: 'db' },
+      { cikk: 'Pipelife KAB lefolyóív 50/45°', mennyiseg: 6, egyseg: 'db' },
     ]),
-    'Kaiflex csőhéj 4x18 mm – 2,5 fm\nRehau PX 16 toldóhüvely – 2 db\nRehau PX 20 T-idom – 3 db\nSchell Polar II fagybiztos kifolyószelep – 1 db',
+    'Pipelife KAB lefolyóív 50/45° – 6 db\nPipelife KAEM lefolyócső 50/0,5 m – 4 db\n\n'
+    + 'Rehau PX 16 toldóhüvely – 2 db\nRehau PX 20 T-idom – 3 db\n\n'
+    + 'Schell Polar II fagybiztos kifolyószelep – 1 db\n\n'
+    + 'TDM menetes sárgaréz 1/2 közcsavar – 1 db\n\n'
+    + '1/2" csaptoldó 2cm – 9 db\nAvabilincs 16-27 – 1 db',
   );
 });
 

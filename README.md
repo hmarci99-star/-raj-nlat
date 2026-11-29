@@ -122,7 +122,7 @@ Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, 
 
 ## Anyaglista a boltnak
 
-Az e-mailben (és a Másolás / Megosztás gombbal) a tételek egyszerű listában mennek: soronként egy tétel, ábécérendben, sorszám és csoportcím nélkül. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
+Az e-mailben (és a Másolás / Megosztás gombbal) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
 
 ## Boltok összevetése
 
@@ -164,7 +164,7 @@ Beállítás egyszer:
 
 ## Anyaglista szerkesztése ajánlatonként
 
-A lista a képernyőn is ugyanúgy csoportosítva és ábécérendben jelenik meg, mint a boltnak küldött levélben (Lefolyó, Csövek és csőhéjak, Idomok és falikorongok, Fűtés, Szerelvények és egyéb), így az azonos fajta tételek – pl. a 16-os és a 20-as cső – egymás alatt vannak.
+A lista a képernyőn is márkánként csoportosítva és ábécérendben jelenik meg, mint a boltnak küldött levélben.
 
 Az Anyag lépés listájában minden tétel mennyisége átírható, és a × gombbal törölhető. Ez csak az adott ajánlatra vonatkozik, a kiállás-csomagok nem változnak. Az átírt tételnél látszik a lista szerinti mennyiség és a „visszaállít” gomb; a törölt tételek a lista alatt („Törölt tételek ennél az ajánlatnál”) visszahozhatók. A kézi módosítás az ajánlattal együtt mentődik, és a boltnak küldött e-mailbe, az árakba és az ajánlatba is így kerül. Plusz tételnél a plusz tétel mennyisége változik, a törlés pedig magát a plusz tételt törli.
 

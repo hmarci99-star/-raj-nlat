@@ -1,6 +1,6 @@
 import { parseMunkadijTabla } from './csv.js';
 import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProjekt } from './munkadij.js';
-import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, ANYAG_CSOPORTOK, anyagCsoport } from './anyaglista.js';
+import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
 import { ugyfelAjanlatHtml, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
@@ -988,11 +988,8 @@ function megjelenitAnyag() {
     return;
   }
   const dupla = duplikaltak(e.sorok);
-  // Ugyanúgy csoportosítva és sorba rendezve, mint a boltnak küldött levélben (csövek, idomok, lefolyó…),
-  // így az azonos fajta tételek (pl. a 16-os és a 20-as cső) egymás alatt vannak.
-  const rend = new Intl.Collator('hu', { numeric: true, sensitivity: 'base' });
-  const csoportok = ANYAG_CSOPORTOK.map(({ nev }) => [nev, e.sorok.filter((s) => anyagCsoport(s.cikk) === nev)
-    .sort((a, b) => rend.compare(a.cikk, b.cikk))]).filter(([, l]) => l.length);
+  // Ugyanúgy, mint a boltnak küldött levélben: márkánként (Rehau, Pipelife…) egy blokkban, ábécérendben.
+  const csoportok = markaCsoportok(e.sorok).map((cs) => [cs.marka || 'Egyéb', cs.sorok]);
   const sorHtml = (s) => `
     <tr${s.keziElotte !== undefined ? ' class="kezi"' : ''}>
       <td class="cikk-oszlop">${escape(s.cikk)}${s.plusz ? ` <span class="cimke">${s.forras === 'pdf' ? 'bolt' : s.forras === 'ai' ? 'AI' : 'plusz'}</span>` : ''}</td>
