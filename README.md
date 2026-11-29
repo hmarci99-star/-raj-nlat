@@ -173,3 +173,10 @@ Ha ugyanaz a tétel két néven kerül a listára (pl. kézzel felvett „Rehau 
 ## Bevételszámláló
 
 Az Ajánlatok oldal tetején a „Bevétel” kártya mutatja a kiválasztott időszak (év vagy összes) bevételét: az elfogadott (elfogadva, kivitelezés, kész) ajánlatok végösszegét és a kézi tételeket, valamint a mostani hónap bevételét. A „+ Bevétel” gombbal ajánlat nélküli munkát, készpénzes javítást stb. lehet hozzáadni, a „− Levonás” gombbal korrigálni (megnevezés, dátum, összeg). A kézi tételek a „Kézi tételek” listában szerkeszthetők (a nevükre koppintva) és törölhetők, és bekerülnek a biztonsági mentésbe.
+
+## Sablonok, másolás, egy gombos küldés, napi teendők
+
+- **Sablonok** (Projekt lépés teteje): a mostani munka elmenthető névvel (pl. „Panel fürdő”); betöltéskor új ajánlat indul a kiállásokkal, munkákkal, plusz és kézzel átírt tételekkel – ügyfél, időpont, bolti árak és PDF-ek nélkül. A sablonok törölhetők, és bekerülnek a biztonsági mentésbe.
+- **Másolás** (Ajánlatok listában): egy korábbi ajánlatból ugyanígy új ajánlat indul.
+- **„Kész: PDF és küldés”** (Ajánlat lépés): elmenti az ajánlatot, „Ajánlat elküldve” állapotba teszi, megnyitja a PDF-mentést, utána egy gombbal a levelet az ügyfélnek (a PDF-et a gemkapoccsal kell csatolni).
+- **Teendők** (Ajánlatok teteje): mai/holnapi és a következő 7 nap időpontjai (felmérés, kivitelezés – a több napos kivitelezés minden napján), a 3+ napja elküldött, döntés nélküli ajánlatok („Hívd fel”), a 2+ napja a boltnak elküldött anyaglisták, és a 7+ napja változatlan felmérések. Rákoppintva megnyílik az ajánlat; a × mára elrejti.

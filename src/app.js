@@ -12,6 +12,7 @@ import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
 import { bevetelOsszesites } from './bevetel.js';
+import { teendok, munkaSablon } from './teendok.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
@@ -20,6 +21,8 @@ import {
 const MENTES_KULCS = 'arajanlat.projekt';
 const ARAK_KULCS = 'arajanlat.arak';
 const BOLTOK_KULCS = 'arajanlat.boltok';
+const SABLON_KULCS = 'arajanlat.sablonok'; // [{ id, nev, adat }]
+const TEENDO_REJTVE_KULCS = 'arajanlat.teendo-rejtve'; // { kulcs: 'ÉÉÉÉ-HH-NN' } – aznapra elrejtve
 const BEVETEL_KULCS = 'arajanlat.bevetelek'; // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
@@ -2504,6 +2507,93 @@ function megjelenitAjanlatAllapot() {
 }
 
 // Az Ajánlatok lépés: összesítés, szűrők, lista.
+// ---- Napi teendők (az Ajánlatok tetején) ----
+
+function megjelenitTeendok() {
+  const kartya = $('teendok-kartya');
+  const lista = teendok(allapot.ajanlatok, maISO(), betoltMentett(TEENDO_REJTVE_KULCS) ?? {});
+  kartya.hidden = !lista.length;
+  if (!lista.length) { kartya.innerHTML = ''; return; }
+  kartya.innerHTML = `<h2 class="kartya-fej"><span class="fej-ikon">${ikon('naptar')}</span>Teendők <span class="muted">(${lista.length})</span></h2>
+    <ul class="teendo-lista">${lista.map((t) => `<li class="teendo teendo-${t.tipus}">
+      <button type="button" class="teendo-szoveg" data-teendo-nyit="${t.id}"><span>${escape(t.szoveg)}</span>${t.al ? `<span class="muted">${escape(t.al)}</span>` : ''}</button>
+      <button type="button" class="sor-torles teendo-rejt" data-teendo-rejt="${escape(t.kulcs)}" aria-label="Mára elrejtés" title="Mára elrejtés">×</button>
+    </li>`).join('')}</ul>`;
+}
+
+// ---- Sablonok és másolás ----
+
+const sablonok = () => (betoltMentett(SABLON_KULCS) ?? []).filter((x) => x?.id && x?.adat);
+
+// Új (még nem mentett) ajánlat egy sablonból vagy egy korábbi ajánlat másolatából.
+async function sablonBetoltes(adat, nev) {
+  if (!(await mentetlenKezelese('sablon'))) return;
+  munkaBetoltes(adat, null);
+  nezetValtas('projekt');
+  kiir('projekt-ajanlat-nev', `Új ajánlat – ${nev}`);
+}
+
+function sablonAblak() {
+  const lista = sablonok();
+  szerkesztoAblak({
+    cim: 'Sablonok',
+    leiras: 'Egy sablon kitölti a kiállásokat, munkákat, plusz és kézzel átírt tételeket; az ügyfél és a bolti árak üresen maradnak.',
+    torzs: `${lista.length ? `<ul class="sablon-lista">${lista.map((x) => `<li>
+        <button type="button" class="kicsi sablon-betolt" data-sablon-betolt="${x.id}">${escape(x.nev)}</button>
+        <button type="button" class="sor-torles" data-sablon-torol="${x.id}" aria-label="Sablon törlése: ${escape(x.nev)}">×</button></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin:0">Még nincs sablon.</p>'}
+      <label class="mezo"><span>A mostani munka mentése sablonként – név</span><input name="nev" placeholder="Pl. Panel fürdő, Kazáncsere"></label>`,
+    mentes: (urlap) => {
+      const nev = urlap.elements.nev.value.trim();
+      if (!nev) { urlap.elements.nev.setCustomValidity('Adj nevet a sablonnak.'); urlap.elements.nev.reportValidity(); return false; }
+      const uj = sablonok().filter((x) => x.nev.toLowerCase() !== nev.toLowerCase());
+      uj.push({ id: `s${Date.now().toString(36)}`, nev, adat: munkaSablon(pillanatkep()) });
+      ment(SABLON_KULCS, uj);
+      return true;
+    },
+  });
+  [...document.querySelectorAll('.parbeszed-hatter')].at(-1)?.querySelector('button[type=submit]')?.replaceChildren('Mentés sablonként');
+}
+
+document.addEventListener('click', async (ev) => {
+  const betolt = ev.target.closest('[data-sablon-betolt]');
+  const torol = ev.target.closest('[data-sablon-torol]');
+  if (!betolt && !torol) return;
+  const s = sablonok().find((x) => x.id === (betolt ?? torol).dataset[betolt ? 'sablonBetolt' : 'sablonTorol']);
+  if (!s) return;
+  const hatter = ev.target.closest('.parbeszed-hatter');
+  if (torol) {
+    ment(SABLON_KULCS, sablonok().filter((x) => x.id !== s.id));
+    torol.closest('li')?.remove();
+    return;
+  }
+  hatter?.remove();
+  await sablonBetoltes(s.adat, s.nev);
+});
+
+// ---- „Kész: PDF és küldés” – mentés, Elküldve állapot, PDF, majd a levél az ügyfélnek ----
+
+async function ajanlatKeszKuldes(pdf) {
+  ajanlatMentese();
+  const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+  if (r && allapotAdat(r.allapot).csoport === 'folyamatban') {
+    r.allapot = 'elkuldve';
+    r.allapotValtozas = mostISO();
+    ajanlatokMentese();
+    megjelenitAjanlatAllapot();
+    megjelenitAjanlatok();
+  }
+  ugyfelEmailFrissites();
+  pdf('ugyfel');
+  const cimzett = olvasAdatok().ugyfel.email;
+  const v = await kerdes({
+    cim: 'Most küldd el az ügyfélnek',
+    szoveg: `Az ajánlat el van mentve, az állapota „Ajánlat elküldve”. Ha a PDF-et elmentetted, nyisd meg a levelet${cimzett ? ` (${cimzett})` : ''}, és a gemkapocs gombbal csatold.`,
+    gombok: [{ felirat: 'E-mail megnyitása', ertek: 'email', stilus: 'fo' }, { felirat: 'Bezárás', ertek: 'mégse', stilus: 'masodlagos' }],
+  });
+  if (v === 'email') window.location.href = $('email-ugyfel').href;
+}
+
 function megjelenitBevetel(evLista) {
   const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, allapot.ajanlatEv, maISO());
   const idoszak = allapot.ajanlatEv === 'mind' ? 'összesen' : `${allapot.ajanlatEv}-ben`;
@@ -2562,6 +2652,7 @@ function megjelenitAjanlatok() {
   if (allapot.ajanlatEv !== 'mind' && !evLista.includes(allapot.ajanlatEv)) allapot.ajanlatEv = 'mind';
   const o = osszesites(lista, allapot.ajanlatEv);
   kiir('jelveny-ajanlatok', o.fuggoDb ? String(o.fuggoDb) : '');
+  megjelenitTeendok();
   megjelenitBevetel(evLista);
   $('ajanlatok-osszesites').innerHTML = `
     <div class="ev-sor">
@@ -2594,6 +2685,7 @@ function megjelenitAjanlatok() {
       <div class="ak-muveletek">
         ${allapotValasztoHtml(r)}
         <button type="button" class="kicsi" data-ajanlat-muvelet="megnyit" data-id="${r.id}">${r.id === allapot.aktualisId ? 'Szerkesztés alatt' : 'Megnyitás'}</button>
+        <button type="button" class="kicsi button" data-ajanlat-muvelet="masol" data-id="${r.id}" aria-label="Másolás új ajánlatként: ${escape(r.ugyfel || 'névtelen ajánlat')}">Másolás</button>
         <button type="button" class="kicsi button ak-torles" data-ajanlat-muvelet="torol" data-id="${r.id}" aria-label="Törlés: ${escape(r.ugyfel || 'névtelen ajánlat')}">Törlés</button>
       </div>
     </li>`).join('')
@@ -2607,6 +2699,17 @@ const datumRovid = (iso) => {
 
 function ajanlatEsemenyek() {
   document.addEventListener('click', async (ev) => {
+    const tNyit = ev.target.closest('[data-teendo-nyit]');
+    const tRejt = ev.target.closest('[data-teendo-rejt]');
+    if (tNyit) { await ajanlatMegnyitasa(tNyit.dataset.teendoNyit); return; }
+    if (tRejt) {
+      const rejtve = Object.fromEntries(Object.entries(betoltMentett(TEENDO_REJTVE_KULCS) ?? {}).filter(([, d]) => d === maISO()));
+      rejtve[tRejt.dataset.teendoRejt] = maISO();
+      ment(TEENDO_REJTVE_KULCS, rejtve);
+      megjelenitTeendok();
+      return;
+    }
+    if (ev.target.closest('[data-sablonok]')) { sablonAblak(); return; }
     const uj = ev.target.closest('[data-bevetel-uj]');
     const szerk = ev.target.closest('[data-bevetel-szerk]');
     const torol = ev.target.closest('[data-bevetel-torol]');
@@ -2627,6 +2730,10 @@ function ajanlatEsemenyek() {
       else if (m === 'uj') ujAjanlat();
       else if (m === 'lista') nezetValtas('ajanlatok');
       else if (m === 'megnyit') ajanlatMegnyitasa(b.dataset.id);
+      else if (m === 'masol') {
+        const r = allapot.ajanlatok.find((x) => x.id === b.dataset.id);
+        if (r) await sablonBetoltes(munkaSablon(r.adat), `${r.ugyfel || 'névtelen ajánlat'} másolata`);
+      }
       else if (m === 'torol') {
         const r = allapot.ajanlatok.find((x) => x.id === b.dataset.id);
         if (!r || !(await megerosit('Ajánlat törlése', `Törlöd ezt az ajánlatot: ${r.ugyfel || 'névtelen ajánlat'}? Nem vonható vissza.`))) return;
@@ -2647,6 +2754,7 @@ function ajanlatEsemenyek() {
       if (!r) return;
       r.allapot = ev.target.value;
       r.modositva = mostISO();
+      r.allapotValtozas = mostISO();
       ajanlatokMentese();
       megjelenitAjanlatAllapot();
       megjelenitAjanlatok();
@@ -2659,7 +2767,7 @@ function ajanlatEsemenyek() {
   $('mentes-fajlba').addEventListener('click', () => {
     if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
     const tartalom = exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek });
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok() });
     const nev = `arajanlatok-${maISO()}.json`;
     const kesz = () => {
       try { localStorage.setItem(MENTES_IDO_KULCS, String(Date.now())); localStorage.removeItem(MENTES_HALASZT_KULCS); } catch { /* nem kötelező */ }
@@ -2718,6 +2826,7 @@ function ajanlatEsemenyek() {
       for (const m of r.beallitasok.rejtett ?? []) if (typeof m === 'string' && !allapot.rejtett.includes(m)) allapot.rejtett.push(m);
       ment(REJTETT_KULCS, allapot.rejtett);
       for (const k of r.beallitasok.bevetelek ?? []) if (k?.id && !allapot.bevetelek.some((x) => x.id === k.id)) allapot.bevetelek.push(k);
+      { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
       ment(BEVETEL_KULCS, allapot.bevetelek);
       if (typeof r.beallitasok.foglalasSablon === 'string' && !betoltMentett(FOGLALAS_SABLON_KULCS)) ment(FOGLALAS_SABLON_KULCS, r.beallitasok.foglalasSablon);
       ment(KIALLAS_AR_KULCS, allapot.kiallasArak);
@@ -3055,6 +3164,7 @@ async function indit() {
     if (r && allapotAdat(r.allapot).csoport === 'folyamatban') {
       r.allapot = 'elkuldve';
       r.modositva = mostISO();
+      r.allapotValtozas = mostISO();
       ajanlatokMentese();
       megjelenitAjanlatAllapot();
       megjelenitAjanlatok();
@@ -3066,6 +3176,7 @@ async function indit() {
   let gombbol = false;
   const pdf = (tipus) => { gombbol = true; nyomtat(tipus); window.print(); };
   $('pdf-ugyfel').addEventListener('click', () => pdf('ugyfel'));
+  $('ajanlat-kesz').addEventListener('click', () => ajanlatKeszKuldes(pdf));
   $('pdf-belso').addEventListener('click', () => pdf('belso'));
   window.addEventListener('beforeprint', () => { if (!gombbol) nyomtat('ugyfel'); });
   window.addEventListener('afterprint', () => { gombbol = false; document.title = eredetiCim; });
