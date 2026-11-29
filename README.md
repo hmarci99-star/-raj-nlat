@@ -45,7 +45,11 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 ## Felület
 
-Négy lépés, telefonon alul fülekkel: **Projekt**, **Anyag**, **Árak**, **Ajánlat**. Felül mindig látszik a munkadíj, az anyag és a végösszeg. A füleken kis szám mutatja az anyaglista tételeinek számát, és hogy hány tételnek van már bolti ára.
+Telefonon alul hét fül. Az első négy az aktuális ajánlat lépései: **Projekt**, **Anyag**, **Árak**, **Ajánlat**. A másik három:
+- **Ajánlatok:** napi teendők, az elmentett ajánlatok listája állapot szerinti szűréssel, „Ajánlat felvétele”.
+- **Bevétel:** bevétel és profit a teljesült munkákon, célok, társ / megosztás, havi bontás, az ajánlatok statisztikája, felül időszakválasztó.
+- **Beállítás:** ami minden ajánlatra érvényes: saját adatok (név, cím, adószám, foglalási link), az ajánlat állandó szövegei, munkasablonok, foglalási üzenet, AI beállítás, társ, biztonsági mentés, kinézet.
+ Felül mindig látszik a munkadíj, az anyag és a végösszeg. A füleken kis szám mutatja az anyaglista tételeinek számát, és hogy hány tételnek van már bolti ára.
 
 ## Kiállás-csomagok szerkesztése
 

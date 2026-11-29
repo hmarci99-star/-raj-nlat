@@ -315,6 +315,13 @@
       padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--text); }
     input[type=number] { width: 80px; text-align: right; }
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+    .link-gomb { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; min-height: 0; }
+    .beallitas-lista { display: grid; gap: 6px; }
+    .beallitas-sor { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
+      padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+    .beallitas-sor:hover { border-color: var(--accent); }
+    .beallitas-sor .muted { font-size: .85rem; font-weight: 400; }
+    .beallitas-mezok { display: grid; gap: 10px; }
     .check { display: flex; align-items: center; gap: 10px; min-height: 36px; }
     .muted { color: var(--muted); font-size: .9rem; }
     .megj { color: var(--muted); font-size: .78rem; margin: 6px 0 0; }
@@ -715,6 +722,12 @@
     <button type="button" class="ful" data-nezet="ajanlatok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M3 12.5h18"/></svg>
       Ajánlatok<span class="jelveny" id="jelveny-ajanlatok"></span></button>
+    <button type="button" class="ful" data-nezet="bevetel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      Bevétel</button>
+    <button type="button" class="ful" data-nezet="beallitasok">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      Beállítás</button>
   </div>
 </nav>
 
@@ -931,31 +944,8 @@
           <div class="actions kicsi-gombok"><a id="naptar-link" class="button kicsi" href="#" target="_blank" rel="noopener" data-ikon="naptar" aria-disabled="true">Google Naptárba</a>
             <span class="muted" id="naptar-tipp">Adj meg kezdést, és egy koppintással bekerül a naptáradba.</span></div>
         </fieldset>
-        <details>
-          <summary>Saját adataim (vállalkozó)</summary>
-          <label class="mezo"><span>Név</span><input name="vallalkozo.nev" autocomplete="organization"></label>
-          <label class="mezo"><span>Cím</span><input name="vallalkozo.cim" autocomplete="street-address"></label>
-          <label class="mezo"><span>Adószám</span><input name="vallalkozo.adoszam" autocomplete="off"></label>
-          <label class="mezo"><span>Telefon</span><input name="vallalkozo.telefon" type="tel" autocomplete="tel"></label>
-          <label class="mezo"><span>E-mail</span><input name="vallalkozo.email" type="email" autocomplete="email"></label>
-          <label class="mezo"><span>Időpontfoglalási link (Google Naptár)</span><input name="vallalkozo.foglalas" type="url" inputmode="url"
-            autocomplete="off" placeholder="https://calendar.app.google/…"></label>
-          <p class="megj" id="foglalas-tipp">Ha megadod, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, és az ügyfél maga foglalhat időpontot.</p>
-        </details>
-        <details>
-          <summary>Az ajánlat állandó szövegei (minden ajánlatra)</summary>
-          <label class="mezo"><span>Titulus az aláírásban</span><input name="vallalkozo.titulus" placeholder="Pl. Épületgépész kivitelező"></label>
-          <label class="mezo"><span>Anyag beszerzése</span><textarea name="vallalkozo.anyagSzoveg" rows="2"
-            placeholder="A beépülő anyagot a nagykereskedelmi partneremtől biztosítom, a helyszínre szállítva."></textarea></label>
-          <label class="mezo"><span>Fizetési feltételek (üresen kimarad)</span><textarea name="vallalkozo.fizetes" rows="2"
-            placeholder="Pl. Az anyag ára a beszerzéskor, a munkadíj ütemenként, az elvégzett munka átadásakor fizetendő."></textarea></label>
-          <label class="mezo"><span>Garancia</span><textarea name="vallalkozo.garancia" rows="2"
-            placeholder="Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik."></textarea></label>
-          <label class="mezo"><span>Nem tartalmazza</span><textarea name="vallalkozo.nemTartalmaz" rows="2"
-            placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
-          <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével).</p>
-        </details>
       </form>
+      <p class="megj">Saját adataid és az ajánlat állandó szövegei: <button type="button" class="link-gomb" data-ugras="beallitasok">Beállítások</button></p>
     </section>
 
     <section class="kartya">
@@ -984,7 +974,7 @@
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
         <h2 class="nezet-cim">Ajánlatok</h2>
-        <p class="nezet-leiras">Az elmentett ajánlatok, állapotuk és a profit az elfogadottakon.</p>
+        <p class="nezet-leiras">Az elmentett ajánlatok és állapotuk, a napi teendők.</p>
       </div>
       <div class="fej-gombok">
         <button type="button" class="kicsi button" data-regi-uj data-ikon="feltolt">Ajánlat felvétele</button>
@@ -992,10 +982,66 @@
       </div>
     </div>
     <section class="kartya teendok-kartya" id="teendok-kartya" hidden></section>
-    <section class="kartya" id="bevetel-kartya"></section>
-    <section class="kartya" id="ajanlatok-osszesites"></section>
     <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <ul class="ajanlat-lista" id="ajanlat-lista"></ul>
+  </div>
+
+  <!-- 6. Bevétel -->
+  <div class="nezet" id="nezet-bevetel" hidden>
+    <div class="nezet-fej">
+      <div class="nezet-fej-szoveg">
+        <h2 class="nezet-cim">Bevétel</h2>
+        <p class="nezet-leiras">Bevétel és profit a teljesült munkákon, célok, havi bontás, a társ része.</p>
+      </div>
+      <div class="fej-gombok" id="bevetel-ev"></div>
+    </div>
+    <section class="kartya" id="bevetel-kartya"></section>
+    <section class="kartya" id="ajanlatok-osszesites"></section>
+  </div>
+
+  <!-- 7. Beállítások -->
+  <div class="nezet" id="nezet-beallitasok" hidden>
+    <div class="nezet-fej">
+      <div class="nezet-fej-szoveg">
+        <h2 class="nezet-cim">Beállítások</h2>
+        <p class="nezet-leiras">Ami minden ajánlatra érvényes: saját adatok, szövegek, sablonok, mentés, kinézet.</p>
+      </div>
+    </div>
+    <section class="kartya beallitas-mezok">
+      <h2 data-ikon="szemely">Saját adataim</h2>
+      <p class="megj" style="margin-top:0">Az ajánlatokon, a leveleken és a PDF-eken jelennek meg.</p>
+        <label class="mezo"><span>Név</span><input form="adatok" name="vallalkozo.nev" autocomplete="organization"></label>
+        <label class="mezo"><span>Cím</span><input form="adatok" name="vallalkozo.cim" autocomplete="street-address"></label>
+        <label class="mezo"><span>Adószám</span><input form="adatok" name="vallalkozo.adoszam" autocomplete="off"></label>
+        <label class="mezo"><span>Telefon</span><input form="adatok" name="vallalkozo.telefon" type="tel" autocomplete="tel"></label>
+        <label class="mezo"><span>E-mail</span><input form="adatok" name="vallalkozo.email" type="email" autocomplete="email"></label>
+        <label class="mezo"><span>Időpontfoglalási link (Google Naptár)</span><input form="adatok" name="vallalkozo.foglalas" type="url" inputmode="url"
+          autocomplete="off" placeholder="https://calendar.app.google/…"></label>
+        <p class="megj" id="foglalas-tipp">Ha megadod, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, és az ügyfél maga foglalhat időpontot.</p>
+    </section>
+    <section class="kartya beallitas-mezok">
+      <h2 data-ikon="dokumentum">Az ajánlat állandó szövegei</h2>
+      <p class="megj" style="margin-top:0">Minden ajánlatra érvényesek.</p>
+        <label class="mezo"><span>Titulus az aláírásban</span><input form="adatok" name="vallalkozo.titulus" placeholder="Pl. Épületgépész kivitelező"></label>
+        <label class="mezo"><span>Anyag beszerzése</span><textarea form="adatok" name="vallalkozo.anyagSzoveg" rows="2"
+          placeholder="A beépülő anyagot a nagykereskedelmi partneremtől biztosítom, a helyszínre szállítva."></textarea></label>
+        <label class="mezo"><span>Fizetési feltételek (üresen kimarad)</span><textarea form="adatok" name="vallalkozo.fizetes" rows="2"
+          placeholder="Pl. Az anyag ára a beszerzéskor, a munkadíj ütemenként, az elvégzett munka átadásakor fizetendő."></textarea></label>
+        <label class="mezo"><span>Garancia</span><textarea form="adatok" name="vallalkozo.garancia" rows="2"
+          placeholder="Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik."></textarea></label>
+        <label class="mezo"><span>Nem tartalmazza</span><textarea form="adatok" name="vallalkozo.nemTartalmaz" rows="2"
+          placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
+        <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével).</p>
+    </section>
+    <section class="kartya">
+      <h2 data-ikon="csavarkulcs">Sablonok és kapcsolatok</h2>
+      <div class="beallitas-lista">
+        <button type="button" class="beallitas-sor" data-sablonok><strong>Munkasablonok</strong><span class="muted">Gyakori munkák mentett kiállásai, egy koppintással betölthetők</span></button>
+        <button type="button" class="beallitas-sor" data-foglalas-kuldes><strong>Foglalási link és üzenet</strong><span class="muted">Az ügyfélnek küldött időpontfoglaló üzenet szövege</span></button>
+        <button type="button" class="beallitas-sor" data-ai-beallitas><strong>AI anyagjavaslat</strong><span class="muted">A Worker címe és jelszava, modell</span></button>
+        <button type="button" class="beallitas-sor" data-tars-beallitas><strong>Társ / profitmegosztás</strong><span class="muted">Nevek és a társ része a munkadíjból</span></button>
+      </div>
+    </section>
     <section class="kartya">
       <h2 data-ikon="letolt">Biztonsági mentés</h2>
       <p class="megj" style="margin-top:0">Az ajánlatok ezen az eszközön tárolódnak. Mentsd őket fájlba, hogy másik eszközre átvihesd, vagy ne vesszenek el.</p>
@@ -1007,7 +1053,7 @@
       <p class="muted" id="mentes-uzenet" aria-live="polite"></p>
     </section>
     <section class="kartya">
-      <h2>Kinézet</h2>
+      <h2 data-ikon="szikra">Kinézet</h2>
       <div class="tema-valaszto" role="group" aria-label="Kinézet">
         <button type="button" class="tema-gomb" data-tema="kek"><span class="tema-minta" style="background:#1f5fbf"></span>Kék</button>
         <button type="button" class="tema-gomb" data-tema="narancs"><span class="tema-minta" style="background:#e8711c"></span>Narancs</button>
@@ -1030,10 +1076,9 @@
         beallit(document.documentElement.dataset.tema || 'kek');
       })();
     </script>
-    <div class="tovabb"></div>
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=399e483272"></script>
+<script type="module" src="dist/app.js?v=716c7ccf21"></script>
 </body>
 </html>

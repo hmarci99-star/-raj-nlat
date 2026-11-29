@@ -139,7 +139,7 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['projekt', 'anyag', 'arak', 'ajanlat', 'ajanlatok'];
+const NEZETEK = ['projekt', 'anyag', 'arak', 'ajanlat', 'ajanlatok', 'bevetel', 'beallitasok'];
 
 function nezetValtas(nev, gorget = true) {
   if (!NEZETEK.includes(nev)) nev = 'projekt';
@@ -2080,6 +2080,7 @@ function aiEsemenyek() {
   aiDiktalasBekotes();
   $('ai-keres').addEventListener('click', aiJavaslatKeres);
   $('ai-beallitas').addEventListener('click', () => aiBeallitasAblak());
+  document.addEventListener('click', (ev) => { if (ev.target.closest('[data-ai-beallitas]')) aiBeallitasAblak(); });
   $('ai-eredmeny').addEventListener('click', (ev) => {
     const elvet = ev.target.closest('[data-ai-elvet]');
     if (elvet) {
@@ -3143,16 +3144,12 @@ function megjelenitAjanlatok() {
   const o = osszesites(lista, allapot.ajanlatEv);
   kiir('jelveny-ajanlatok', o.fuggoDb ? String(o.fuggoDb) : '');
   megjelenitTeendok();
-  const bev = megjelenitBevetel();
-  $('ajanlatok-osszesites').innerHTML = `
-    <div class="ev-sor">
-      <label class="ev-valaszto"><span>Időszak</span>
-        <select id="ajanlat-ev">${['mind', ...evLista].map((e) => `<option value="${e}"${e === allapot.ajanlatEv ? ' selected' : ''}>${e === 'mind' ? 'Összes év' : e}</option>`).join('')}</select>
-      </label>
-    </div>
+  megjelenitBevetel();
+  $('bevetel-ev').innerHTML = `<label class="ev-valaszto"><span>Időszak</span>
+      <select id="ajanlat-ev">${['mind', ...evLista].map((e) => `<option value="${e}"${e === allapot.ajanlatEv ? ' selected' : ''}>${e === 'mind' ? 'Összes év' : e}</option>`).join('')}</select>
+    </label>`;
+  $('ajanlatok-osszesites').innerHTML = `<h2 class="kartya-fej"><span class="fej-ikon">${ikon('dokumentum')}</span>Ajánlatok</h2>
     <div class="kpi-racs">
-      <div class="kpi kpi-fo"><span class="kpi-cim">Profit a teljesült munkákon</span><span class="kpi-ertek">${penz(bev.profit)}</span>
-        <span class="kpi-al">${tarsBeallitas() ? `${escape(tarsBeallitas().sajatNev)} ${penz(bev.en)} · ${escape(tarsBeallitas().tarsNev)} ${penz(bev.tars)}${bev.varhatoProfit ? '; ' : ''}` : ''}${bev.varhatoProfit ? `várható még ${penz(bev.varhatoProfit)}` : (tarsBeallitas() ? '' : 'munkadíj + anyagon szerzett haszon')}</span></div>
       <div class="kpi"><span class="kpi-cim">Elfogadott</span><span class="kpi-ertek">${o.elfogadottDb} db</span>
         <span class="kpi-al">${o.elfogadasiArany === null ? 'még nincs lezárt ajánlat' : `elfogadási arány ${Math.round(o.elfogadasiArany * 100)}%`}</span></div>
       <div class="kpi"><span class="kpi-cim">Elfogadott érték</span><span class="kpi-ertek">${penz(o.bevetel)}</span><span class="kpi-al">az elfogadott ajánlatok összesen</span></div>
@@ -3160,7 +3157,7 @@ function megjelenitAjanlatok() {
     </div>`;
   $('ajanlat-szurok').innerHTML = SZUROK.map((f) => `<button type="button" class="szuro${f.kod === allapot.ajanlatSzuro ? ' aktiv' : ''}"
     data-szuro="${f.kod}" aria-pressed="${f.kod === allapot.ajanlatSzuro}">${f.nev}</button>`).join('');
-  const szurt = szur(lista, allapot.ajanlatSzuro, allapot.ajanlatEv);
+  const szurt = szur(lista, allapot.ajanlatSzuro, 'mind');
   $('ajanlat-lista').innerHTML = szurt.length ? szurt.map((r) => `
     <li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}" data-csoport="${ALLAPOTOK.find((a) => a.kod === r.allapot)?.csoport ?? 'folyamatban'}">
       <div class="ak-fej">
@@ -3675,12 +3672,15 @@ async function indit() {
   const mentettAdatok = betoltMentett(ADATOK_KULCS) ?? {};
   kitoltAdatok({ ...mentettAdatok, ajanlat: { datum: maISO(), ervenyesNap: 15, ...mentettAdatok.ajanlat } });
   let elonezetIdozito = null;
-  adatokForm.addEventListener('input', () => {
+  const adatokValtozas = () => {
     ment(ADATOK_KULCS, olvasAdatok());
     ugyfelEmailFrissites();
     clearTimeout(elonezetIdozito);
     elonezetIdozito = setTimeout(megjelenitKimenetek, 300);
-  });
+  };
+  adatokForm.addEventListener('input', adatokValtozas);
+  // A saját adatok és az állandó szövegek a Beállításokban vannak (form="adatok"), az eseményük oda buborékol.
+  $('nezet-beallitasok').addEventListener('input', (ev) => { if (ev.target.form === adatokForm) adatokValtozas(); });
   // Az ügyfélnek küldött e-mail után a mentett ajánlat "Ajánlat elküldve" állapotba kerül (ha még folyamatban volt).
   $('email-ugyfel').addEventListener('click', () => {
     ugyfelEmailFrissites();
