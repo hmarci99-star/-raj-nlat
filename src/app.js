@@ -2571,12 +2571,12 @@ function regiAjanlatSzerkeszto(r = null) {
   const tetelek = regi.anyag ?? (adat.plusz ?? []).map((t) => ({ cikk: t.cikk, mennyiseg: t.mennyiseg, egyseg: t.egyseg, ar: adat.arak?.[tetelKulcs(t)]?.bolti }));
   const munkak = regi.munkadij?.length ? regi.munkadij : [{ nev: 'Munkadíj', osszeg: '' }];
   szerkesztoAblak({
-    cim: r ? 'Régi ajánlat' : 'Régi ajánlat felvétele',
-    leiras: 'Töltsd fel a régi ajánlat vagy a bolti árajánlat PDF-jét, írd be a munkadíjat, és mentsd. Az ajánlatok, a statisztika és a bevétel között megjelenik.',
+    cim: r ? 'Felvett ajánlat' : 'Ajánlat felvétele kézzel vagy PDF-ből',
+    leiras: 'Egy máshol készült vagy korábban elfogadott ajánlat: elég az ügyfél, a munkadíj és az anyag összege – vagy az anyag tételesen, akár PDF-ből beolvasva.',
     torzs: `<div class="harmas">
         <label class="mezo"><span>Ügyfél neve</span><input name="nev" value="${escape(r?.ugyfel ?? '')}"></label>
         <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${escape(r?.datum ?? maISO())}"></label>
-        <label class="mezo"><span>Állapot</span><select name="allapot">${ALLAPOTOK.map((a) => `<option value="${a.kod}"${a.kod === (r?.allapot ?? 'kesz') ? ' selected' : ''}>${a.nev}</option>`).join('')}</select></label>
+        <label class="mezo"><span>Állapot</span><select name="allapot">${ALLAPOTOK.map((a) => `<option value="${a.kod}"${a.kod === (r?.allapot ?? 'elfogadva') ? ' selected' : ''}>${a.nev}</option>`).join('')}</select></label>
       </div>
       <label class="mezo"><span>Cím / a munka helye</span><input name="cim" value="${escape(r?.cim ?? '')}"></label>
       <label class="mezo"><span>Felvétel módja</span><select name="mod">
@@ -2586,7 +2586,9 @@ function regiAjanlatSzerkeszto(r = null) {
         <label class="mezo"><span>Kivitelezés kezdete (nem kötelező)</span><input name="kezdes" type="date"></label>
         <label class="mezo"><span>Hány nap?</span><input name="napok" type="number" min="1" step="1" placeholder="pl. 4"></label>
       </div>
-      <div class="mezo"><span>Anyag</span>
+      <label class="mezo"><span>Anyag összesen, bruttó (ha nem tételesen adod meg)</span>
+        <input name="anyagOsszeg" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 615900" value="${escape(regi.anyagOsszeg ?? '')}"></label>
+      <div class="mezo"><span>Anyag tételesen (nem kötelező)</span>
         <div class="actions kicsi-gombok"><label class="button kicsi fajl-gomb-kicsi" for="regi-pdf" data-ikon="feltolt">PDF beolvasása</label>
           <input type="file" id="regi-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
           <button type="button" class="kicsi button" id="regi-uj-sor">+ Tétel</button></div>
@@ -2613,12 +2615,18 @@ function regiAjanlatSzerkeszto(r = null) {
       const munkadij = [...urlap.querySelectorAll('.regi-munka')].map((sor) => ({
         nev: sor.querySelector('.rm-nev').value.trim() || 'Munkadíj', osszeg: Math.round(Number(sor.querySelector('.rm-osszeg').value) || 0),
       })).filter((m) => m.osszeg > 0);
-      const benne = anyag.filter((t) => t.be && t.mennyiseg > 0);
+      const anyagOsszeg = Math.round(Number(urlap.elements.anyagOsszeg.value) || 0);
+      const tetelesen = anyag.filter((t) => t.be && t.mennyiseg > 0);
+      // Ha nincs tételes anyag, az összeg egy "Anyag" tételként kerül be (így a teljes ajánlatban is számol).
+      const benne = tetelesen.length || !anyagOsszeg ? tetelesen
+        : [{ be: true, cikk: 'Anyag (az elfogadott ajánlat szerint)', mennyiseg: 1, egyseg: 'tétel', ar: anyagOsszeg, osszesitett: true }];
       const anyagBolti = Math.round(benne.reduce((ö, t) => ö + (t.ar ?? 0) * t.mennyiseg, 0));
       const munkaOssz = munkadij.reduce((ö, m) => ö + m.osszeg, 0);
       const beszerzes = urlap.elements.beszerzes.value === '' ? null : Math.round(Number(urlap.elements.beszerzes.value));
       const datum = urlap.elements.datum.value || maISO();
-      const arak = Object.fromEntries(benne.filter((t) => t.ar > 0).map((t) => [tetelKulcs(t), { bolti: t.ar }]));
+      const arak = Object.fromEntries(benne.filter((t) => t.ar > 0).map((t) => [tetelKulcs(t), { bolti: t.ar,
+        ...(t.osszesitett && beszerzes !== null ? { kedvezmenyes: beszerzes } : {}) }]));
+      const tudastarba = Object.fromEntries(Object.entries(arak).filter(([k]) => !benne.find((t) => t.osszesitett && tetelKulcs(t) === k)));
       const rekord = r ?? { id: ujAzonosito(), letrehozva: `${datum}T12:00:00.000Z`, regi: true };
       Object.assign(rekord, {
         modositva: mostISO(),
@@ -2637,10 +2645,10 @@ function regiAjanlatSzerkeszto(r = null) {
           plusz: benne.map((t) => ({ cikk: t.cikk, egyseg: t.egyseg, mennyiseg: t.mennyiseg, forras: 'regi' })),
           arak,
           adatok: { ugyfel: { nev: urlap.elements.nev.value.trim(), cim: urlap.elements.cim.value.trim() }, ajanlat: { datum } },
-          regi: { anyag, munkadij, beszerzes },
+          regi: { anyag, munkadij, beszerzes, anyagOsszeg: anyagOsszeg || '' },
         },
       });
-      if (urlap.elements.tudastar.checked) armemoriaRogzites(arak, datum);
+      if (urlap.elements.tudastar.checked) armemoriaRogzites(tudastarba, datum);
       if (urlap.elements.mod.value === 'teljes') {
         // Teljes értékű ajánlat: betöltés a szerkesztőbe (anyag plusz tételként a PDF áraival, kézi munkadíj),
         // mentés a kiválasztott állapottal; a régi nyilvántartási rekord helyére kerül.
@@ -2689,6 +2697,7 @@ function regiAjanlatSzerkeszto(r = null) {
     for (const sor of urlap.querySelectorAll('.regi-sor')) {
       if (sor.querySelector('.rs-be').checked) anyag += (Number(sor.querySelector('.rs-ar').value) || 0) * (Number(sor.querySelector('.rs-menny').value) || 0);
     }
+    if (!anyag) anyag = Number(urlap.elements.anyagOsszeg.value) || 0;
     const munka = [...urlap.querySelectorAll('.rm-osszeg')].reduce((ö, el) => ö + (Number(el.value) || 0), 0);
     urlap.querySelector('.regi-osszeg').innerHTML = `Anyag <strong>${penz(Math.round(anyag))}</strong> + munkadíj <strong>${penz(munka)}</strong> = <strong>${penz(Math.round(anyag + munka))}</strong>`;
   };
