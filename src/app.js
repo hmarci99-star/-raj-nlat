@@ -2477,6 +2477,7 @@ async function ajanlatMegnyitasa(id) {
   if (id === allapot.aktualisId) { nezetValtas('ajanlat'); return; }
   const r = allapot.ajanlatok.find((x) => x.id === id);
   if (!r) return;
+  if (r.regi) { regiAjanlatSzerkeszto(r); return; } // régi (beolvasott) ajánlat: saját szerkesztő
   if (!(await mentetlenKezelese('megnyitás'))) return;
   munkaBetoltes(r.adat, r.id);
   nezetValtas('ajanlat');
@@ -2509,6 +2510,147 @@ function megjelenitAjanlatAllapot() {
 }
 
 // Az Ajánlatok lépés: összesítés, szűrők, lista.
+// ---- Régi ajánlat felvétele (PDF-ből beolvasott anyag + kézi munkadíj) ----
+
+const regiAnyagSor = (t = {}) => `<div class="regi-sor">
+    <label class="regi-pipa"><input type="checkbox" class="rs-be" ${t.be === false ? '' : 'checked'} aria-label="Benne van"></label>
+    <input class="rs-cikk" placeholder="Megnevezés" value="${escape(t.cikk ?? '')}" aria-label="Megnevezés">
+    <input class="rs-menny" type="number" min="0" step="any" value="${t.mennyiseg ?? 1}" aria-label="Mennyiség" title="Mennyiség">
+    <input class="rs-egyseg" value="${escape(t.egyseg ?? 'db')}" aria-label="Egység" title="Egység">
+    <input class="rs-ar" type="number" min="0" step="any" placeholder="egységár, Ft" value="${t.ar ?? ''}" aria-label="Bruttó egységár" title="Bruttó egységár (Ft)">
+  </div>`;
+const regiMunkaSor = (m = {}) => `<div class="regi-munka">
+    <input class="rm-nev" placeholder="Pl. Alapszerelés" value="${escape(m.nev ?? '')}" aria-label="Munka megnevezése">
+    <input class="rm-osszeg" type="number" min="0" step="1" placeholder="Ft" value="${m.osszeg ?? ''}" aria-label="Munkadíj (Ft)">
+  </div>`;
+
+function regiAjanlatSzerkeszto(r = null) {
+  const adat = r?.adat ?? {};
+  const regi = adat.regi ?? {};
+  const tetelek = regi.anyag ?? (adat.plusz ?? []).map((t) => ({ cikk: t.cikk, mennyiseg: t.mennyiseg, egyseg: t.egyseg, ar: adat.arak?.[tetelKulcs(t)]?.bolti }));
+  const munkak = regi.munkadij?.length ? regi.munkadij : [{ nev: 'Munkadíj', osszeg: '' }];
+  szerkesztoAblak({
+    cim: r ? 'Régi ajánlat' : 'Régi ajánlat felvétele',
+    leiras: 'Töltsd fel a régi ajánlat vagy a bolti árajánlat PDF-jét, írd be a munkadíjat, és mentsd. Az ajánlatok, a statisztika és a bevétel között megjelenik.',
+    torzs: `<div class="harmas">
+        <label class="mezo"><span>Ügyfél neve</span><input name="nev" value="${escape(r?.ugyfel ?? '')}"></label>
+        <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${escape(r?.datum ?? maISO())}"></label>
+        <label class="mezo"><span>Állapot</span><select name="allapot">${ALLAPOTOK.map((a) => `<option value="${a.kod}"${a.kod === (r?.allapot ?? 'kesz') ? ' selected' : ''}>${a.nev}</option>`).join('')}</select></label>
+      </div>
+      <label class="mezo"><span>Cím / a munka helye</span><input name="cim" value="${escape(r?.cim ?? '')}"></label>
+      <div class="mezo"><span>Anyag</span>
+        <div class="actions kicsi-gombok"><label class="button kicsi fajl-gomb-kicsi" for="regi-pdf" data-ikon="feltolt">PDF beolvasása</label>
+          <input type="file" id="regi-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
+          <button type="button" class="kicsi button" id="regi-uj-sor">+ Tétel</button></div>
+        <p class="muted regi-uzenet" aria-live="polite" style="margin:0"></p>
+        <div class="regi-fej muted"><span></span><span>Megnevezés</span><span>Menny.</span><span>Egys.</span><span>Egységár</span></div>
+        <div class="regi-sorok">${tetelek.map(regiAnyagSor).join('')}</div>
+      </div>
+      <div class="mezo"><span>Munkadíj</span>
+        <div class="regi-munkak">${munkak.map(regiMunkaSor).join('')}</div>
+        <div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="regi-uj-munka">+ Munkadíj sor</button></div>
+      </div>
+      <label class="mezo"><span>Anyag beszerzési ára összesen (nem kötelező, a profithoz)</span>
+        <input name="beszerzes" type="number" min="0" step="1" value="${escape(regi.beszerzes ?? '')}"></label>
+      <label class="check"><input type="checkbox" name="tudastar" ${r ? '' : 'checked'}><span>A tételek nevének és árának mentése a tudástárba (ármemória, névjavaslatok, AI)</span></label>
+      <p class="regi-osszeg"></p>`,
+    mentes: (urlap) => {
+      const anyag = [...urlap.querySelectorAll('.regi-sor')].map((sor) => ({
+        be: sor.querySelector('.rs-be').checked,
+        cikk: sor.querySelector('.rs-cikk').value.trim().replace(/\s+/g, ' '),
+        mennyiseg: Number(sor.querySelector('.rs-menny').value) || 0,
+        egyseg: sor.querySelector('.rs-egyseg').value.trim() || 'db',
+        ar: sor.querySelector('.rs-ar').value === '' ? null : Number(sor.querySelector('.rs-ar').value),
+      })).filter((t) => t.cikk);
+      const munkadij = [...urlap.querySelectorAll('.regi-munka')].map((sor) => ({
+        nev: sor.querySelector('.rm-nev').value.trim() || 'Munkadíj', osszeg: Math.round(Number(sor.querySelector('.rm-osszeg').value) || 0),
+      })).filter((m) => m.osszeg > 0);
+      const benne = anyag.filter((t) => t.be && t.mennyiseg > 0);
+      const anyagBolti = Math.round(benne.reduce((ö, t) => ö + (t.ar ?? 0) * t.mennyiseg, 0));
+      const munkaOssz = munkadij.reduce((ö, m) => ö + m.osszeg, 0);
+      const beszerzes = urlap.elements.beszerzes.value === '' ? null : Math.round(Number(urlap.elements.beszerzes.value));
+      const datum = urlap.elements.datum.value || maISO();
+      const arak = Object.fromEntries(benne.filter((t) => t.ar > 0).map((t) => [tetelKulcs(t), { bolti: t.ar }]));
+      const rekord = r ?? { id: ujAzonosito(), letrehozva: `${datum}T12:00:00.000Z`, regi: true };
+      Object.assign(rekord, {
+        modositva: mostISO(),
+        allapotValtozas: rekord.allapot === urlap.elements.allapot.value ? rekord.allapotValtozas : mostISO(),
+        allapot: urlap.elements.allapot.value,
+        ugyfel: urlap.elements.nev.value.trim(),
+        cim: urlap.elements.cim.value.trim(),
+        datum,
+        osszeg: {
+          munkadij: munkaOssz, anyagBolti,
+          anyagKedvezmenyes: beszerzes ?? anyagBolti, anyagHaszon: beszerzes === null ? 0 : anyagBolti - beszerzes,
+          vegosszeg: munkaOssz + anyagBolti,
+        },
+        adat: {
+          projekt: uresProjekt(),
+          plusz: benne.map((t) => ({ cikk: t.cikk, egyseg: t.egyseg, mennyiseg: t.mennyiseg, forras: 'regi' })),
+          arak,
+          adatok: { ugyfel: { nev: urlap.elements.nev.value.trim(), cim: urlap.elements.cim.value.trim() }, ajanlat: { datum } },
+          regi: { anyag, munkadij, beszerzes },
+        },
+      });
+      if (!r) allapot.ajanlatok.push(rekord);
+      ajanlatokMentese();
+      if (urlap.elements.tudastar.checked) armemoriaRogzites(arak, datum);
+      megjelenitAjanlatok();
+      return true;
+    },
+    torles: r ? { felirat: 'Ajánlat törlése', kerdes: 'Törlöd ezt a régi ajánlatot? Nem vonható vissza.', vegrehajt: () => {
+      allapot.ajanlatok = allapot.ajanlatok.filter((x) => x.id !== r.id);
+      ajanlatokMentese();
+      megjelenitAjanlatok();
+    } } : null,
+  });
+  const hatter = [...document.querySelectorAll('.parbeszed-hatter')].at(-1);
+  const urlap = hatter.querySelector('form');
+  urlap.classList.add('regi-urlap');
+  const osszegFrissit = () => {
+    let anyag = 0;
+    for (const sor of urlap.querySelectorAll('.regi-sor')) {
+      if (sor.querySelector('.rs-be').checked) anyag += (Number(sor.querySelector('.rs-ar').value) || 0) * (Number(sor.querySelector('.rs-menny').value) || 0);
+    }
+    const munka = [...urlap.querySelectorAll('.rm-osszeg')].reduce((ö, el) => ö + (Number(el.value) || 0), 0);
+    urlap.querySelector('.regi-osszeg').innerHTML = `Anyag <strong>${penz(Math.round(anyag))}</strong> + munkadíj <strong>${penz(munka)}</strong> = <strong>${penz(Math.round(anyag + munka))}</strong>`;
+  };
+  urlap.addEventListener('input', osszegFrissit);
+  urlap.addEventListener('change', osszegFrissit);
+  urlap.addEventListener('click', (ev) => {
+    if (ev.target.closest('#regi-uj-sor')) { urlap.querySelector('.regi-sorok').insertAdjacentHTML('beforeend', regiAnyagSor()); osszegFrissit(); }
+    if (ev.target.closest('#regi-uj-munka')) urlap.querySelector('.regi-munkak').insertAdjacentHTML('beforeend', regiMunkaSor({ osszeg: '' }));
+  });
+  urlap.querySelector('#regi-pdf').addEventListener('change', async (ev) => {
+    const fajl = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!fajl) return;
+    const uz = urlap.querySelector('.regi-uzenet');
+    uz.textContent = `${fajl.name} beolvasása…`;
+    try {
+      const szoveg = await pdfSzoveg(fajl);
+      // Árakkal (bolti árajánlat, régi ügyfélajánlat), vagy ha nincs ár, csak a tételek mennyiséggel.
+      const { jeloltek } = boltValaszBeolvasas(szoveg, [], 'bolti');
+      let uj = jeloltek.filter((j) => !nemTetelNev(j.cikk)).map((j) => ({ cikk: j.cikk, mennyiseg: j.mennyiseg, egyseg: j.egyseg, ar: j.ar?.bolti ?? null }));
+      if (!uj.length) uj = anyagListaBeolvasas(szoveg).map((t) => ({ ...t, ar: null }));
+      // Ismert névre igazítás, hogy a tudástárban ne legyen kétféle név.
+      const ismertek = ismertNevek();
+      for (const t of uj) {
+        const h = hasonloNevek(t.cikk, [...ismertek.keys()], 1)[0];
+        if (h && egysegEgyezik(ismertek.get(h), t.egyseg)) { t.eredeti = t.cikk; t.cikk = h; t.egyseg = ismertek.get(h); }
+      }
+      if (!urlap.elements.nev.value && !r) urlap.elements.nev.value = '';
+      urlap.querySelector('.regi-sorok').insertAdjacentHTML('beforeend', uj.map(regiAnyagSor).join(''));
+      uz.textContent = uj.length ? `${uj.length} tétel beolvasva (${uj.filter((t) => t.ar).length} árral). Nézd át, a nem odaillőt vedd ki a pipával.` : 'Nem találtam tételt ebben a PDF-ben.';
+      osszegFrissit();
+    } catch (err) {
+      uz.textContent = `A PDF nem olvasható be: ${err.message}`;
+    }
+  });
+  osszegFrissit();
+  ikonozas();
+}
+
 // ---- Napi teendők (az Ajánlatok tetején) ----
 
 function megjelenitTeendok() {
@@ -2678,7 +2820,7 @@ function megjelenitAjanlatok() {
       <div class="ak-fej">
         <div class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>
           <span class="muted">${[r.cim, r.szam && `#${r.szam}`, r.datum && datumRovid(r.datum)].filter(Boolean).map(escape).join(' · ')}</span></div>
-        ${allapotCimke(r.allapot)}
+        ${allapotCimke(r.allapot)}${r.regi ? ' <span class="cimke">régi</span>' : ''}
       </div>
       <dl class="ak-szamok">
         <div><dt>Végösszeg</dt><dd>${penz(r.osszeg?.vegosszeg ?? 0)}</dd></div>
@@ -2712,6 +2854,7 @@ function ajanlatEsemenyek() {
       return;
     }
     if (ev.target.closest('[data-sablonok]')) { sablonAblak(); return; }
+    if (ev.target.closest('[data-regi-uj]')) { regiAjanlatSzerkeszto(); return; }
     const uj = ev.target.closest('[data-bevetel-uj]');
     const szerk = ev.target.closest('[data-bevetel-szerk]');
     const torol = ev.target.closest('[data-bevetel-torol]');

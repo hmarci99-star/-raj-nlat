@@ -127,6 +127,18 @@
       padding: 10px 14px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); font-weight: 600; }
     .mentes-sav-gombok { display: flex; gap: 6px; }
     .rejtett-lista { display: flex; flex-direction: column; gap: 4px; }
+    .regi-urlap { max-width: 720px; }
+    .regi-sor { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.1fr); gap: 4px; align-items: center;
+      padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .regi-sor .regi-pipa { grid-row: span 2; }
+    .regi-sor .rs-cikk { grid-column: 2 / -1; }
+    .regi-fej { display: none; }
+    .regi-sorok { display: grid; gap: 4px; max-height: 46vh; overflow-y: auto; }
+    .regi-sor input { padding: 6px 5px; min-width: 0; width: 100%; }
+    .regi-sor .rs-be { width: 20px; height: 20px; }
+    .regi-munka { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 4px; margin-bottom: 4px; }
+    .regi-munka input { min-width: 0; width: 100%; }
+    .regi-osszeg { margin: 6px 0 0; }
     .teendo-lista, .sablon-lista { list-style: none; padding: 0; margin: 0; }
     .teendo { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
     .teendo:last-child { border-bottom: 0; }
@@ -938,7 +950,10 @@
         <h2 class="nezet-cim">Ajánlatok</h2>
         <p class="nezet-leiras">Az elmentett ajánlatok, állapotuk és a profit az elfogadottakon.</p>
       </div>
-      <button type="button" class="kicsi" data-ajanlat-muvelet="uj" data-ikon="plusz">Új ajánlat</button>
+      <div class="fej-gombok">
+        <button type="button" class="kicsi button" data-regi-uj data-ikon="feltolt">Régi ajánlat felvétele</button>
+        <button type="button" class="kicsi" data-ajanlat-muvelet="uj" data-ikon="plusz">Új ajánlat</button>
+      </div>
     </div>
     <section class="kartya teendok-kartya" id="teendok-kartya" hidden></section>
     <section class="kartya" id="bevetel-kartya"></section>
@@ -983,6 +998,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=21c2b03bdd"></script>
+<script type="module" src="dist/app.js?v=a46fe8086a"></script>
 </body>
 </html>

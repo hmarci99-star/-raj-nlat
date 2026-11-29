@@ -190,3 +190,7 @@ Profi, kompakt felépítés, a munkából generált tartalommal: fejléc (név, 
 4. **Feltételek**: kezdés, kivitelezési idő, fizetés, garancia, mit nem tartalmaz, érvényesség; zárás és aláírás.
 
 Az állandó szövegek (titulus, anyagbeszerzés, fizetés, garancia, „nem tartalmazza”) az Ajánlat adatai → „Az ajánlat állandó szövegei” alatt állíthatók; üresen az alapszöveg kerül be (a fizetés üresen kimarad). Az Ügyfélajánlat kártyán élő előnézet látható.
+
+## Régi ajánlatok felvétele
+
+Az Ajánlatok oldal tetején a „Régi ajánlat felvétele” gombbal korábbi munkák is felvehetők: ügyfél, dátum, állapot (alapból „Kész”), cím; az anyag a régi ajánlat vagy a bolti árajánlat PDF-jéből olvasható be (név, mennyiség, egység, bruttó egységár – átírható, a pipával kihagyható, „+ Tétel”-lel kézzel bővíthető), a munkadíj kézzel írható (több sorban is), a beszerzési ár megadható a profithoz. Mentéskor az ajánlatok közé kerül („régi” jelöléssel), beleszámít a statisztikába és a bevételbe; a „Megnyitás” ugyanebben az ablakban szerkeszti. Bepipálva a tételek neve és ára a tudástárba (ármemória, névjavaslatok, AI) is bekerül, a dátumával – a régebbi ár nem írja felül az újabbat. A „Másolás” egy régi ajánlat anyagából új ajánlatot indít.
