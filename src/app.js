@@ -1000,12 +1000,22 @@ function megjelenitAnyag() {
         : s.listaMennyiseg !== undefined ? `<div class="muted">PDF szerint; lista: ${ft.format(s.listaMennyiseg)}</div>` : ''}</td>
       <td class="torles-oszlop"><button type="button" class="sor-torles" ${s.plusz ? 'data-plusz-torles' : 'data-anyag-torles'}="${escape(tetelKulcs(s))}"
         aria-label="Törlés: ${escape(s.cikk)}" title="Törlés">×</button></td>
-    </tr>${dupla.has(tetelKulcs(s)) ? `<tr class="duplika-sor"><td colspan="3"><div class="duplika">Ugyanaz lehet, mint: <strong>${escape(dupla.get(tetelKulcs(s)).cikk)}</strong>
-      <span class="duplika-gombok"><button type="button" class="kicsi" data-osszevon="${escape(tetelKulcs(s))}" data-cel="${escape(tetelKulcs(dupla.get(tetelKulcs(s))))}">Összevonás</button>
-      <button type="button" class="kicsi button" data-nem-ugyanaz="${escape(tetelKulcs(s))}" data-cel="${escape(tetelKulcs(dupla.get(tetelKulcs(s))))}">Nem ugyanaz</button></span></div></td></tr>` : ''}`;
+    </tr>`;
   const sorok = csoportok.map(([nev, lista]) => `<tr class="csoport-sor"><th colspan="3">${escape(nev)} <span class="muted">(${lista.length})</span></th></tr>${lista.map(sorHtml).join('')}`).join('');
   const torolt = e.torolt ?? [];
-  $('anyaglista').innerHTML = figyelmeztetesHtml(e.figyelmeztetesek) + lenyilo('anyaglista', `Tételek (${e.sorok.length})`, '', `
+  // A valószínűleg azonos tételek egy helyen, a lista fölött (nagy listánál ne kelljen végiggörgetni).
+  const sorMenny = (x) => `${ft.format(x.mennyiseg)} ${escape(x.egyseg)}`;
+  const duplaHtml = dupla.size ? `<div class="duplika-doboz">
+      <div class="duplika-fej"><strong>Valószínűleg ugyanaz a tétel, két néven (${dupla.size})</strong>
+        <button type="button" class="kicsi" id="mind-osszevon">Mind összevonása</button></div>
+      <ul class="duplika-lista">${[...dupla].map(([kulcs, cel]) => {
+        const dup = e.sorok.find((x) => tetelKulcs(x) === kulcs);
+        return `<li><div class="duplika-nevek"><span>${escape(dup.cikk)} <span class="muted">(${sorMenny(dup)})</span></span>
+            <span class="duplika-nyil">→ ${escape(cel.cikk)} <span class="muted">(${sorMenny(cel)})</span></span></div>
+          <span class="duplika-gombok"><button type="button" class="kicsi" data-osszevon="${escape(kulcs)}" data-cel="${escape(tetelKulcs(cel))}">Összevonás</button>
+          <button type="button" class="kicsi button" data-nem-ugyanaz="${escape(kulcs)}" data-cel="${escape(tetelKulcs(cel))}">Nem ugyanaz</button></span></li>`;
+      }).join('')}</ul></div>` : '';
+  $('anyaglista').innerHTML = figyelmeztetesHtml(e.figyelmeztetesek) + duplaHtml + lenyilo('anyaglista', `Tételek (${e.sorok.length})`, '', `
     <table>
       <thead><tr><th>Cikk</th><th class="num">Mennyiség</th><th class="torles-oszlop"></th></tr></thead>
       <tbody>${sorok}</tbody>
@@ -1055,13 +1065,39 @@ document.addEventListener('click', (ev) => {
     megjelenitAnyag();
     return;
   }
-  if (!ossze) return;
-  const dup = allapot.anyag.sorok.find((s) => tetelKulcs(s) === ossze.dataset.osszevon);
-  const cel = allapot.anyag.sorok.find((s) => tetelKulcs(s) === ossze.dataset.cel);
+  if (ev.target.closest('#mind-osszevon')) {
+    for (const [kulcs, cel] of duplikaltak(allapot.anyag.sorok)) osszevonas(kulcs, tetelKulcs(cel));
+  } else if (ossze) {
+    osszevonas(ossze.dataset.osszevon, ossze.dataset.cel);
+  } else return;
+  frissit();
+  megjelenitPlusz();
+  megjelenitArTabla(true);
+});
+
+// Egy két néven szereplő tétel összevonása a megmaradóval (a frissítést a hívó végzi).
+function osszevonas(dupKulcs, celKulcs0) {
+  const dup = allapot.anyag.sorok.find((s) => tetelKulcs(s) === dupKulcs);
+  const cel = allapot.anyag.sorok.find((s) => tetelKulcs(s) === celKulcs0);
   if (!dup || !cel) return;
   const celKulcs = tetelKulcs(cel);
   const p = dup.plusz && allapot.plusz.find((t) => tetelKulcs(t) === tetelKulcs(dup));
-  if (p) {
+  if (p && p.forras === 'pdf' && !cel.plusz) {
+    // A bolt PDF-jéből jött tétel a listán lévő másik nevén: olyan, mintha a bolt azt árazta volna be –
+    // a listatétel megkapja az árát, és a bolt mennyisége az irányadó (nem adódik hozzá a sajátunkhoz).
+    const ar = allapot.arak[tetelKulcs(dup)];
+    if (ar) allapot.arak[celKulcs] = { ...allapot.arak[celKulcs], ...ar };
+    const elozo = allapot.pdfMennyiseg[celKulcs];
+    allapot.pdfMennyiseg[celKulcs] = Math.round(((elozo ?? 0) + p.mennyiseg) * 1000) / 1000;
+    allapot.plusz = allapot.plusz.filter((t) => t !== p);
+    // A PDF eltávolításakor ez is visszaálljon.
+    for (const f of Object.values(allapot.feltoltesek)) {
+      if (!f.pluszKulcsok?.includes(tetelKulcs(dup))) continue;
+      if (!f.arKulcsok.includes(celKulcs)) f.arKulcsok.push(celKulcs);
+      f.mennyisegek = { ...f.mennyisegek, [celKulcs]: allapot.pdfMennyiseg[celKulcs] };
+    }
+    for (const [k, v] of [[PLUSZ_KULCS, allapot.plusz], [ARAK_KULCS, allapot.arak], [PDF_MENNY_KULCS, allapot.pdfMennyiseg], [FELTOLTES_KULCS, allapot.feltoltesek]]) ment(k, v);
+  } else if (p) {
     // A plusz tétel átnevezése a megmaradó nevére: így a listán magától összeadódik vele, és az ára is átkerül, ha ott még nincs.
     const ar = allapot.arak[tetelKulcs(dup)];
     if (ar) allapot.arak[celKulcs] = { ...ar, ...allapot.arak[celKulcs] };
@@ -1077,10 +1113,7 @@ document.addEventListener('click', (ev) => {
     allapot.anyagKezi[tetelKulcs(dup)] = 0;
     ment(ANYAG_KEZI_KULCS, allapot.anyagKezi);
   }
-  frissit();
-  megjelenitPlusz();
-  megjelenitArTabla(true);
-});
+}
 
 // Az anyaglistán: mennyiség átírása, törlés és visszaállítás (csak ennél az ajánlatnál; a csomag nem változik).
 function anyagKeziMentes() {

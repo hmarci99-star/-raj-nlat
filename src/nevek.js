@@ -68,7 +68,9 @@ export function hasonloNevek(nev, ismertek, max = 3) {
     if (bSzam.every((n) => jSzam.some((j) => szamEgyezik(n, j)))) {
       const egyezo = bSzo.filter((w) => jSzo.some((j) => szoEgyezik(w, j))).length;
       if (egyezo) arany = egyezo / bSzo.length;
-      if (arany < 0.75) arany = 0; // a szavak legalább háromnegyede (pl. "PX 16 T-idom" ≠ "PX 16 toldóhüvely")
+      // Rövid névnél minden szónak egyeznie kell ("kombinált sarokszelep" ≠ "sarokszelep", "PX 16 T-idom" ≠ "PX 16 toldóhüvely"),
+      // hosszabbnál (5+ szó) ötszavanként egy eltérés megengedett.
+      if (bSzo.length - egyezo > Math.floor(bSzo.length / 5)) arany = 0;
     }
     // A beírt név többletszámai csak kiszerelések lehetnek ("100m/tek", "200 db/doboz"), méretek nem (20-16-20).
     const tobblet = bSzam.filter((n) => !jSzam.some((j) => szamEgyezik(j, n) || szamEgyezik(n, j)));

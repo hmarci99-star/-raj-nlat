@@ -42,3 +42,7 @@ test('méretsor sorrendje számít, a terméktípusnak egyeznie kell', () => {
   assert.deepEqual(hasonloNevek('Rehau PX 16 T-idom', lista), []);
   assert.equal(hasonloNevek('RPP 1/2 kék rézmenetes próbadugó', lista)[0], 'RPP 1/2 col próbadugó');
 });
+
+test('egy eltérő megkülönböztető szó rövid névnél már nem egyezés', () => {
+  assert.deepEqual(hasonloNevek('Schell Comfort 1/2 kombinált sarokszelep', ['Schell Comfort 1/2-3/8 sarokszelep, csavarzat nélkül']), []);
+});
