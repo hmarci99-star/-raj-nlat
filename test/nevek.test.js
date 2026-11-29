@@ -30,3 +30,15 @@ test('más méret nem hasonló; pontos egyezésnél nincs javaslat', () => {
 test('név kulcs: sorrendtől és írásmódtól független', () => {
   assert.equal(nevKulcs('Rehau 20-as cső'), nevKulcs('cső Rehau 20 as'));
 });
+
+test('bolti hosszú név kiszereléssel: a rövid listanévre talál, de más idomra nem', () => {
+  assert.equal(hasonloNevek('Rehau Rautitan Stabil PEXa/Al/PEHD ötrétegű cső, 20x2.9mm, 100m/tek', ismert)[0], 'Rehau Rautitan Stabil cső 20x2,9 mm');
+  assert.ok(!hasonloNevek('Rehau PX 20-16-20 T-idom réz', ['Rehau PX 20 T-idom']).length);
+});
+
+test('méretsor sorrendje számít, a terméktípusnak egyeznie kell', () => {
+  const lista = ['Rehau PX 20-16-16 T-idom', 'Rehau PX 16 toldóhüvely', 'RPP 1/2 col próbadugó'];
+  assert.deepEqual(hasonloNevek('Rehau PX 20-20-16 T-idom', lista), []);
+  assert.deepEqual(hasonloNevek('Rehau PX 16 T-idom', lista), []);
+  assert.equal(hasonloNevek('RPP 1/2 kék rézmenetes próbadugó', lista)[0], 'RPP 1/2 col próbadugó');
+});

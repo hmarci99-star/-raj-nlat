@@ -987,6 +987,7 @@ function megjelenitAnyag() {
       + '<p class="muted">Adj meg kiállást vagy gerincet.</p>';
     return;
   }
+  const dupla = duplikaltak(e.sorok);
   const sorok = e.sorok.map((s) => `
     <tr${s.keziElotte !== undefined ? ' class="kezi"' : ''}>
       <td class="cikk-oszlop">${escape(s.cikk)}${s.plusz ? ` <span class="cimke">${s.forras === 'pdf' ? 'bolt' : s.forras === 'ai' ? 'AI' : 'plusz'}</span>` : ''}</td>
@@ -997,7 +998,9 @@ function megjelenitAnyag() {
         : s.listaMennyiseg !== undefined ? `<div class="muted">PDF szerint; lista: ${ft.format(s.listaMennyiseg)}</div>` : ''}</td>
       <td class="torles-oszlop"><button type="button" class="sor-torles" ${s.plusz ? 'data-plusz-torles' : 'data-anyag-torles'}="${escape(tetelKulcs(s))}"
         aria-label="Törlés: ${escape(s.cikk)}" title="Törlés">×</button></td>
-    </tr>`).join('');
+    </tr>${dupla.has(tetelKulcs(s)) ? `<tr class="duplika-sor"><td colspan="3"><div class="duplika">Ugyanaz lehet, mint: <strong>${escape(dupla.get(tetelKulcs(s)).cikk)}</strong>
+      <span class="duplika-gombok"><button type="button" class="kicsi" data-osszevon="${escape(tetelKulcs(s))}" data-cel="${escape(tetelKulcs(dupla.get(tetelKulcs(s))))}">Összevonás</button>
+      <button type="button" class="kicsi button" data-nem-ugyanaz="${escape(tetelKulcs(s))}" data-cel="${escape(tetelKulcs(dupla.get(tetelKulcs(s))))}">Nem ugyanaz</button></span></div></td></tr>` : ''}`).join('');
   const torolt = e.torolt ?? [];
   $('anyaglista').innerHTML = figyelmeztetesHtml(e.figyelmeztetesek) + lenyilo('anyaglista', `Tételek (${e.sorok.length})`, '', `
     <table>
@@ -1007,6 +1010,74 @@ function megjelenitAnyag() {
       <ul class="jeloltek">${torolt.map((s) => `<li><span>${escape(s.cikk)} <span class="muted">– lista: ${ft.format(s.keziElotte)} ${escape(s.egyseg)}</span></span>
         <button type="button" class="kicsi button" data-anyag-vissza="${escape(tetelKulcs(s))}">Vissza</button></li>`).join('')}</ul></details>` : '');
 }
+
+// ---- Kétszer, más néven szereplő tételek (pl. "Rehau 20-as cső" és "Rehau Rautitan Stabil cső 20x2,9 mm") ----
+
+const NEM_UGYANAZ_KULCS = 'arajanlat.nem-ugyanaz';
+const egysegEgyezik = (a, b) => a === b || (['m', 'fm'].includes(a) && ['m', 'fm'].includes(b));
+
+// Map(kulcs -> a sor, amivel valószínűleg azonos). A "duplikátum" lehetőleg a plusz tétel / a későbbi sor,
+// a megmaradó a csomagból jövő / korábbi sor.
+function duplikaltak(sorok) {
+  const nemUgyanaz = new Set(betoltMentett(NEM_UGYANAZ_KULCS) ?? []);
+  // Az alapkönyvtár tételei egymás között nem duplikátumok (pl. "PX 20 T-idom" és "PX 20-16-20 T-idom" két külön idom);
+  // a gyanús sor mindig plusz tétel (kézi, AI, bolt) vagy saját nevű (szerkesztett csomag, munka, gerinc) tétel.
+  const alapNevek = new Set([...(allapot.alapKonyvtar?.values() ?? [])].flat().map((t) => t.cikk));
+  const gyanus = (s) => s.plusz || !alapNevek.has(s.cikk);
+  const eredmeny = new Map();
+  const kesz = new Set();
+  sorok.forEach((s, i) => {
+    if (!gyanus(s) || kesz.has(tetelKulcs(s))) return;
+    const tobbi = sorok.filter((t, j) => j !== i && egysegEgyezik(t.egyseg, s.egyseg) && !kesz.has(tetelKulcs(t))
+      && !nemUgyanaz.has(`${tetelKulcs(s)}=${tetelKulcs(t)}`));
+    const nev = hasonloNevek(s.cikk, tobbi.map((t) => t.cikk), 1)[0];
+    if (!nev) return;
+    const t = tobbi.find((x) => x.cikk === nev);
+    // melyik maradjon: a nem gyanús (alapkönyvtári), különben a nem plusz, különben a korábbi
+    const marad = !gyanus(t) ? t : (!t.plusz && s.plusz) ? t : (t.plusz === s.plusz && sorok.indexOf(t) < i) ? t : s;
+    const megy = marad === t ? s : t;
+    eredmeny.set(tetelKulcs(megy), marad);
+    kesz.add(tetelKulcs(megy)).add(tetelKulcs(marad));
+  });
+  return eredmeny;
+}
+
+document.addEventListener('click', (ev) => {
+  const ossze = ev.target.closest('[data-osszevon]');
+  const nem = ev.target.closest('[data-nem-ugyanaz]');
+  if (nem) {
+    const lista = betoltMentett(NEM_UGYANAZ_KULCS) ?? [];
+    lista.push(`${nem.dataset.nemUgyanaz}=${nem.dataset.cel}`, `${nem.dataset.cel}=${nem.dataset.nemUgyanaz}`);
+    ment(NEM_UGYANAZ_KULCS, lista.slice(-400));
+    megjelenitAnyag();
+    return;
+  }
+  if (!ossze) return;
+  const dup = allapot.anyag.sorok.find((s) => tetelKulcs(s) === ossze.dataset.osszevon);
+  const cel = allapot.anyag.sorok.find((s) => tetelKulcs(s) === ossze.dataset.cel);
+  if (!dup || !cel) return;
+  const celKulcs = tetelKulcs(cel);
+  const p = dup.plusz && allapot.plusz.find((t) => tetelKulcs(t) === tetelKulcs(dup));
+  if (p) {
+    // A plusz tétel átnevezése a megmaradó nevére: így a listán magától összeadódik vele, és az ára is átkerül, ha ott még nincs.
+    const ar = allapot.arak[tetelKulcs(dup)];
+    if (ar) allapot.arak[celKulcs] = { ...ar, ...allapot.arak[celKulcs] };
+    p.cikk = cel.cikk;
+    p.egyseg = cel.egyseg;
+    const masik = allapot.plusz.find((t) => t !== p && tetelKulcs(t) === celKulcs);
+    if (masik) { masik.mennyiseg = Math.round((masik.mennyiseg + p.mennyiseg) * 1000) / 1000; allapot.plusz = allapot.plusz.filter((t) => t !== p); }
+    ment(PLUSZ_KULCS, allapot.plusz);
+    ment(ARAK_KULCS, allapot.arak);
+  } else {
+    // Mindkettő csomagból jön: ennél az ajánlatnál az egyik viszi az összeget, a másik törölve.
+    allapot.anyagKezi[celKulcs] = Math.round((cel.mennyiseg + dup.mennyiseg) * 1000) / 1000;
+    allapot.anyagKezi[tetelKulcs(dup)] = 0;
+    ment(ANYAG_KEZI_KULCS, allapot.anyagKezi);
+  }
+  frissit();
+  megjelenitPlusz();
+  megjelenitArTabla(true);
+});
 
 // Az anyaglistán: mennyiség átírása, törlés és visszaállítás (csak ennél az ajánlatnál; a csomag nem változik).
 function anyagKeziMentes() {

@@ -165,3 +165,5 @@ Beállítás egyszer:
 ## Anyaglista szerkesztése ajánlatonként
 
 Az Anyag lépés listájában minden tétel mennyisége átírható, és a × gombbal törölhető. Ez csak az adott ajánlatra vonatkozik, a kiállás-csomagok nem változnak. Az átírt tételnél látszik a lista szerinti mennyiség és a „visszaállít” gomb; a törölt tételek a lista alatt („Törölt tételek ennél az ajánlatnál”) visszahozhatók. A kézi módosítás az ajánlattal együtt mentődik, és a boltnak küldött e-mailbe, az árakba és az ajánlatba is így kerül. Plusz tételnél a plusz tétel mennyisége változik, a törlés pedig magát a plusz tételt törli.
+
+Ha ugyanaz a tétel két néven kerül a listára (pl. kézzel felvett „Rehau 20-as cső” vagy a bolt PDF-jéből jött „RPP 1/2´´ kék rézmenetes próbadugó” a csomagban lévő mellett), a sor alatt sárga jelzés kérdezi: „Ugyanaz lehet, mint: …”. Az „Összevonás” a plusz tételt átnevezi a meglévőre (az ára is átkerül, ha ott még nincs), így egy sor lesz; a „Nem ugyanaz” elrejti a jelzést. Az alapkönyvtár tételei egymás között nem jeleznek, és a méretnek pontosan egyeznie kell (az idomoknál a méretsor sorrendje is: 20-20-16 ≠ 20-16-16).
