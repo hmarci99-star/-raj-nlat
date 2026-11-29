@@ -1498,6 +1498,12 @@ function boltEsemenyek() {
   });
 }
 
+// Megerősítés az app saját ablakával (a böngésző confirm() ablakát a telefonos böngészők és a
+// kezdőképernyőről indított app gyakran csendben letiltja, ilyenkor a gomb "nem csinált semmit").
+async function megerosit(cim, szoveg, felirat = 'Törlés') {
+  return (await kerdes({ cim, szoveg, gombok: [{ felirat, ertek: 'igen', stilus: 'veszelyes' }, { felirat: 'Vissza', ertek: 'vissza', stilus: 'masodlagos' }] })) === 'igen';
+}
+
 // ---- Biztonsági mentés emlékeztető ----
 
 const szamKulcs = (k) => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
@@ -2544,7 +2550,7 @@ const datumRovid = (iso) => {
 };
 
 function ajanlatEsemenyek() {
-  document.addEventListener('click', (ev) => {
+  document.addEventListener('click', async (ev) => {
     const b = ev.target.closest('[data-ajanlat-muvelet]');
     if (b) {
       const m = b.dataset.ajanlatMuvelet;
@@ -2554,7 +2560,7 @@ function ajanlatEsemenyek() {
       else if (m === 'megnyit') ajanlatMegnyitasa(b.dataset.id);
       else if (m === 'torol') {
         const r = allapot.ajanlatok.find((x) => x.id === b.dataset.id);
-        if (!r || !confirm(`Törlöd ezt az ajánlatot: ${r.ugyfel || 'névtelen ajánlat'}? Nem vonható vissza.`)) return;
+        if (!r || !(await megerosit('Ajánlat törlése', `Törlöd ezt az ajánlatot: ${r.ugyfel || 'névtelen ajánlat'}? Nem vonható vissza.`))) return;
         allapot.ajanlatok = allapot.ajanlatok.filter((x) => x.id !== r.id);
         if (allapot.aktualisId === r.id) allapot.aktualisId = null;
         ajanlatokMentese();
@@ -2941,12 +2947,12 @@ async function indit() {
     try { localStorage.setItem(MENTES_HALASZT_KULCS, String(Date.now() + 3 * 86400000)); } catch { /* nem kötelező */ }
     mentesEmlekezteto();
   });
-  $('ar-szakasz').addEventListener('click', (ev) => {
+  $('ar-szakasz').addEventListener('click', async (ev) => {
     const b = ev.target.closest('.feltoltes-torles');
     if (!b) return;
     const forras = b.dataset.forras;
     const nev = allapot.feltoltesek[forras]?.fajl || FORRAS_NEV[forras];
-    if (!confirm(`Eltávolítod: ${nev}? Az általa beírt árak, mennyiségek és felvett tételek törlődnek.`)) return;
+    if (!(await megerosit('PDF eltávolítása', `Eltávolítod: ${nev}? Az általa beírt árak, mennyiségek és felvett tételek törlődnek.`, 'Eltávolítás'))) return;
     visszavon(forras);
     $(forras === 'szoveg' ? 'beolvasas-eredmeny' : `eredmeny-${forras}`).innerHTML = '<p class="muted">Eltávolítva.</p>';
     frissit();
@@ -2954,8 +2960,8 @@ async function indit() {
     megjelenitArTabla(true);
     megjelenitKimenetek();
   });
-  $('arak-torlese').addEventListener('click', () => {
-    if (!confirm('Törlöd az összes beírt árat és a PDF szerinti mennyiségeket? A PDF-ből felvett plusz tételek megmaradnak, azokat a Plusz tételeknél törölheted.')) return;
+  $('arak-torlese').addEventListener('click', async () => {
+    if (!(await megerosit('Árak törlése', 'Törlöd az összes beírt árat és a PDF szerinti mennyiségeket? A PDF-ből felvett plusz tételek megmaradnak, azokat a Plusz tételeknél törölheted.'))) return;
     allapot.arak = {};
     allapot.pdfMennyiseg = {};
     allapot.feltoltesek = {};
