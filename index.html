@@ -158,6 +158,17 @@
     .bevetel-nev .muted { font-weight: 400; font-size: .78rem; }
     .bevetel-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ok); }
     .bevetel-osszeg.minusz { color: var(--error); }
+    .havi-tabla { width: 100%; font-size: .85rem; table-layout: fixed; }
+    .havi-tabla th:nth-child(1), .havi-tabla td:nth-child(1) { width: 26%; }
+    .havi-tabla .num { white-space: normal; overflow-wrap: anywhere; }
+    .havi-tabla .muted { font-size: .72rem; font-weight: 400; }
+    .havi-tabla td, .havi-tabla th { padding: 6px 4px; }
+    .havi-tabla tr.ez-a-ho td { font-weight: 700; }
+    .havi-tabla td:first-child { white-space: nowrap; }
+    .havi-sav span:only-child[style*="width:0%"] { display: none; }
+    .havi-sav { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; align-items: flex-end; }
+    .havi-sav span { display: block; height: 5px; border-radius: 3px; background: var(--accent); min-width: 2px; }
+    .havi-sav span.varhato { background: color-mix(in srgb, var(--accent) 35%, transparent); }
     .ai-lista { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
     .ai-lista li { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; padding: 8px 10px;
       border: 1px solid var(--line); border-radius: var(--radius); }
@@ -1007,6 +1018,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=224fe2a6d8"></script>
+<script type="module" src="dist/app.js?v=399a483128"></script>
 </body>
 </html>

@@ -172,7 +172,7 @@ Ha ugyanaz a tétel két néven kerül a listára (pl. kézzel felvett „Rehau 
 
 ## Bevételszámláló
 
-Az Ajánlatok oldal tetején a „Bevétel” kártya mutatja a kiválasztott időszak (év vagy összes) bevételét: az elfogadott (elfogadva, kivitelezés, kész) ajánlatok végösszegét és a kézi tételeket, valamint a mostani hónap bevételét. A „+ Bevétel” gombbal ajánlat nélküli munkát, készpénzes javítást stb. lehet hozzáadni, a „− Levonás” gombbal korrigálni (megnevezés, dátum, összeg). A kézi tételek a „Kézi tételek” listában szerkeszthetők (a nevükre koppintva) és törölhetők, és bekerülnek a biztonsági mentésbe.
+Az Ajánlatok oldal tetején a „Bevétel” kártya a **teljesült** munkákat mutatja: egy elfogadott ajánlat a beírt kivitelezés utolsó napján (kezdés + napok − 1) kerül be a bevételbe és a profitba, ha nincs időpont, akkor amikor „Kész” állapotba kerül. Addig „várható”: a kártya külön mutatja a még hátralévő, elfogadott munkák összegét (és hogy ebből mennyi nincs dátumhoz kötve). A **havi bontás** hónaponként a bevételt (sávval) és a profitot mutatja, az előre beírt hónapoknál a várható összeget. A „+ Bevétel” / „− Levonás” kézi tételek (ajánlat nélküli munka, korrekció) a saját dátumukon számítanak bevételnek és profitnak. A „Profit a teljesült munkákon” mutató is így számol; mellette az „Elfogadott érték” az elfogadott ajánlatok teljes összege.
 
 ## Sablonok, másolás, egy gombos küldés, napi teendők
 

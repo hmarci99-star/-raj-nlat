@@ -11,7 +11,7 @@ import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
-import { bevetelOsszesites } from './bevetel.js';
+import { bevetelOsszesites, teljesitesNapja } from './bevetel.js';
 import { teendok, munkaSablon } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
@@ -2837,7 +2837,10 @@ async function ajanlatKeszKuldes(pdf) {
   } else if (fajl && !megoszthato) pdfLetoltes(fajl);
 }
 
-function megjelenitBevetel(evLista) {
+const HONAPNEV = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
+const honapSzoveg = (k) => `${k.slice(0, 4)}. ${HONAPNEV[Number(k.slice(5, 7)) - 1] ?? ''}`;
+
+function megjelenitBevetel() {
   const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, allapot.ajanlatEv, maISO());
   const idoszak = allapot.ajanlatEv === 'mind' ? 'összesen' : `${allapot.ajanlatEv}-ben`;
   const kezi = b.keziTetelek.map((k) => `<li class="bevetel-tetel">
@@ -2846,17 +2849,28 @@ function megjelenitBevetel(evLista) {
       <span class="bevetel-osszeg${k.osszeg < 0 ? ' minusz' : ''}">${k.osszeg > 0 ? '+' : ''}${penz(k.osszeg)}</span>
       <button type="button" class="sor-torles" data-bevetel-torol="${k.id}" aria-label="Törlés: ${escape(k.nev || 'kézi tétel')}">×</button>
     </li>`).join('');
+  const max = Math.max(1, ...b.honapok.map((h) => Math.max(h.bevetel, h.varhato)));
+  const mostHo = maISO().slice(0, 7);
+  const honapok = b.honapok.map((h) => `<tr${h.honap === mostHo ? ' class="ez-a-ho"' : ''}>
+      <td>${escape(honapSzoveg(h.honap))}${h.honap > mostHo ? '<div class="muted">előre</div>' : ''}</td>
+      <td class="num">${h.bevetel ? penz(h.bevetel) : '–'}${h.varhato ? `<div class="muted">várható ${penz(h.varhato)}</div>` : ''}<div class="havi-sav"><span style="width:${Math.round((h.bevetel / max) * 100)}%"></span>${
+        h.varhato ? `<span class="varhato" style="width:${Math.round((h.varhato / max) * 100)}%"></span>` : ''}</div></td>
+      <td class="num">${h.profit ? penz(h.profit) : '–'}${h.varhatoProfit ? `<div class="muted">várható ${penz(h.varhatoProfit)}</div>` : ''}</td>
+    </tr>`).join('');
   $('bevetel-kartya').innerHTML = `
-    <h2 class="kartya-fej"><span class="fej-ikon">${ikon('cimke')}</span>Bevétel <span class="muted">${escape(idoszak)}</span></h2>
+    <h2 class="kartya-fej"><span class="fej-ikon">${ikon('cimke')}</span>Bevétel <span class="muted">${escape(idoszak)}, teljesült munkák</span></h2>
     <div class="bevetel-fo">${penz(b.osszes)}</div>
-    <p class="muted" style="margin:0">elfogadott ajánlatokból ${penz(b.ajanlatokbol)}${b.kezi ? ` ${b.kezi > 0 ? '+' : '−'} kézi tételek ${penz(Math.abs(b.kezi))}` : ''}</p>
-    <p style="margin:6px 0 0">Ebben a hónapban: <strong>${penz(b.honapban)}</strong></p>
+    <p style="margin:0">Profit: <strong>${penz(b.profit)}</strong> · Ebben a hónapban: <strong>${penz(b.honapban)}</strong></p>
+    ${b.varhato ? `<p class="muted" style="margin:4px 0 0">Várható még (elfogadva, a munka még hátravan): ${penz(b.varhato)}${b.datumNelkul ? `, ebből ${penz(b.datumNelkul)} kivitelezési dátum nélkül` : ''}</p>` : ''}
+    <p class="megj" style="margin:4px 0 0">Egy elfogadott ajánlat a beírt kivitelezés utolsó napján (vagy amikor „Kész” lesz) kerül be.</p>
     <div class="actions kicsi-gombok">
       <button type="button" class="kicsi" data-bevetel-uj="1">+ Bevétel</button>
       <button type="button" class="kicsi button" data-bevetel-uj="-1">− Levonás</button>
     </div>
+    ${honapok ? lenyilo('havi-bevetel', 'Havi bontás', '', `<table class="havi-tabla"><thead><tr><th>Hónap</th><th class="num">Bevétel</th><th class="num">Profit</th></tr></thead>
+      <tbody>${honapok}</tbody></table>`, true) : ''}
     ${kezi ? lenyilo('bevetelek', `Kézi tételek (${b.keziTetelek.length})`, '', `<ul class="bevetel-lista">${kezi}</ul>`) : ''}`;
-  void evLista;
+  return b;
 }
 
 function bevetelSzerkeszto(id, elojel = 1) {
@@ -2891,12 +2905,12 @@ function bevetelSzerkeszto(id, elojel = 1) {
 
 function megjelenitAjanlatok() {
   const lista = allapot.ajanlatok;
-  const evLista = evek([...lista, ...allapot.bevetelek.map((k) => ({ datum: k.datum }))]);
+  const evLista = evek([...lista, ...allapot.bevetelek.map((k) => ({ datum: k.datum })), ...lista.map((a) => ({ datum: teljesitesNapja(a) })).filter((x) => x.datum)]);
   if (allapot.ajanlatEv !== 'mind' && !evLista.includes(allapot.ajanlatEv)) allapot.ajanlatEv = 'mind';
   const o = osszesites(lista, allapot.ajanlatEv);
   kiir('jelveny-ajanlatok', o.fuggoDb ? String(o.fuggoDb) : '');
   megjelenitTeendok();
-  megjelenitBevetel(evLista);
+  const bev = megjelenitBevetel();
   $('ajanlatok-osszesites').innerHTML = `
     <div class="ev-sor">
       <label class="ev-valaszto"><span>Időszak</span>
@@ -2904,11 +2918,11 @@ function megjelenitAjanlatok() {
       </label>
     </div>
     <div class="kpi-racs">
-      <div class="kpi kpi-fo"><span class="kpi-cim">Profit az elfogadott ajánlatokon</span><span class="kpi-ertek">${penz(o.profit)}</span>
-        <span class="kpi-al">munkadíj ${penz(o.munkadij)} + anyag ${penz(o.anyagHaszon)}</span></div>
+      <div class="kpi kpi-fo"><span class="kpi-cim">Profit a teljesült munkákon</span><span class="kpi-ertek">${penz(bev.profit)}</span>
+        <span class="kpi-al">${bev.varhatoProfit ? `várható még ${penz(bev.varhatoProfit)} az elfogadott, hátralévő munkákon` : 'munkadíj + anyagon szerzett haszon'}</span></div>
       <div class="kpi"><span class="kpi-cim">Elfogadott</span><span class="kpi-ertek">${o.elfogadottDb} db</span>
         <span class="kpi-al">${o.elfogadasiArany === null ? 'még nincs lezárt ajánlat' : `elfogadási arány ${Math.round(o.elfogadasiArany * 100)}%`}</span></div>
-      <div class="kpi"><span class="kpi-cim">Bevétel</span><span class="kpi-ertek">${penz(o.bevetel)}</span><span class="kpi-al">amit az ügyfelek fizetnek</span></div>
+      <div class="kpi"><span class="kpi-cim">Elfogadott érték</span><span class="kpi-ertek">${penz(o.bevetel)}</span><span class="kpi-al">az elfogadott ajánlatok összesen</span></div>
       <div class="kpi"><span class="kpi-cim">Döntésre vár</span><span class="kpi-ertek">${o.fuggoDb} db</span><span class="kpi-al">${penz(o.fuggoErtek)} értékben</span></div>
     </div>`;
   $('ajanlat-szurok').innerHTML = SZUROK.map((f) => `<button type="button" class="szuro${f.kod === allapot.ajanlatSzuro ? ' aktiv' : ''}"
