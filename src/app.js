@@ -2858,16 +2858,13 @@ function tarsAblak() {
         <label class="mezo"><span>A te neved</span><input name="sajatNev" value="${escape(t.sajatNev ?? '')}" placeholder="Pl. Marcell"></label>
         <label class="mezo"><span>A társ neve</span><input name="tarsNev" required value="${escape(t.tarsNev ?? '')}" placeholder="Pl. Péter"></label>
       </div>
-      <div class="harmas">
-        <label class="mezo"><span>A társ része a munkadíjból (%)</span><input name="munka" type="number" min="0" max="100" step="1" value="${escape(t.munkaSzazalek)}"></label>
-        <label class="mezo"><span>A társ része az anyag hasznából (%)</span><input name="anyag" type="number" min="0" max="100" step="1" value="${escape(t.anyagSzazalek)}"></label>
-      </div>
-      <p class="megj">Pl. 60–40% munkadíj-megosztásnál a társ része 40%. Ha az anyagon szerzett haszon a tiéd, az anyagnál 0%.</p>`,
+      <label class="mezo"><span>A társ része a munkadíjból (%)</span><input name="munka" type="number" min="0" max="100" step="1" value="${escape(t.munkaSzazalek)}"></label>
+      <p class="megj">Pl. 60–40% munkadíj-megosztásnál a társ része 40%. Az anyagon szerzett haszon nem oszlik meg, az teljes egészében a tiéd.</p>`,
     mentes: (urlap) => {
       ment(TARS_KULCS, {
         sajatNev: urlap.elements.sajatNev.value.trim() || 'Én', tarsNev: urlap.elements.tarsNev.value.trim(),
         munkaSzazalek: Math.min(100, Math.max(0, Number(urlap.elements.munka.value) || 0)),
-        anyagSzazalek: Math.min(100, Math.max(0, Number(urlap.elements.anyag.value) || 0)),
+        anyagSzazalek: 0,
       });
       megjelenitAjanlatok();
       megjelenitKimenetek();
