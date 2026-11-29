@@ -161,3 +161,7 @@ Beállítás egyszer:
 2. dash.cloudflare.com → Workers & Pages → Create → Worker („Hello World”) → név pl. `ai-javaslat` → Deploy → Edit code: a `worker/ai-javaslat.js` tartalmát bemásolni, Deploy.
 3. A Worker Settings → Variables and Secrets: `ANTHROPIC_API_KEY` (Secret, az API-kulcs) és `APP_JELSZO` (Secret, saját jelszó).
 4. Az appban: Anyag → AI anyagjavaslat → Beállítás: a Worker címe (`https://ai-javaslat.<fiók>.workers.dev`) és a jelszó.
+
+## Anyaglista szerkesztése ajánlatonként
+
+Az Anyag lépés listájában minden tétel mennyisége átírható, és a × gombbal törölhető. Ez csak az adott ajánlatra vonatkozik, a kiállás-csomagok nem változnak. Az átírt tételnél látszik a lista szerinti mennyiség és a „visszaállít” gomb; a törölt tételek a lista alatt („Törölt tételek ennél az ajánlatnál”) visszahozhatók. A kézi módosítás az ajánlattal együtt mentődik, és a boltnak küldött e-mailbe, az árakba és az ajánlatba is így kerül. Plusz tételnél a plusz tétel mennyisége változik, a törlés pedig magát a plusz tételt törli.
