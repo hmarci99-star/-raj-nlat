@@ -2248,6 +2248,7 @@ function megjelenitKimenetek() {
     </table>`) : ''}
     <p class="vegosszeg"><span>Végösszeg</span><span>${penz(a.vegosszeg)}</span></p>
     <p class="muted">Alanyi adómentes, ÁFA nélkül.</p>`;
+  $('ugyfel-elonezet').innerHTML = lenyilo('ugyfel-elonezet', 'Az ügyfél ajánlata – előnézet', '', `<div class="ny2-papir">${ugyfelAjanlatHtml(a, olvasAdatok(), ugyfelAjanlatOpciok())}</div>`);
 
   const belsoSorok = a.anyag.map((s) => `
     <tr>
@@ -2446,7 +2447,8 @@ function munkaBetoltes(adat, id) {
   allapot.diktalt = [];
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', ...adat?.adatok?.ugyfel };
-  const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '', ...adat?.adatok?.ajanlat };
+  const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'nem', ...adat?.adatok?.ajanlat };
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   $('bolt-valasz').value = '';
   $('eredmeny-bolti').innerHTML = feltoltesAllapotHtml('bolti');
@@ -2870,11 +2872,20 @@ function kitoltAdatok(adatok) {
 }
 
 const eredetiCim = document.title;
+// Az ügyfélajánlathoz: melyik saját munka melyik ütembe tartozik, és a kitöltött kiállások neve, darabszáma.
+function ugyfelAjanlatOpciok() {
+  const p = allapot.projekt ?? olvas();
+  return {
+    szakaszok: Object.fromEntries(allapot.sajatMunkak.map((m) => [m.kod, munkaSzakasz(m)])),
+    kiallasok: osszesKiallas().filter((t) => Number(p.kiallasok?.[t.kod]) > 0).map((t) => ({ nev: kiallasCimke(t.nev), db: Number(p.kiallasok[t.kod]) })),
+  };
+}
+
 function nyomtat(tipus) {
   if (!allapot.munkadij) return;
   const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak);
   const adatok = olvasAdatok();
-  $('nyomtat').innerHTML = tipus === 'belso' ? belsoOsszesitoHtml(a, adatok) : ugyfelAjanlatHtml(a, adatok);
+  $('nyomtat').innerHTML = tipus === 'belso' ? belsoOsszesitoHtml(a, adatok) : ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok());
   document.title = fajlnev(tipus === 'belso' ? 'Belso_osszesito' : 'Arajanlat', adatok);
 }
 
@@ -3156,7 +3167,13 @@ async function indit() {
   });
   const mentettAdatok = betoltMentett(ADATOK_KULCS) ?? {};
   kitoltAdatok({ ...mentettAdatok, ajanlat: { datum: maISO(), ervenyesNap: 15, ...mentettAdatok.ajanlat } });
-  adatokForm.addEventListener('input', () => { ment(ADATOK_KULCS, olvasAdatok()); ugyfelEmailFrissites(); });
+  let elonezetIdozito = null;
+  adatokForm.addEventListener('input', () => {
+    ment(ADATOK_KULCS, olvasAdatok());
+    ugyfelEmailFrissites();
+    clearTimeout(elonezetIdozito);
+    elonezetIdozito = setTimeout(megjelenitKimenetek, 300);
+  });
   // Az ügyfélnek küldött e-mail után a mentett ajánlat "Ajánlat elküldve" állapotba kerül (ha még folyamatban volt).
   $('email-ugyfel').addEventListener('click', () => {
     ugyfelEmailFrissites();

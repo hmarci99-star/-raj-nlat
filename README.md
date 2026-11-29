@@ -180,3 +180,13 @@ Az Ajánlatok oldal tetején a „Bevétel” kártya mutatja a kiválasztott id
 - **Másolás** (Ajánlatok listában): egy korábbi ajánlatból ugyanígy új ajánlat indul.
 - **„Kész: PDF és küldés”** (Ajánlat lépés): elmenti az ajánlatot, „Ajánlat elküldve” állapotba teszi, megnyitja a PDF-mentést, utána egy gombbal a levelet az ügyfélnek (a PDF-et a gemkapoccsal kell csatolni).
 - **Teendők** (Ajánlatok teteje): mai/holnapi és a következő 7 nap időpontjai (felmérés, kivitelezés – a több napos kivitelezés minden napján), a 3+ napja elküldött, döntés nélküli ajánlatok („Hívd fel”), a 2+ napja a boltnak elküldött anyaglisták, és a 7+ napja változatlan felmérések. Rákoppintva megnyílik az ajánlat; a × mára elrejti.
+
+## Ügyfélajánlat (PDF)
+
+Profi, kompakt felépítés, a munkából generált tartalommal: fejléc (név, titulus, elérhetőség, ajánlatszám, kelt, érvényesség), megrendelő és munkahely, megszólítás (magázó vagy tegező, az ajánlatonként választható) és bevezető, a szakmai indoklás, majd
+1. **A munka tartalma** ütemenként (Alapszerelés – a burkolás előtt, Szerelvényezés – a burkolás után, Fűtéstechnika, Egyéb munkák), pontokba szedve, ütemenkénti munkadíjjal (vagy tételesen),
+2. **Anyag és műszaki tartalom**: a beszerzés módja, az anyagár dátuma és a ténylegesen beépülő rendszerek márkánként (a tételes anyaglista mellékletként kérhető),
+3. **Összesítés** (ütemek, anyag, végösszeg, ÁFA-mentesség),
+4. **Feltételek**: kezdés, kivitelezési idő, fizetés, garancia, mit nem tartalmaz, érvényesség; zárás és aláírás.
+
+Az állandó szövegek (titulus, anyagbeszerzés, fizetés, garancia, „nem tartalmazza”) az Ajánlat adatai → „Az ajánlat állandó szövegei” alatt állíthatók; üresen az alapszöveg kerül be (a fizetés üresen kimarad). Az Ügyfélajánlat kártyán élő előnézet látható.

@@ -146,7 +146,10 @@ const ISMERT_MARKAK = new Set(['rehau', 'pipelife', 'grohe', 'geberit', 'schell'
   'riello', 'grundfos', 'wilo', 'ferro', 'mofém', 'tdm', 'rpp', 'hl', 'giacomini', 'caleffi', 'herz', 'oventrop', 'immergas',
   'baxi', 'saunier', 'ideal', 'kludi', 'jika', 'roca', 'villeroy', 'ravak', 'kolo', 'sanit', 'mepa', 'fischer', 'rothenberger']);
 export function anyagMarka(cikk, gyakorisag = null) {
-  const elso = String(cikk).trim().split(/\s+/)[0] ?? '';
+  const szavak = String(cikk).trim().split(/\s+/);
+  // Kétszavas, csupa nagybetűs márka (pl. "MC ALPINE")
+  if (/^\p{Lu}{2,3}$/u.test(szavak[0] ?? '') && /^\p{Lu}{3,}$/u.test(szavak[1] ?? '')) return `${szavak[0]} ${szavak[1]}`;
+  const elso = szavak[0] ?? '';
   if (!/^\p{Lu}[\p{L}+-]*$/u.test(elso) || NEM_MARKA.has(elso.toLocaleLowerCase('hu'))) return null;
   // Csak egyszer előforduló, nem csupa nagybetűs szó: inkább egyedi megnevezés, mint márka (pl. "Avabilincs").
   if (ISMERT_MARKAK.has(elso.toLocaleLowerCase('hu'))) return elso;

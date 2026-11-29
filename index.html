@@ -546,6 +546,61 @@
     .osszesito dt { color: var(--muted); }
     .osszesito dd { margin: 0; text-align: right; font-weight: 600; }
 
+
+    /* ---- Ügyfélajánlat (képernyőn előnézet, nyomtatva PDF) ---- */
+    .ny2-papir { background: #fff; color: #1c2430; border-radius: 8px; padding: 18px 16px; margin: 8px 0; box-shadow: 0 1px 6px rgba(0,0,0,.15); overflow-x: auto; }
+    .ny2 { --ny-kek: #1f4f8f; --ny-halvany: #eef3f9; --ny-vonal: #d7dee8; --ny-szurke: #5b6777;
+      font: 10.5pt/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #1c2430; }
+    .ny2 p { margin: 0 0 6px; }
+    .ny2-fej { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; padding-bottom: 10px; border-bottom: 3px solid var(--ny-kek); }
+    .ny2-cegnev { font-size: 15pt; font-weight: 700; color: var(--ny-kek); letter-spacing: .01em; }
+    .ny2-titulus { font-size: 9.5pt; color: var(--ny-szurke); margin-top: 1px; }
+    .ny2-elerhetoseg { font-size: 8.5pt; color: var(--ny-szurke); margin-top: 4px; }
+    .ny2-cim { text-align: right; flex: none; }
+    .ny2-cim h1 { margin: 0 0 4px; font-size: 20pt; letter-spacing: .06em; text-transform: uppercase; color: #1c2430; }
+    .ny2-cim dl { margin: 0; font-size: 8.5pt; }
+    .ny2-cim dl div { display: flex; justify-content: flex-end; gap: 6px; }
+    .ny2-cim dt { color: var(--ny-szurke); }
+    .ny2-cim dd { margin: 0; font-weight: 600; }
+    .ny2-felek { display: flex; gap: 12px; margin: 12px 0 2px; }
+    .ny2-felek > div { flex: 1; background: var(--ny-halvany); border-radius: 6px; padding: 8px 10px; font-size: 9.5pt; }
+    .ny2-cimke { display: block; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--ny-kek); font-weight: 700; margin-bottom: 2px; }
+    .ny2-bevezeto { margin: 12px 0 4px; }
+    .ny2-megszolitas { font-weight: 600; }
+    .ny2-szakasz { margin-top: 12px; }
+    .ny2 h2 { display: flex; align-items: center; gap: 8px; font-size: 11.5pt; margin: 0 0 6px; color: var(--ny-kek); border-bottom: 1px solid var(--ny-vonal); padding-bottom: 4px; }
+    .ny2 h2 span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ny-kek); color: #fff; font-size: 9pt; }
+    .ny2-utem { break-inside: avoid; margin: 6px 0 8px; }
+    .ny2-utem-fej { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .ny2 h3 { font-size: 10.5pt; margin: 0; text-transform: none; letter-spacing: 0; color: #1c2430; }
+    .ny2-osszeg { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ny2 ul { margin: 3px 0 0; padding-left: 18px; }
+    .ny2 li { margin: 1px 0; }
+    .ny2-reszosszeg { display: flex; justify-content: space-between; font-weight: 700; padding-top: 5px; border-top: 1px solid var(--ny-vonal); margin-top: 4px; }
+    .ny2-rendszerek { columns: 1; }
+    .ny2-osszesito { margin: 14px 0 0 auto; width: min(320px, 100%); background: var(--ny-halvany); border-radius: 8px; padding: 10px 12px; break-inside: avoid; }
+    .ny2-osszesito > div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-variant-numeric: tabular-nums; }
+    .ny2-vegosszeg { border-top: 2px solid var(--ny-kek); margin-top: 4px; padding-top: 6px !important; font-size: 12.5pt; font-weight: 800; color: var(--ny-kek); }
+    .ny2-osszesito p { font-size: 8pt; color: var(--ny-szurke); margin: 4px 0 0; }
+    .ny2-feltetelek dl { margin: 0; display: grid; gap: 3px; }
+    .ny2-feltetelek dl div { display: grid; grid-template-columns: 120px 1fr; gap: 8px; break-inside: avoid; }
+    .ny2-feltetelek dt { font-weight: 700; color: var(--ny-szurke); font-size: 9.5pt; }
+    .ny2-feltetelek dd { margin: 0; }
+    .ny2-zaras { margin-top: 12px; break-inside: avoid; }
+    .ny2-zaras a { color: var(--ny-kek); }
+    .ny2-alairas { display: flex; flex-direction: column; margin-top: 10px; }
+    .ny2-alairas strong { font-size: 11pt; }
+    .ny2-alairas span:not(:first-child) { color: var(--ny-szurke); font-size: 9.5pt; }
+    .ny2-tabla { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 3px; }
+    .ny2-tabla th { text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; color: var(--ny-szurke); border-bottom: 1px solid var(--ny-kek); padding: 3px 4px; }
+    .ny2-tabla td { padding: 3px 4px; border-bottom: 1px solid var(--ny-vonal); vertical-align: top; }
+    .ny2-tabla .num { text-align: right; white-space: nowrap; }
+    .ny2-tabla tfoot td { font-weight: 700; border-top: 1px solid var(--ny-kek); border-bottom: 0; }
+    .ny2-melleklet { break-before: page; margin-top: 16px; }
+    @media (max-width: 480px) {
+      .ny2-fej { flex-direction: column; } .ny2-cim { text-align: left; } .ny2-cim dl div { justify-content: flex-start; }
+      .ny2-felek { flex-direction: column; } .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; }
+    }
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
     @page { size: A4; margin: 14mm 14mm 16mm; }
@@ -555,6 +610,9 @@
       body > main, body > .felso, body > .fulek, .hangos-fab, .hangos { display: none !important; }
       body { padding: 0 !important; }
       #nyomtat { display: block; }
+      #nyomtat .ny2 { font-size: 10pt; }
+      #nyomtat .ny2-fej { flex-direction: row !important; } #nyomtat .ny2-cim { text-align: right !important; }
+      #nyomtat .ny2-felek { flex-direction: row !important; } #nyomtat .ny2-feltetelek dl div { grid-template-columns: 120px 1fr !important; }
       .ny-lap { font-size: 10pt; line-height: 1.35; }
       .ny-fej { display: flex; justify-content: space-between; gap: 24px; padding-bottom: 10px;
         border-bottom: 2px solid #000; margin-bottom: 14px; }
@@ -801,8 +859,19 @@
           <label class="mezo"><span>Kelt</span><input type="date" name="ajanlat.datum"></label>
           <label class="mezo"><span>Érvényes (nap)</span><input type="number" min="0" name="ajanlat.ervenyesNap"></label>
         </div>
-        <label class="mezo"><span>Megjegyzés az ajánlaton</span><textarea name="ajanlat.megjegyzes" rows="3"
-          placeholder="Pl. az ásás és a burkolás nem része az ajánlatnak."></textarea></label>
+        <div class="harmas ajanlat-szoveg-racs">
+          <label class="mezo"><span>Megszólítás</span><select name="ajanlat.megszolitas">
+            <option value="magazo">Magázó (Tisztelt …!)</option><option value="tegezo">Tegező (Szia …!)</option></select></label>
+          <label class="mezo"><span>Munkadíj az ajánlaton</span><select name="ajanlat.munkadijTetelesen">
+            <option value="nem">Ütemenként összesítve</option><option value="igen">Tételesen</option></select></label>
+          <label class="mezo"><span>Anyaglista melléklet</span><select name="ajanlat.anyagTetelesen">
+            <option value="nem">Nincs (csak márkák)</option><option value="igen">Tételes melléklet</option></select></label>
+        </div>
+        <label class="mezo"><span>Bevezető (üresen az alapszöveg megy)</span><textarea name="ajanlat.bevezeto" rows="2"
+          placeholder="Köszönöm a megkeresést. A helyszíni felmérés és a megbeszéltek alapján az alábbiakban küldöm az ajánlatot…"></textarea></label>
+        <label class="mezo"><span>A munka leírása, szakmai indoklás (a bevezető után)</span><textarea name="ajanlat.megjegyzes" rows="3"
+          placeholder="Pl. A korrodált acélcsövek teljes kiváltása indokolt; a munkát ötrétegű Rehau Rautitan csövekkel és PVC lefolyórendszerrel készítem el."></textarea></label>
+        <label class="mezo"><span>Kivitelezési idő (nem kötelező)</span><input name="ajanlat.kivitelezesiIdo" placeholder="Pl. 4–5 munkanap"></label>
         <fieldset class="idopont">
           <legend>Időpont a naptárba</legend>
           <div class="idopont-racs">
@@ -825,12 +894,26 @@
             autocomplete="off" placeholder="https://calendar.app.google/…"></label>
           <p class="megj" id="foglalas-tipp">Ha megadod, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, és az ügyfél maga foglalhat időpontot.</p>
         </details>
+        <details>
+          <summary>Az ajánlat állandó szövegei (minden ajánlatra)</summary>
+          <label class="mezo"><span>Titulus az aláírásban</span><input name="vallalkozo.titulus" placeholder="Pl. Épületgépész kivitelező"></label>
+          <label class="mezo"><span>Anyag beszerzése</span><textarea name="vallalkozo.anyagSzoveg" rows="2"
+            placeholder="A beépülő anyagot a nagykereskedelmi partneremtől biztosítom, a helyszínre szállítva."></textarea></label>
+          <label class="mezo"><span>Fizetési feltételek (üresen kimarad)</span><textarea name="vallalkozo.fizetes" rows="2"
+            placeholder="Pl. Az anyag ára a beszerzéskor, a munkadíj ütemenként, az elvégzett munka átadásakor fizetendő."></textarea></label>
+          <label class="mezo"><span>Garancia</span><textarea name="vallalkozo.garancia" rows="2"
+            placeholder="Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik."></textarea></label>
+          <label class="mezo"><span>Nem tartalmazza</span><textarea name="vallalkozo.nemTartalmaz" rows="2"
+            placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
+          <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével).</p>
+        </details>
       </form>
     </section>
 
     <section class="kartya">
       <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
       <div id="ugyfel"></div>
+      <div id="ugyfel-elonezet"></div>
       <div class="actions">
         <button type="button" id="ajanlat-kesz" data-ikon="level">Kész: PDF és küldés</button>
         <button type="button" class="button" id="pdf-ugyfel" data-ikon="letolt">Ügyfélajánlat PDF</button>
@@ -900,6 +983,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1824661b3d"></script>
+<script type="module" src="dist/app.js?v=21c2b03bdd"></script>
 </body>
 </html>

@@ -28,8 +28,8 @@ test('ügyfélajánlat: bolti ár és végösszeg, kedvezményes ár és haszon 
   assert.match(h, sz('4 200 Ft')); // anyag bolti áron
   assert.match(h, sz('44 200 Ft')); // végösszeg
   assert.match(h, /Alanyi adómentes/);
-  assert.match(h, /Érvényes: 2026\. december 10-ig/);
-  assert.match(h, /a 2026\. november 25-i bolti árak/);
+  assert.match(h, /Az ajánlat 2026\. december 10-ig érvényes/);
+  assert.match(h, /a 2026\. november 25-i nagykereskedelmi árak/);
   assert.doesNotMatch(h, /1\s600|3\s200|Haszon|kedvezm/i);
   assert.match(h, /Kovács &lt;Anna&gt;/);
 });
@@ -115,4 +115,26 @@ test('saját foglalási üzenet: sablonná alakítás és visszatöltés más ü
   assert.match(foglalasSablonbol(sablon, link, ''), /^Jó napot kívánok!/);
   // név nélkül írt szöveg: a "Jó napot kívánok!" megszólítás névre cserélhető marad
   assert.equal(foglalasSablonba(`Jó napot kívánok!\n${link}`, link, ''), 'Tisztelt {nev}!\n{link}');
+});
+
+test('ügyfélajánlat: ütemek, márkák, megszólítás, feltételek', async () => {
+  const { munkaUtemek, anyagRendszerek, megszolitas } = await import('../src/sablonok.js');
+  const md = { osszesen: 0, sorok: [
+    { kod: 'viz_alapszereles', tetel: 'Vízszerelés alapszerelés', mennyiseg: 3, egyseg: 'kiállás', egysegar: 45000, osszeg: 135000 },
+    { kod: 'wc', tetel: 'WC felszerelés', mennyiseg: 1, egyseg: 'db', egysegar: 20000, osszeg: 20000 },
+    { kod: 'sajat-hocserelo', tetel: 'Hőcserélő csere', mennyiseg: 1, egyseg: 'db', egysegar: 35000, osszeg: 35000 },
+  ] };
+  const u = munkaUtemek(md, { kiallasok: [{ nev: 'WC-tartály', db: 1 }, { nev: 'Mosdó', db: 2 }], szakaszok: { 'sajat-hocserelo': 'futes' } });
+  assert.deepEqual(u.map((x) => [x.kod, x.osszeg]), [['alap', 135000], ['szer', 20000], ['futes', 35000]]);
+  assert.equal(u[0].pontok[0], 'Új vízkiállások kiépítése falban, aljzatban: WC-tartály, Mosdó (2)');
+  assert.equal(u[0].pontok.at(-1), 'Nyomáspróba a burkolás előtt');
+  const r = anyagRendszerek([{ cikk: 'Rehau PX 20 toldóhüvely' }, { cikk: 'Rehau PX 16 toldóhüvely' }, { cikk: 'Rehau Rautitan Stabil cső 20x2,9 mm' }, { cikk: 'Rehau RX+ 16-os falikorong (1/2 col)' }, { cikk: '1/2" csaptoldó' }]);
+  assert.deepEqual(r, [{ marka: 'Rehau', csaladok: ['PX toldóhüvely', 'Rautitan Stabil cső', 'RX+ falikorong'] }]);
+  assert.equal(megszolitas('Kiss Ádám', 'tegezo'), 'Szia Ádám!');
+  assert.equal(megszolitas('Kiss Ádám'), 'Tisztelt Kiss Ádám!');
+  const h = ugyfelAjanlatHtml(a, { ...adatok, vallalkozo: { ...adatok.vallalkozo, fizetes: 'Anyag a kezdéskor.' }, ajanlat: { ...adatok.ajanlat, megszolitas: 'tegezo' } });
+  assert.match(h, /Szia Anna&gt;!|Szia /);
+  assert.match(h, /Kérlek, nézd át/);
+  assert.match(h, /<dt>Fizetés<\/dt><dd>Anyag a kezdéskor\.<\/dd>/);
+  assert.match(h, /Nem tartalmazza/);
 });
