@@ -19,7 +19,7 @@
       --bg: #f3f5f8; --card: #ffffff; --text: #17202b; --muted: #5d6b7b; --line: #dfe4eb;
       --accent: #1f5fbf; --accent-soft: #e8f0fb; --on-accent: #ffffff;
       --warn-bg: #fff4d6; --warn: #7a5600; --error: #c62828; --ok: #2e7d32; --ok-bg: #e3f3e5; --error-bg: #fbe6e6;
-      --radius: 10px; --nav-h: 46px;
+      --radius: 10px; --nav-h: 48px;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -218,51 +218,63 @@
       padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 16px); }
     button, input, select, textarea { font: inherit; color: inherit; }
 
-    /* ---- Felső sáv: név és összegek ---- */
+    /* ---- Felső sáv: menügomb és az oldal neve ---- */
     .felso { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line);
-      padding: calc(env(safe-area-inset-top, 0px) + 3px) max(16px, env(safe-area-inset-right, 0px)) 3px max(16px, env(safe-area-inset-left, 0px)); }
-    .felso-belso { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
-    .felso h1 { font-size: 1.05rem; margin: 0; letter-spacing: .01em; flex: none; }
-    .osszegek { display: flex; gap: 14px; margin: 0 0 0 auto; font-variant-numeric: tabular-nums; min-width: 0; }
-    .osszegek div { display: flex; align-items: baseline; gap: 5px; min-width: 0; line-height: 1.25; }
-    .osszegek dt { font-size: .66rem; color: var(--muted); white-space: nowrap; }
-    .osszegek dd { margin: 0; font-weight: 600; font-size: .8rem; white-space: nowrap; }
-    .osszegek .fo dd { color: var(--accent); }
-    @media (max-width: 420px) { .felso h1 { display: none; } .osszegek { margin-left: 0; width: 100%; justify-content: space-between; gap: 8px; } }
-    @media (max-width: 370px) { .osszegek dt { display: none; } }
+      padding: calc(env(safe-area-inset-top, 0px) + 2px) max(10px, env(safe-area-inset-right, 0px)) 2px max(10px, env(safe-area-inset-left, 0px)); }
+    .felso-belso { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+    .felso h1 { font-size: 1rem; margin: 0; letter-spacing: .01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .menu-gomb { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px;
+      background: none; color: var(--text); cursor: pointer; flex: none; -webkit-tap-highlight-color: transparent; }
+    .menu-gomb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .menu-gomb:hover { background: var(--accent-soft); }
+    .menu-gomb .jelveny { top: 2px; left: auto; right: 0; }
 
-    /* ---- Fülek ---- */
-    .fulek { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card);
-      border-top: 1px solid var(--line); display: flex; justify-content: center;
-      padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
-    .fulek-belso { display: flex; width: 100%; max-width: 760px; }
-    .ful { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-      height: var(--nav-h); border: 0; background: none; color: var(--muted); cursor: pointer; position: relative;
-      font-size: .68rem; -webkit-tap-highlight-color: transparent; touch-action: manipulation; min-width: 0; }
-    .ful svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8;
-      stroke-linecap: round; stroke-linejoin: round; }
-    .ful[aria-current="page"] { color: var(--accent); font-weight: 600; }
-    .ful[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px;
-      border-radius: 0 0 3px 3px; background: var(--accent); }
-    .ful:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 8px; }
-    .jelveny { position: absolute; top: 2px; left: calc(50% + 8px); min-width: 18px; padding: 0 5px; border-radius: 999px;
+    /* ---- Alsó sáv: az aktuális ajánlat összegei ---- */
+    .also-osszeg { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
+      padding: 0 max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px)); }
+    .osszegek { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 760px; height: var(--nav-h);
+      margin: 0 auto; font-variant-numeric: tabular-nums; }
+    .osszegek div { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+    .osszegek .fo { text-align: right; }
+    .osszegek dt { font-size: .68rem; color: var(--muted); white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
+    .osszegek dd { margin: 0; font-weight: 600; font-size: .92rem; white-space: nowrap; }
+    .osszegek .fo dd { color: var(--accent); font-size: 1.02rem; }
+
+    /* ---- Oldalsó menü ---- */
+    .fulek { position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: min(280px, 84vw); background: var(--card);
+      border-right: 1px solid var(--line); box-shadow: 8px 0 28px rgba(0, 0, 0, .25); overflow-y: auto;
+      transform: translateX(-105%); transition: transform .22s ease; visibility: hidden;
+      padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+    body.menu-nyitva .fulek { transform: none; visibility: visible; }
+    .menu-hatter { position: fixed; inset: 0; z-index: 35; background: rgba(0, 0, 0, .45); }
+    .fulek-belso { display: flex; flex-direction: column; padding: 6px 10px 16px; }
+    .menu-fej { display: flex; align-items: center; justify-content: space-between; padding: 6px 4px 6px 10px; }
+    .menu-bezar { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted);
+      font-size: 1.6rem; line-height: 1; cursor: pointer; }
+    .menu-csoport { margin: 14px 12px 4px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .ful { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px;
+      background: none; color: var(--text); cursor: pointer; position: relative; font-size: .98rem; text-align: left;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .ful svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; flex: none;
+      stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+    .ful:hover { background: var(--bg); }
+    .ful[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .ful[aria-current="page"] svg { color: var(--accent); }
+    .ful:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .jelveny { position: absolute; min-width: 18px; padding: 0 5px; border-radius: 999px;
       background: var(--accent); color: var(--on-accent); font-size: .68rem; font-weight: 700; line-height: 18px;
       text-align: center; font-variant-numeric: tabular-nums; }
+    .ful .jelveny { position: static; margin-left: auto; }
     .jelveny:empty { display: none; }
-    @media (min-width: 761px) {
-      body { padding-bottom: 32px; }
-      .fulek { position: sticky; top: 31px; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); }
-      .ful { flex-direction: row; gap: 8px; height: 48px; font-size: .92rem; }
-      .ful svg { width: 20px; height: 20px; }
-      .ful[aria-current="page"]::before { top: auto; bottom: 0; border-radius: 3px 3px 0 0; }
-      .jelveny { position: static; }
-    }
+    @media (prefers-reduced-motion: reduce) { .fulek { transition: none; } }
 
     /* ---- Nézetek és kártyák ---- */
     main { max-width: 760px; margin: 0 auto;
       padding: 10px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); }
     .nezet { display: grid; gap: 10px; }
     .nezet-cim { margin: 2px 2px 0; font-size: 1.15rem; }
+    /* az oldal neve a felső sávban látszik */
+    .nezet .nezet-cim { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .nezet-leiras { margin: -6px 2px 0; color: var(--muted); font-size: .85rem; }
     .nezet-fej { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .nezet-fej-szoveg { min-width: 0; display: grid; gap: 10px; }
@@ -540,11 +552,6 @@
     body.hangos-nyitva { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 60vh); }
     .hangos-kiemelt { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; background: var(--accent-soft); }
     @media (prefers-reduced-motion: reduce) { .hangos-mic.hallgat { animation: none; outline: 3px solid var(--accent); } }
-    @media (min-width: 761px) {
-      .hangos-fab { bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); }
-      .hangos { bottom: 0; border-radius: 16px 16px 0 0; }
-      body.hangos-nyitva { padding-bottom: 60vh; }
-    }
 
     .diktalt { padding: 10px; border-radius: 10px; background: var(--accent-soft); margin-bottom: 10px; }
     .diktalt .jeloltek li { background: var(--card); flex-wrap: wrap; }
@@ -654,7 +661,7 @@
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
-      body > main, body > .felso, body > .fulek, .hangos-fab, .hangos { display: none !important; }
+      body > main, body > .felso, body > .fulek, body > .also-osszeg, .menu-hatter, .hangos-fab, .hangos { display: none !important; }
       body { padding: 0 !important; }
       #nyomtat { display: block; }
       #nyomtat .ny2 { font-size: 10pt; }
@@ -696,17 +703,25 @@
 <body>
 <header class="felso">
   <div class="felso-belso">
-    <h1>Árajánlat</h1>
-    <dl class="osszegek" aria-label="Összegek">
-      <div title="Munkadíj"><dt>Munka</dt><dd id="sum-munkadij">–</dd></div>
-      <div title="Anyag"><dt>Anyag</dt><dd id="sum-anyag">–</dd></div>
-      <div class="fo" title="Végösszeg"><dt>Össz.</dt><dd id="sum-vegosszeg">–</dd></div>
-    </dl>
+    <button type="button" class="menu-gomb" id="menu-gomb" aria-label="Menü" aria-expanded="false" aria-controls="fomenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="jelveny" id="jelveny-menu"></span></button>
+    <h1 id="oldal-cim">Árajánlat</h1>
   </div>
 </header>
+<div class="also-osszeg">
+  <dl class="osszegek" aria-label="Az aktuális ajánlat összegei">
+    <div title="Munkadíj"><dt>Munka</dt><dd id="sum-munkadij">–</dd></div>
+    <div title="Anyag"><dt>Anyag</dt><dd id="sum-anyag">–</dd></div>
+    <div class="fo" title="Végösszeg"><dt>Össz.</dt><dd id="sum-vegosszeg">–</dd></div>
+  </dl>
+</div>
+<div class="menu-hatter" id="menu-hatter" hidden></div>
 
-<nav class="fulek" aria-label="Lépések">
+<nav class="fulek" id="fomenu" aria-label="Menü">
   <div class="fulek-belso">
+    <div class="menu-fej"><strong>Árajánlat</strong>
+      <button type="button" class="menu-bezar" id="menu-bezar" aria-label="Menü bezárása">×</button></div>
+    <p class="menu-csoport">Az aktuális ajánlat</p>
     <button type="button" class="ful" data-nezet="projekt">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
       Projekt</button>
@@ -719,6 +734,7 @@
     <button type="button" class="ful" data-nezet="ajanlat">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg>
       Ajánlat</button>
+    <p class="menu-csoport">Nyilvántartás</p>
     <button type="button" class="ful" data-nezet="ajanlatok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M3 12.5h18"/></svg>
       Ajánlatok<span class="jelveny" id="jelveny-ajanlatok"></span></button>
@@ -727,7 +743,7 @@
       Bevétel</button>
     <button type="button" class="ful" data-nezet="beallitasok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-      Beállítás</button>
+      Beállítások</button>
   </div>
 </nav>
 
@@ -1079,6 +1095,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=716c7ccf21"></script>
+<script type="module" src="dist/app.js?v=42137b2d6e"></script>
 </body>
 </html>

@@ -149,11 +149,36 @@ function nezetValtas(nev, gorget = true) {
     else f.removeAttribute('aria-current');
   }
   try { localStorage.setItem(NEZET_KULCS, nev); } catch { /* nem kötelező */ }
+  const ful = document.querySelector(`.ful[data-nezet="${nev}"]`);
+  const cim = ful ? [...ful.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '';
+  kiir('oldal-cim', cim || 'Árajánlat');
+  menuZaras();
   if (gorget) window.scrollTo({ top: 0 });
 }
 
+// ---- Oldalsó menü (a bal felső ☰ gombbal) ----
+function menuNyitas() {
+  document.body.classList.add('menu-nyitva');
+  $('menu-hatter').hidden = false;
+  $('menu-gomb').setAttribute('aria-expanded', 'true');
+  (document.querySelector('.ful[aria-current="page"]') ?? document.querySelector('.ful'))?.focus({ preventScroll: true });
+}
+function menuZaras() {
+  if (!document.body.classList.contains('menu-nyitva')) return;
+  document.body.classList.remove('menu-nyitva');
+  $('menu-hatter').hidden = true;
+  $('menu-gomb').setAttribute('aria-expanded', 'false');
+}
+// A menügombon a döntésre váró ajánlatok száma (ugyanaz, mint az Ajánlatok menüpont mellett).
+const menuJelveny = () => kiir('jelveny-menu', $('jelveny-ajanlatok').textContent);
+
 function nezetek() {
   for (const f of document.querySelectorAll('.ful')) f.addEventListener('click', () => nezetValtas(f.dataset.nezet));
+  $('menu-gomb').addEventListener('click', () => (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()));
+  $('menu-bezar').addEventListener('click', menuZaras);
+  $('menu-hatter').addEventListener('click', menuZaras);
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menuZaras(); });
+  new MutationObserver(menuJelveny).observe($('jelveny-ajanlatok'), { childList: true, characterData: true, subtree: true });
   for (const b of document.querySelectorAll('[data-ugras]')) b.addEventListener('click', () => nezetValtas(b.dataset.ugras));
   let mentett = null;
   try { mentett = localStorage.getItem(NEZET_KULCS); } catch { /* nincs */ }
