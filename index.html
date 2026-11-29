@@ -158,6 +158,7 @@
     .bevetel-nev .muted { font-weight: 400; font-size: .78rem; }
     .bevetel-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ok); }
     .bevetel-osszeg.minusz { color: var(--error); }
+    .profil-valto { margin: 4px 0 8px; }
     .havi-tabla { width: 100%; font-size: .85rem; table-layout: fixed; }
     .havi-tabla th:nth-child(1), .havi-tabla td:nth-child(1) { width: 26%; }
     .havi-tabla .num { white-space: normal; overflow-wrap: anywhere; }
@@ -904,6 +905,8 @@
         <label class="mezo"><span>A munka leírása, szakmai indoklás (a bevezető után)</span><textarea name="ajanlat.megjegyzes" rows="3"
           placeholder="Pl. A korrodált acélcsövek teljes kiváltása indokolt; a munkát ötrétegű Rehau Rautitan csövekkel és PVC lefolyórendszerrel készítem el."></textarea></label>
         <label class="mezo"><span>Kivitelezési idő (nem kötelező)</span><input name="ajanlat.kivitelezesiIdo" placeholder="Pl. 4–5 munkanap"></label>
+        <label class="mezo"><span>A társ része a munkadíjból ennél a munkánál (%) – üresen az alapbeállítás</span>
+          <input name="ajanlat.tarsArany" inputmode="numeric" placeholder="Pl. 0, ha egyedül csináltad"></label>
         <fieldset class="idopont">
           <legend>Időpont a naptárba</legend>
           <div class="idopont-racs">
@@ -1018,6 +1021,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=399a483128"></script>
+<script type="module" src="dist/app.js?v=fc94eba7fb"></script>
 </body>
 </html>

@@ -204,3 +204,7 @@ A Projekt lépés alján a „Kézi munkadíj – ennél az ajánlatnál” kár
 ## PDF készítése
 
 Az „Ügyfélajánlat PDF”, a „Belső összesítő PDF” és a „Kész: PDF és küldés” gomb a PDF-fájlt magában az appban készíti el (html2canvas + jsPDF, `vendor/pdfgen/`, MIT licenc), mert a kezdőképernyőről indított webappban (iPhone) a nyomtatás nem működik. Az oldaltörés a szakaszok, pontok és sorok határán történik. Számítógépen a fájl letöltődik; telefonon a „Megosztás / mentés” gombbal a Fájlokba menthető vagy közvetlenül e-mailhez (Mail, Gmail), Viberhez csatolható – a „Kész: PDF és küldés” „PDF küldése” gombja a levél tárgyát és szövegét is átadja. Ha a PDF-készítés nem sikerülne, a nyomtatás menü nyílik meg.
+
+## Társ: a profit megosztása
+
+A Bevétel kártyán a „Társ / megosztás” gombbal megadható a társ neve és a része a munkadíjból (pl. 40%, ha 60–40%-ban osztoztok) és – ha kell – az anyagon szerzett haszonból (alapból 0%, vagyis az a tiéd). Ezután a kártyán „Közös / [te] / [társ]” nézet választható: a saját nézetben a nagy szám az adott személy profitja (a teljesült munkákból), mellette a várható része, és a havi bontás is személyenként. Közös nézetben a profit mellett a megosztás is látszik, és a „Profit a teljesült munkákon” mutató is. Ajánlatonként felülírható a társ része (Ajánlat adatai: pl. 0, ha egyedül csináltad); a belső összesítő is mutatja a két részt. A kézi bevételtételeknél választható, kié (közös – a munkadíj arányában –, a tiéd vagy a társé). A beállítás bekerül a biztonsági mentésbe.

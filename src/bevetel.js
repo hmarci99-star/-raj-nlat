@@ -33,31 +33,53 @@ export function teljesult(a, ma) {
   return Boolean(d) && d <= ma;
 }
 
+// A profit megosztása a társsal. tars: { munkaSzazalek: 40, anyagSzazalek: 0 } (a társ része %-ban);
+// egy ajánlatnál felülírható (ajanlat.tarsArany: a munkadíjból, %). Visszaad: { en, tars }.
+export function profitOsztas(osszeg, tars = null, tarsArany = '') {
+  const p = profit(osszeg);
+  if (!tars) return { en: p, tars: 0 };
+  const munkaSz = tarsArany !== '' && tarsArany !== undefined && tarsArany !== null && Number.isFinite(Number(tarsArany))
+    ? Number(tarsArany) : Number(tars.munkaSzazalek) || 0;
+  const anyagSz = Number(tars.anyagSzazalek) || 0;
+  const t = Math.round(((osszeg?.munkadij ?? 0) * munkaSz + (osszeg?.anyagHaszon ?? 0) * anyagSz) / 100);
+  return { en: p - t, tars: t };
+}
+
+// Kézi tétel megosztása: 'kozos' (a munkadíj arányában), 'en' vagy 'tars'.
+function keziOsztas(o, kie, tars) {
+  if (!tars || kie === 'en') return { en: o, tars: 0 };
+  if (kie === 'tars') return { en: 0, tars: o };
+  const t = Math.round((o * (Number(tars.munkaSzazalek) || 0)) / 100);
+  return { en: o - t, tars: t };
+}
+
 // ev: '2026' vagy 'mind'
-export function bevetelOsszesites(ajanlatok, kezi, ev = 'mind', ma = new Date().toISOString().slice(0, 10)) {
+export function bevetelOsszesites(ajanlatok, kezi, ev = 'mind', ma = new Date().toISOString().slice(0, 10), tars = null) {
   const evben = (d) => ev === 'mind' || String(d).slice(0, 4) === ev;
   const honapok = new Map(); // 'ÉÉÉÉ-HH' -> { bevetel, profit, varhato, db }
   const ho = (k) => {
-    if (!honapok.has(k)) honapok.set(k, { honap: k, bevetel: 0, profit: 0, varhato: 0, varhatoProfit: 0, db: 0 });
+    if (!honapok.has(k)) honapok.set(k, { honap: k, bevetel: 0, profit: 0, varhato: 0, varhatoProfit: 0, db: 0, en: 0, tars: 0, varhatoEn: 0, varhatoTars: 0 });
     return honapok.get(k);
   };
   let bevetel = 0; let profitOssz = 0; let varhato = 0; let varhatoProfit = 0; let datumNelkul = 0; let ajanlatokbol = 0;
+  const reszek = { en: 0, tars: 0, varhatoEn: 0, varhatoTars: 0 };
   for (const a of ajanlatok) {
     if (!elfogadott(a.allapot)) continue;
     const osszeg = a.osszeg?.vegosszeg || 0;
     const p = profit(a.osszeg);
+    const oszt = profitOsztas(a.osszeg, tars, a.adat?.adatok?.ajanlat?.tarsArany ?? '');
     let d = teljesitesNapja(a);
     if (a.allapot === 'kesz' && d > ma) d = nap(a.allapotValtozas || a.modositva) || d; // előbb lett kész
     if (teljesult(a, ma)) {
       if (!evben(d)) continue;
-      bevetel += osszeg; profitOssz += p; ajanlatokbol += osszeg;
-      const h = ho(honap(d)); h.bevetel += osszeg; h.profit += p; h.db += 1;
+      bevetel += osszeg; profitOssz += p; ajanlatokbol += osszeg; reszek.en += oszt.en; reszek.tars += oszt.tars;
+      const h = ho(honap(d)); h.bevetel += osszeg; h.profit += p; h.db += 1; h.en += oszt.en; h.tars += oszt.tars;
     } else if (d) {
       if (!evben(d)) continue;
-      varhato += osszeg; varhatoProfit += p;
-      const h = ho(honap(d)); h.varhato += osszeg; h.varhatoProfit += p;
+      varhato += osszeg; varhatoProfit += p; reszek.varhatoEn += oszt.en; reszek.varhatoTars += oszt.tars;
+      const h = ho(honap(d)); h.varhato += osszeg; h.varhatoProfit += p; h.varhatoEn += oszt.en; h.varhatoTars += oszt.tars;
     } else {
-      varhato += osszeg; varhatoProfit += p; datumNelkul += osszeg;
+      varhato += osszeg; varhatoProfit += p; datumNelkul += osszeg; reszek.varhatoEn += oszt.en; reszek.varhatoTars += oszt.tars;
     }
   }
   const keziTetelek = kezi.filter((k) => evben(k.datum));
@@ -65,13 +87,20 @@ export function bevetelOsszesites(ajanlatok, kezi, ev = 'mind', ma = new Date().
   for (const k of keziTetelek) {
     const o = Number(k.osszeg) || 0;
     keziOssz += o;
-    if (nap(k.datum) <= ma) { bevetel += o; profitOssz += o; const h = ho(honap(k.datum)); h.bevetel += o; h.profit += o; }
-    else { varhato += o; varhatoProfit += o; const h = ho(honap(k.datum)); h.varhato += o; h.varhatoProfit += o; }
+    const oszt = keziOsztas(o, k.kie ?? 'kozos', tars);
+    if (nap(k.datum) <= ma) {
+      bevetel += o; profitOssz += o; reszek.en += oszt.en; reszek.tars += oszt.tars;
+      const h = ho(honap(k.datum)); h.bevetel += o; h.profit += o; h.en += oszt.en; h.tars += oszt.tars;
+    } else {
+      varhato += o; varhatoProfit += o; reszek.varhatoEn += oszt.en; reszek.varhatoTars += oszt.tars;
+      const h = ho(honap(k.datum)); h.varhato += o; h.varhatoProfit += o; h.varhatoEn += oszt.en; h.varhatoTars += oszt.tars;
+    }
   }
   const mostHo = honapok.get(honap(ma));
   return {
     osszes: bevetel,
     profit: profitOssz,
+    ...reszek,
     ajanlatokbol,
     kezi: keziOssz,
     varhato,

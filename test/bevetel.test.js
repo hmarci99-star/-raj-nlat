@@ -47,3 +47,17 @@ test('bevétel és profit csak a teljesült munkákból, havi bontásban; a töb
   assert.equal(ev.osszes, 875000);
   assert.equal(ev.honapok.some((h) => h.honap === '2027-01'), false);
 });
+
+test('profit megosztása a társsal: munkadíj 40%, anyaghaszon nálam; ajánlatonként felülírható; kézi tétel kié', async () => {
+  const { profitOsztas } = await import('../src/bevetel.js');
+  const tars = { munkaSzazalek: 40, anyagSzazalek: 0 };
+  assert.deepEqual(profitOsztas({ munkadij: 500000, anyagHaszon: 95900 }, tars), { en: 395900, tars: 200000 });
+  assert.deepEqual(profitOsztas({ munkadij: 500000, anyagHaszon: 95900 }, tars, 0), { en: 595900, tars: 0 });
+  assert.deepEqual(profitOsztas({ munkadij: 100000, anyagHaszon: 10000 }, null), { en: 110000, tars: 0 });
+  const e = bevetelOsszesites(ajanlatok, [...kezi, { id: 'c', datum: '2026-11-20', osszeg: 10000, kie: 'tars' }], 'mind', '2026-11-29', tars);
+  // teljesült: nov 500k (munka 200k, haszon 30k), máj 300k (munka 100k), nov kivitelezés 50k (munka 50k) + kézi 25k közös + 10k társé
+  assert.equal(e.tars, 80000 + 40000 + 20000 + 10000 + 10000);
+  assert.equal(e.en + e.tars, e.profit);
+  const nov = e.honapok.find((h) => h.honap === '2026-11');
+  assert.equal(nov.en + nov.tars, nov.profit);
+});
