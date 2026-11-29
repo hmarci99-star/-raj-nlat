@@ -276,12 +276,17 @@
     /* az oldal neve a felső sávban látszik */
     .nezet .nezet-cim { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .nezet-leiras { margin: -6px 2px 0; color: var(--muted); font-size: .85rem; }
-    .nezet-fej { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    /* Leírás felül, a gombok alatta egy sorban, egyforma szélesen. */
+    .nezet-fej { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
     .nezet-fej-szoveg { min-width: 0; display: grid; gap: 10px; }
-    .fej-gombok { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .nezet-fej-szoveg:not(:has(.nezet-leiras:not(:empty))) { display: none; }
+    .fej-gombok { display: flex; justify-content: flex-end; gap: 6px; }
+    .fej-gombok > button, .fej-gombok > .button { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center;
+      padding: 7px 6px; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 380px) { .fej-gombok > button svg, .fej-gombok > .button svg { display: none; } }
     .foglalas-gombok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .foglalas-gombok > * { justify-content: center; text-align: center; }
-    .nezet-fej .nezet-leiras { margin: -6px 2px 0; overflow-wrap: anywhere; }
+    .nezet-fej .nezet-leiras { margin: 0 2px; overflow-wrap: anywhere; }
     .nezet-fej .nezet-leiras:empty { display: none; }
     .nezet-fej > button { flex: none; }
     .kartya { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-width: 0; }
