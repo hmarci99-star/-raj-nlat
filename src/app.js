@@ -102,6 +102,29 @@ function escape(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }
 const penz = (x) => (x === null || x === undefined ? '–' : `${ft.format(x)} Ft`);
+// Forint beviteli mezők ezres tagolással ("1 000 000"): szöveges mező számbillentyűzettel, gépelés közben tagol.
+const ftSzam = (v) => Number(String(v ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.'));
+const ezres = (v) => {
+  if (v === '' || v === null || v === undefined) return '';
+  const [egesz, tizedes] = String(v).replace(/[\s\u00a0]/g, '').replace(',', '.').split('.');
+  const t = egesz.replace(/(?<=\d)(?=(\d{3})+$)/g, ' ');
+  return tizedes === undefined ? t : `${t},${tizedes}`;
+};
+const FT_MEZO = 'type="text" inputmode="numeric" autocomplete="off" data-ft';
+document.addEventListener('input', (ev) => {
+  const el = ev.target;
+  if (!el.matches?.('input[data-ft]')) return;
+  const eloJel = el.value.trim().startsWith('-') ? '-' : '';
+  const tiszta = el.value.replace(/[^\d,.]/g, '');
+  const kurzor = el.selectionStart ?? el.value.length;
+  const szamjegyElotte = el.value.slice(0, kurzor).replace(/[^\d,.]/g, '').length;
+  const uj = eloJel + ezres(tiszta);
+  if (uj === el.value) return;
+  el.value = uj;
+  let i = 0; let db = 0;
+  while (i < uj.length && db < szamjegyElotte) { if (/[\d,.]/.test(uj[i])) db += 1; i += 1; }
+  el.setSelectionRange?.(i, i);
+}, true);
 const figyelmeztetesHtml = (lista) => lista.map((f) => `<p class="warn">${escape(f)}</p>`).join('');
 
 function ment(kulcs, ertek) {
@@ -2528,7 +2551,7 @@ function megjelenitKeziMunkadij() {
   if (!hol) return;
   hol.innerHTML = allapot.keziMunkadij.map((m, i) => `<div class="regi-munka kezi-munka">
       <input class="km-nev" data-i="${i}" placeholder="Pl. Alapszerelés" value="${escape(m.nev ?? '')}" aria-label="Munka megnevezése">
-      <input class="km-osszeg" data-i="${i}" type="number" min="0" step="1" placeholder="Ft" value="${m.osszeg ?? ''}" aria-label="Munkadíj (Ft)">
+      <input class="km-osszeg" data-i="${i}" ${FT_MEZO} placeholder="Ft" value="${ezres(m.osszeg ?? '')}" aria-label="Munkadíj (Ft)">
       <button type="button" class="sor-torles" data-km-torol="${i}" aria-label="Törlés">×</button>
     </div>`).join('');
 }
@@ -2541,7 +2564,7 @@ function keziMunkadijEsemenyek() {
     const i = Number(ev.target.dataset.i);
     if (!allapot.keziMunkadij[i]) return;
     if (ev.target.classList.contains('km-nev')) allapot.keziMunkadij[i].nev = ev.target.value;
-    if (ev.target.classList.contains('km-osszeg')) allapot.keziMunkadij[i].osszeg = Number(ev.target.value) || 0;
+    if (ev.target.classList.contains('km-osszeg')) allapot.keziMunkadij[i].osszeg = ftSzam(ev.target.value) || 0;
     mentes();
   });
   kartya.addEventListener('click', (ev) => {
@@ -2568,7 +2591,7 @@ const regiAnyagSor = (t = {}) => `<div class="regi-sor"${t.eredeti ? ` data-ered
   </div>`;
 const regiMunkaSor = (m = {}) => `<div class="regi-munka">
     <input class="rm-nev" placeholder="Pl. Alapszerelés" value="${escape(m.nev ?? '')}" aria-label="Munka megnevezése">
-    <input class="rm-osszeg" type="number" min="0" step="1" placeholder="Ft" value="${m.osszeg ?? ''}" aria-label="Munkadíj (Ft)">
+    <input class="rm-osszeg" ${FT_MEZO} placeholder="Ft" value="${ezres(m.osszeg ?? '')}" aria-label="Munkadíj (Ft)">
   </div>`;
 
 function regiAjanlatSzerkeszto(r = null) {
@@ -2593,7 +2616,7 @@ function regiAjanlatSzerkeszto(r = null) {
         <label class="mezo"><span>Hány nap?</span><input name="napok" type="number" min="1" step="1" placeholder="pl. 4"></label>
       </div>
       <label class="mezo"><span>Anyag összesen, bruttó (a tételek bolti árából számolja, felülírható)</span>
-        <input name="anyagOsszeg" type="number" min="0" step="1" inputmode="numeric" placeholder="pl. 615900" value="${escape(regi.anyagOsszeg ?? '')}"${regi.anyagOsszegKezi ? ' data-kezi="1"' : ''}></label>
+        <input name="anyagOsszeg" ${FT_MEZO} placeholder="pl. 615 900" value="${escape(ezres(regi.anyagOsszeg ?? ''))}"${regi.anyagOsszegKezi ? ' data-kezi="1"' : ''}></label>
       <div class="mezo"><span>Anyag tételesen (nem kötelező)</span>
         <div class="actions kicsi-gombok"><label class="button kicsi fajl-gomb-kicsi" for="regi-pdf" data-ikon="feltolt">Bolti / ajánlat PDF</label>
           <input type="file" id="regi-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
@@ -2609,7 +2632,7 @@ function regiAjanlatSzerkeszto(r = null) {
         <div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="regi-uj-munka">+ Munkadíj sor</button></div>
       </div>
       <label class="mezo"><span>Anyag beszerzési ára összesen (a kedvezményes árakból számolja, felülírható)</span>
-        <input name="beszerzes" type="number" min="0" step="1" value="${escape(regi.beszerzes ?? '')}"${regi.beszerzesKezi ? ' data-kezi="1"' : ''}></label>
+        <input name="beszerzes" ${FT_MEZO} value="${escape(ezres(regi.beszerzes ?? ''))}"${regi.beszerzesKezi ? ' data-kezi="1"' : ''}></label>
       <label class="check"><input type="checkbox" name="tudastar" ${r ? '' : 'checked'}><span>A tételek nevének és árának mentése a tudástárba (ármemória, névjavaslatok, AI)</span></label>
       <p class="regi-osszeg"></p>`,
     mentes: (urlap) => {
@@ -2623,9 +2646,9 @@ function regiAjanlatSzerkeszto(r = null) {
         ...(sor.dataset.eredeti ? { eredeti: sor.dataset.eredeti } : {}),
       })).filter((t) => t.cikk);
       const munkadij = [...urlap.querySelectorAll('.regi-munka')].map((sor) => ({
-        nev: sor.querySelector('.rm-nev').value.trim() || 'Munkadíj', osszeg: Math.round(Number(sor.querySelector('.rm-osszeg').value) || 0),
+        nev: sor.querySelector('.rm-nev').value.trim() || 'Munkadíj', osszeg: Math.round(ftSzam(sor.querySelector('.rm-osszeg').value) || 0),
       })).filter((m) => m.osszeg > 0);
-      const anyagOsszeg = Math.round(Number(urlap.elements.anyagOsszeg.value) || 0);
+      const anyagOsszeg = Math.round(ftSzam(urlap.elements.anyagOsszeg.value) || 0);
       const tetelesen = anyag.filter((t) => t.be && t.mennyiseg > 0);
       // Ha nincs tételes anyag, az összeg egy "Anyag" tételként kerül be (így a teljes ajánlatban is számol).
       const benne = tetelesen.length || !anyagOsszeg ? tetelesen
@@ -2634,7 +2657,7 @@ function regiAjanlatSzerkeszto(r = null) {
       const anyagKezi = Boolean(urlap.elements.anyagOsszeg.dataset.kezi) && anyagOsszeg > 0;
       const anyagBolti = anyagKezi ? anyagOsszeg : Math.round(benne.reduce((ö, t) => ö + (t.ar ?? 0) * t.mennyiseg, 0));
       const munkaOssz = munkadij.reduce((ö, m) => ö + m.osszeg, 0);
-      const beszerzes = urlap.elements.beszerzes.value === '' ? null : Math.round(Number(urlap.elements.beszerzes.value));
+      const beszerzes = urlap.elements.beszerzes.value === '' ? null : Math.round(ftSzam(urlap.elements.beszerzes.value));
       const datum = urlap.elements.datum.value || maISO();
       // Tételenként a kedvezményes ár is (így a teljes ajánlatban tételes a haszon); összesített anyagnál a beírt beszerzés.
       const arak = Object.fromEntries(benne.filter((t) => t.ar > 0 || t.kedv > 0).map((t) => [tetelKulcs(t), {
@@ -2721,12 +2744,12 @@ function regiAjanlatSzerkeszto(r = null) {
     }
     // A bruttó anyagösszeg a bolti árakból számolódik, amíg kézzel át nem írod (üresre törölve újra számol).
     const anyagMezo = urlap.elements.anyagOsszeg;
-    if (!anyagMezo.dataset.kezi && urlap.querySelector('.regi-sor')) anyagMezo.value = anyag > 0 ? Math.round(anyag) : '';
-    if (anyagMezo.dataset.kezi || !anyag) anyag = Number(anyagMezo.value) || 0;
+    if (!anyagMezo.dataset.kezi && urlap.querySelector('.regi-sor')) anyagMezo.value = anyag > 0 ? ezres(Math.round(anyag)) : '';
+    if (anyagMezo.dataset.kezi || !anyag) anyag = ftSzam(anyagMezo.value) || 0;
     // A beszerzés a kedvezményes árakból számolódik, amíg kézzel át nem írod (üresre törölve újra számol).
-    if (vanKedv && !beszerzesMezo.dataset.kezi) beszerzesMezo.value = Math.round(kedv);
-    const munka = [...urlap.querySelectorAll('.rm-osszeg')].reduce((ö, el) => ö + (Number(el.value) || 0), 0);
-    const besz = beszerzesMezo.value === '' ? null : Number(beszerzesMezo.value);
+    if (vanKedv && !beszerzesMezo.dataset.kezi) beszerzesMezo.value = ezres(Math.round(kedv));
+    const munka = [...urlap.querySelectorAll('.rm-osszeg')].reduce((ö, el) => ö + (ftSzam(el.value) || 0), 0);
+    const besz = beszerzesMezo.value === '' ? null : ftSzam(beszerzesMezo.value);
     urlap.querySelector('.regi-osszeg').innerHTML = `Anyag <strong>${penz(Math.round(anyag))}</strong> + munkadíj <strong>${penz(munka)}</strong> = <strong>${penz(Math.round(anyag + munka))}</strong>`
       + (besz !== null ? `<br><span class="muted">Beszerzés ${penz(Math.round(besz))} · anyaghaszon <strong>${penz(Math.round(anyag - besz))}</strong> · profit <strong>${penz(Math.round(anyag - besz + munka))}</strong></span>` : '');
   };
@@ -3009,7 +3032,7 @@ function celAblak(id = null) {
         <label class="mezo"><span>Mire?</span><select name="mire">${mik.map(([v, n]) => `<option value="${v}"${v === c.mire ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>
         <label class="mezo"><span>Időszak</span><select name="idoszak"><option value="ho"${c.idoszak === 'ho' ? ' selected' : ''}>Havi</option>
           <option value="ev"${c.idoszak === 'ev' ? ' selected' : ''}>Éves</option><option value="egyedi"${c.idoszak === 'egyedi' ? ' selected' : ''}>Egyedi időszak</option></select></label>
-        <label class="mezo"><span>Cél összeg (Ft)</span><input name="osszeg" type="number" min="1" step="1" required inputmode="numeric" value="${escape(c.osszeg)}"></label>
+        <label class="mezo"><span>Cél összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required value="${escape(ezres(c.osszeg ?? ''))}"></label>
       </div>
       <div class="harmas">
         <label class="mezo"><span>Számolás kezdete</span><input name="kezdet" type="date" value="${escape(c.kezdet ?? maISO())}"></label>
@@ -3017,7 +3040,7 @@ function celAblak(id = null) {
       </div>
       <p class="megj">A kezdőnap előtt teljesült munkák nem számítanak bele, és az ütem is ettől a naptól indul. Üresen a hónap / év elejétől számol.</p>`,
     mentes: (urlap) => {
-      const uj = { id: id ?? `c${Date.now().toString(36)}`, mire: urlap.elements.mire.value, idoszak: urlap.elements.idoszak.value, osszeg: Math.round(Number(urlap.elements.osszeg.value) || 0),
+      const uj = { id: id ?? `c${Date.now().toString(36)}`, mire: urlap.elements.mire.value, idoszak: urlap.elements.idoszak.value, osszeg: Math.round(ftSzam(urlap.elements.osszeg.value) || 0),
         kezdet: urlap.elements.kezdet.value || '', veg: urlap.elements.idoszak.value === 'egyedi' ? urlap.elements.veg.value || '' : '' };
       if (!uj.osszeg) return false;
       ment(CEL_KULCS, id ? celok().map((x) => (x.id === id ? uj : x)) : [...celok(), uj]);
@@ -3088,15 +3111,15 @@ function bevetelSzerkeszto(id, elojel = 1) {
     torzs: `<label class="mezo"><span>Megnevezés</span><input name="nev" placeholder="Pl. csapcsere, Kiss Anna" value="${escape(k?.nev ?? '')}"></label>
       <div class="harmas">
         <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${escape(k?.datum ?? maISO())}"></label>
-        <label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" type="number" step="1" inputmode="numeric" required
-          value="${k ? Math.abs(k.osszeg) : ''}"></label>
+        <label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required
+          value="${k ? ezres(Math.abs(k.osszeg)) : ''}"></label>
         <label class="mezo"><span>Típus</span><select name="elojel"><option value="1"${(k ? k.osszeg >= 0 : elojel > 0) ? ' selected' : ''}>Bevétel (+)</option>
           <option value="-1"${(k ? k.osszeg < 0 : elojel < 0) ? ' selected' : ''}>Levonás (−)</option></select></label>
       </div>
       ${tarsBeallitas() ? `<label class="mezo"><span>Kié?</span><select name="kie">${[['kozos', `Közös (a munkadíj arányában)`], ['en', tarsBeallitas().sajatNev], ['tars', tarsBeallitas().tarsNev]]
         .map(([v, n]) => `<option value="${v}"${(k?.kie ?? 'kozos') === v ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>` : ''}`,
     mentes: (urlap) => {
-      const osszeg = Math.abs(Math.round(Number(urlap.elements.osszeg.value) || 0)) * Number(urlap.elements.elojel.value);
+      const osszeg = Math.abs(Math.round(ftSzam(urlap.elements.osszeg.value) || 0)) * Number(urlap.elements.elojel.value);
       if (!osszeg) { urlap.elements.osszeg.setCustomValidity('Adj meg összeget.'); urlap.elements.osszeg.reportValidity(); return false; }
       const uj = { id: k?.id ?? `b${Date.now().toString(36)}`, datum: urlap.elements.datum.value || maISO(), nev: urlap.elements.nev.value.trim(), osszeg,
         kie: urlap.elements.kie?.value ?? k?.kie ?? 'kozos' };
