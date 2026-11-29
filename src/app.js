@@ -1,6 +1,6 @@
 import { parseMunkadijTabla } from './csv.js';
 import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProjekt } from './munkadij.js';
-import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag } from './anyaglista.js';
+import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, ANYAG_CSOPORTOK, anyagCsoport } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
 import { ugyfelAjanlatHtml, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
@@ -988,7 +988,12 @@ function megjelenitAnyag() {
     return;
   }
   const dupla = duplikaltak(e.sorok);
-  const sorok = e.sorok.map((s) => `
+  // Ugyanúgy csoportosítva és sorba rendezve, mint a boltnak küldött levélben (csövek, idomok, lefolyó…),
+  // így az azonos fajta tételek (pl. a 16-os és a 20-as cső) egymás alatt vannak.
+  const rend = new Intl.Collator('hu', { numeric: true, sensitivity: 'base' });
+  const csoportok = ANYAG_CSOPORTOK.map(({ nev }) => [nev, e.sorok.filter((s) => anyagCsoport(s.cikk) === nev)
+    .sort((a, b) => rend.compare(a.cikk, b.cikk))]).filter(([, l]) => l.length);
+  const sorHtml = (s) => `
     <tr${s.keziElotte !== undefined ? ' class="kezi"' : ''}>
       <td class="cikk-oszlop">${escape(s.cikk)}${s.plusz ? ` <span class="cimke">${s.forras === 'pdf' ? 'bolt' : s.forras === 'ai' ? 'AI' : 'plusz'}</span>` : ''}</td>
       <td class="num"><span class="anyag-menny"><input type="number" min="0" step="any" inputmode="decimal" class="anyag-menny-mezo"
@@ -1000,7 +1005,8 @@ function megjelenitAnyag() {
         aria-label="Törlés: ${escape(s.cikk)}" title="Törlés">×</button></td>
     </tr>${dupla.has(tetelKulcs(s)) ? `<tr class="duplika-sor"><td colspan="3"><div class="duplika">Ugyanaz lehet, mint: <strong>${escape(dupla.get(tetelKulcs(s)).cikk)}</strong>
       <span class="duplika-gombok"><button type="button" class="kicsi" data-osszevon="${escape(tetelKulcs(s))}" data-cel="${escape(tetelKulcs(dupla.get(tetelKulcs(s))))}">Összevonás</button>
-      <button type="button" class="kicsi button" data-nem-ugyanaz="${escape(tetelKulcs(s))}" data-cel="${escape(tetelKulcs(dupla.get(tetelKulcs(s))))}">Nem ugyanaz</button></span></div></td></tr>` : ''}`).join('');
+      <button type="button" class="kicsi button" data-nem-ugyanaz="${escape(tetelKulcs(s))}" data-cel="${escape(tetelKulcs(dupla.get(tetelKulcs(s))))}">Nem ugyanaz</button></span></div></td></tr>` : ''}`;
+  const sorok = csoportok.map(([nev, lista]) => `<tr class="csoport-sor"><th colspan="3">${escape(nev)} <span class="muted">(${lista.length})</span></th></tr>${lista.map(sorHtml).join('')}`).join('');
   const torolt = e.torolt ?? [];
   $('anyaglista').innerHTML = figyelmeztetesHtml(e.figyelmeztetesek) + lenyilo('anyaglista', `Tételek (${e.sorok.length})`, '', `
     <table>
