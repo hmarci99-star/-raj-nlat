@@ -2888,8 +2888,12 @@ function celCim(c) {
   const mi = { bevetel: 'bevétel', profit: 'profit', en: `${t?.sajatNev ?? 'saját'} profitja`, tars: `${t?.tarsNev ?? 'társ'} profitja` }[c.mire] ?? 'bevétel';
   const ma = maISO();
   const ho = ['januári', 'februári', 'márciusi', 'áprilisi', 'májusi', 'júniusi', 'júliusi', 'augusztusi', 'szeptemberi', 'októberi', 'novemberi', 'decemberi'][Number(ma.slice(5, 7)) - 1];
+  if (c.idoszak === 'egyedi') return `${mi} (${datumRovid(c.kezdet || ma)} – ${c.veg ? datumRovid(c.veg) : 'év vége'})`;
   const ido = c.idoszak === 'ho' ? ho : `${ma.slice(0, 4)}. évi`;
-  return `${ido} ${mi}`;
+  const tolRag = (iso) => { const n = Number(String(iso).slice(8, 10)); const t = n % 10 === 0 ? (n === 10 ? 'től' : 'tól') : [3, 6, 8].includes(n % 10) ? 'tól' : 'től';
+    return `${datumRovid(iso).replace(/\.$/, '')}-${t}`; };
+  const tol = c.kezdet && c.kezdet > (c.idoszak === 'ho' ? `${ma.slice(0, 7)}-01` : `${ma.slice(0, 4)}-01-01`) ? `, ${tolRag(c.kezdet)}` : '';
+  return `${ido} ${mi}${tol}`;
 }
 
 function celokHtml() {
@@ -2905,13 +2909,13 @@ function celokHtml() {
       <span class="cel-sav"><span class="cel-kesz" style="width:${Math.min(100, szaz)}%"></span><span class="cel-varhato" style="width:${Math.round(a.varhatoArany * 100)}%"></span>
         <span class="cel-utem" style="left:${Math.min(100, Math.round((a.utemSzerint / a.osszeg) * 100))}%"></span></span>
       <span class="cel-al">${penz(a.tenyleges)} / ${penz(a.osszeg)}${a.hatravan ? ` · hátravan ${penz(a.hatravan)}` : ' · teljesítve!'}${a.varhato ? ` · várható még ${penz(a.varhato)}` : ''}</span>
-      <span class="cel-al ${elony ? 'ok-szoveg' : 'cel-lemarad'}">${a.hatravan ? (elony ? `Ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `Ütem szerint ${penz(-a.kulonbseg)}-tal lemaradva`) : ''}</span>
+      <span class="cel-al ${elony ? 'ok-szoveg' : 'cel-lemarad'}">${a.hatravan ? (a.kulonbseg === 0 ? 'Ütemben vagytok' : elony ? `Ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `Ütem szerint ${penz(-a.kulonbseg)}-tal lemaradva`) : ''}</span>
     </button>`;
   }).join('')}</div>`;
 }
 
 function celAblak(id = null) {
-  const c = celok().find((x) => x.id === id) ?? { osszeg: '', mire: 'bevetel', idoszak: 'ho' };
+  const c = celok().find((x) => x.id === id) ?? { osszeg: '', mire: 'bevetel', idoszak: 'ho', kezdet: maISO() };
   const t = tarsBeallitas();
   const mik = [['bevetel', 'Bevétel'], ['profit', 'Profit (közös)'], ...(t ? [['en', `${t.sajatNev} profitja`], ['tars', `${t.tarsNev} profitja`]] : [])];
   szerkesztoAblak({
@@ -2919,11 +2923,18 @@ function celAblak(id = null) {
     leiras: 'A teljesült munkák alapján mutatja, hol tartotok, és hogy az eltelt időhöz képest előrébb vagytok-e vagy lemaradtatok.',
     torzs: `<div class="harmas">
         <label class="mezo"><span>Mire?</span><select name="mire">${mik.map(([v, n]) => `<option value="${v}"${v === c.mire ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>
-        <label class="mezo"><span>Időszak</span><select name="idoszak"><option value="ho"${c.idoszak === 'ho' ? ' selected' : ''}>Havi</option><option value="ev"${c.idoszak === 'ev' ? ' selected' : ''}>Éves</option></select></label>
+        <label class="mezo"><span>Időszak</span><select name="idoszak"><option value="ho"${c.idoszak === 'ho' ? ' selected' : ''}>Havi</option>
+          <option value="ev"${c.idoszak === 'ev' ? ' selected' : ''}>Éves</option><option value="egyedi"${c.idoszak === 'egyedi' ? ' selected' : ''}>Egyedi időszak</option></select></label>
         <label class="mezo"><span>Cél összeg (Ft)</span><input name="osszeg" type="number" min="1" step="1" required inputmode="numeric" value="${escape(c.osszeg)}"></label>
-      </div>`,
+      </div>
+      <div class="harmas">
+        <label class="mezo"><span>Számolás kezdete</span><input name="kezdet" type="date" value="${escape(c.kezdet ?? maISO())}"></label>
+        <label class="mezo cel-veg"><span>Záró nap (egyedi időszaknál)</span><input name="veg" type="date" value="${escape(c.veg ?? '')}"></label>
+      </div>
+      <p class="megj">A kezdőnap előtt teljesült munkák nem számítanak bele, és az ütem is ettől a naptól indul. Üresen a hónap / év elejétől számol.</p>`,
     mentes: (urlap) => {
-      const uj = { id: id ?? `c${Date.now().toString(36)}`, mire: urlap.elements.mire.value, idoszak: urlap.elements.idoszak.value, osszeg: Math.round(Number(urlap.elements.osszeg.value) || 0) };
+      const uj = { id: id ?? `c${Date.now().toString(36)}`, mire: urlap.elements.mire.value, idoszak: urlap.elements.idoszak.value, osszeg: Math.round(Number(urlap.elements.osszeg.value) || 0),
+        kezdet: urlap.elements.kezdet.value || '', veg: urlap.elements.idoszak.value === 'egyedi' ? urlap.elements.veg.value || '' : '' };
       if (!uj.osszeg) return false;
       ment(CEL_KULCS, id ? celok().map((x) => (x.id === id ? uj : x)) : [...celok(), uj]);
       megjelenitAjanlatok();

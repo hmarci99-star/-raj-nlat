@@ -112,22 +112,50 @@ export function bevetelOsszesites(ajanlatok, kezi, ev = 'mind', ma = new Date().
   };
 }
 
-// Cél állása: { tenyleges, varhato, arany, ütem szerint várt összeg, előny/lemaradás }.
-// cel: { osszeg, mire: 'bevetel'|'profit'|'en'|'tars', idoszak: 'ho'|'ev' }; ma: 'ÉÉÉÉ-HH-NN'
-export function celAllas(cel, ajanlatok, kezi, ma, tars = null) {
+// A cél időablaka: havi / éves cél az adott hónapra / évre, a kezdőnaptól (ha az később van);
+// egyedi célnál a kezdő- és a zárónap között. Visszaad: [tól, ig] 'ÉÉÉÉ-HH-NN'.
+export function celAblak(cel, ma) {
   const ev = ma.slice(0, 4);
-  const e = bevetelOsszesites(ajanlatok, kezi, ev, ma, tars);
-  const ho = e.honapok.find((h) => h.honap === ma.slice(0, 7)) ?? { bevetel: 0, profit: 0, en: 0, tars: 0, varhato: 0, varhatoProfit: 0, varhatoEn: 0, varhatoTars: 0 };
-  const forras = cel.idoszak === 'ho' ? ho : { bevetel: e.osszes, profit: e.profit, en: e.en, tars: e.tars, varhato: e.varhato, varhatoProfit: e.varhatoProfit, varhatoEn: e.varhatoEn, varhatoTars: e.varhatoTars };
-  const kulcs = { bevetel: ['bevetel', 'varhato'], profit: ['profit', 'varhatoProfit'], en: ['en', 'varhatoEn'], tars: ['tars', 'varhatoTars'] }[cel.mire] ?? ['bevetel', 'varhato'];
-  const tenyleges = forras[kulcs[0]] ?? 0;
-  const varhato = forras[kulcs[1]] ?? 0;
-  const d = new Date(`${ma}T12:00:00Z`);
-  const evNapjai = (Date.UTC(+ev + 1, 0, 1) - Date.UTC(+ev, 0, 1)) / 86400000;
-  const honapNapjai = new Date(Date.UTC(+ev, d.getUTCMonth() + 1, 0)).getUTCDate();
-  const eltelt = cel.idoszak === 'ho' ? d.getUTCDate() / honapNapjai
-    : (Date.UTC(+ev, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(+ev, 0, 1) + 86400000) / 86400000 / evNapjai;
+  const hoVege = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); };
+  let tol; let ig;
+  if (cel.idoszak === 'egyedi') { tol = nap(cel.kezdet) || ma; ig = nap(cel.veg) || `${ev}-12-31`; }
+  else if (cel.idoszak === 'ho') { tol = `${ma.slice(0, 7)}-01`; ig = hoVege(ma.slice(0, 7)); }
+  else { tol = `${ev}-01-01`; ig = `${ev}-12-31`; }
+  if (cel.kezdet && nap(cel.kezdet) > tol && cel.idoszak !== 'egyedi') tol = nap(cel.kezdet);
+  return [tol, ig];
+}
+
+// Cél állása a teljesült munkákból az időablakban; az ütem a kezdőnaptól a zárónapig egyenletes.
+// cel: { osszeg, mire: 'bevetel'|'profit'|'en'|'tars', idoszak: 'ho'|'ev'|'egyedi', kezdet?, veg? }
+export function celAllas(cel, ajanlatok, kezi, ma, tars = null) {
+  const [tol, ig] = celAblak(cel, ma);
+  const ertek = (osszeg, oszt) => ({ bevetel: osszeg, profit: oszt.en + oszt.tars, en: oszt.en, tars: oszt.tars }[cel.mire] ?? osszeg);
+  let tenyleges = 0; let varhato = 0;
+  for (const a of ajanlatok) {
+    if (!elfogadott(a.allapot)) continue;
+    const oszt = profitOsztas(a.osszeg, tars, a.adat?.adatok?.ajanlat?.tarsArany ?? '');
+    const e = ertek(a.osszeg?.vegosszeg || 0, oszt);
+    let d = teljesitesNapja(a);
+    if (a.allapot === 'kesz' && d > ma) d = nap(a.allapotValtozas || a.modositva) || d;
+    if (teljesult(a, ma)) { if (d >= tol && d <= ig) tenyleges += e; }
+    else if (d ? d >= tol && d <= ig : cel.idoszak !== 'ho' && ig >= ma) varhato += e; // dátum nélküli: havi célba nem
+  }
+  for (const k of kezi) {
+    const o = Number(k.osszeg) || 0;
+    const d = nap(k.datum);
+    if (d < tol || d > ig) continue;
+    const e = ertek(o, keziOsztas(o, k.kie ?? 'kozos', tars));
+    if (d <= ma) tenyleges += e; else varhato += e;
+  }
+  const napok = (a, b) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86400000) + 1;
+  // az ütem a mai nappal együtt eltelt napokból (a kezdőnapon még 0, hogy induláskor ne mutasson lemaradást)
+  const eltelt = ma <= tol ? 0 : ma > ig ? 1 : (napok(tol, ma) - 1) / napok(tol, ig);
   const osszeg = Number(cel.osszeg) || 0;
   const utemSzerint = Math.round(osszeg * eltelt);
-  return { osszeg, tenyleges, varhato, arany: osszeg ? tenyleges / osszeg : 0, varhatoArany: osszeg ? Math.min(1, (tenyleges + varhato) / osszeg) : 0, utemSzerint, kulonbseg: tenyleges - utemSzerint, hatravan: Math.max(0, osszeg - tenyleges) };
+  return {
+    osszeg, tol, ig, tenyleges, varhato,
+    arany: osszeg ? tenyleges / osszeg : 0,
+    varhatoArany: osszeg ? Math.min(1, (tenyleges + varhato) / osszeg) : 0,
+    utemSzerint, kulonbseg: tenyleges - utemSzerint, hatravan: Math.max(0, osszeg - tenyleges),
+  };
 }

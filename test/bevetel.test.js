@@ -68,9 +68,21 @@ test('cél: havi és éves, ütem szerinti előny/lemaradás', async () => {
   // nov 15-ig teljesült: 500k (nov 5.) + kézi 25k (nov 15.) ; a nov 28–29-i még várható
   assert.equal(ho.tenyleges, 525000);
   assert.equal(ho.varhato, 50000);
-  assert.equal(ho.utemSzerint, 500000);
-  assert.equal(ho.kulonbseg, 25000);
+  assert.equal(ho.utemSzerint, Math.round(1000000 * 14 / 30));
+  assert.equal(ho.kulonbseg, 525000 - Math.round(1000000 * 14 / 30));
   const ev = celAllas({ osszeg: 2000000, mire: 'profit', idoszak: 'ev' }, ajanlatok, kezi, '2026-11-29');
   assert.equal(ev.tenyleges, 230000 + 100000 + 50000 + 25000);
   assert.ok(ev.arany > 0.2 && ev.arany < 0.21);
+});
+
+test('cél kezdőnaptól: csak az azóta teljesült számít, az ütem is onnan indul', async () => {
+  const { celAllas, celAblak } = await import('../src/bevetel.js');
+  assert.deepEqual(celAblak({ idoszak: 'ev', kezdet: '2026-11-10' }, '2026-11-29'), ['2026-11-10', '2026-12-31']);
+  assert.deepEqual(celAblak({ idoszak: 'egyedi', kezdet: '2026-11-10', veg: '2027-03-31' }, '2026-11-29'), ['2026-11-10', '2027-03-31']);
+  const c = celAllas({ osszeg: 1000000, mire: 'bevetel', idoszak: 'ev', kezdet: '2026-11-10' }, ajanlatok, kezi, '2026-11-29');
+  // nov 5-i munka kimarad; a nov 15-i kézi 25k és a nov 29-én véget ért 50k számít
+  assert.equal(c.tenyleges, 75000);
+  assert.equal(c.utemSzerint, Math.round(1000000 * 19 / 52));
+  const e = celAllas({ osszeg: 2000000, mire: 'bevetel', idoszak: 'egyedi', kezdet: '2026-11-10', veg: '2027-03-31' }, ajanlatok, kezi, '2026-11-29');
+  assert.equal(e.varhato, 800000 + 100000 + 10000); // januári munka, dátum nélküli, decemberi kézi
 });
