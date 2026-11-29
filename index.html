@@ -127,6 +127,14 @@
       padding: 10px 14px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); font-weight: 600; }
     .mentes-sav-gombok { display: flex; gap: 6px; }
     .rejtett-lista { display: flex; flex-direction: column; gap: 4px; }
+    .bevetel-fo { font-size: 2rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0 2px; }
+    .bevetel-lista { list-style: none; padding: 0; margin: 0; }
+    .bevetel-tetel { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .bevetel-nev { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; border: 0; background: none;
+      padding: 0; color: var(--text); text-align: left; cursor: pointer; font-weight: 600; }
+    .bevetel-nev .muted { font-weight: 400; font-size: .78rem; }
+    .bevetel-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ok); }
+    .bevetel-osszeg.minusz { color: var(--error); }
     .ai-lista { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
     .ai-lista li { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: start; padding: 8px 10px;
       border: 1px solid var(--line); border-radius: var(--radius); }
@@ -837,6 +845,7 @@
       </div>
       <button type="button" class="kicsi" data-ajanlat-muvelet="uj" data-ikon="plusz">Új ajánlat</button>
     </div>
+    <section class="kartya" id="bevetel-kartya"></section>
     <section class="kartya" id="ajanlatok-osszesites"></section>
     <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <ul class="ajanlat-lista" id="ajanlat-lista"></ul>
@@ -878,6 +887,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=45c555ae18"></script>
+<script type="module" src="dist/app.js?v=2806095045"></script>
 </body>
 </html>

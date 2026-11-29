@@ -11,6 +11,7 @@ import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
+import { bevetelOsszesites } from './bevetel.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
@@ -19,6 +20,7 @@ import {
 const MENTES_KULCS = 'arajanlat.projekt';
 const ARAK_KULCS = 'arajanlat.arak';
 const BOLTOK_KULCS = 'arajanlat.boltok';
+const BEVETEL_KULCS = 'arajanlat.bevetelek'; // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
 const AI_KULCS = 'arajanlat.ai'; // { url, jelszo, modell } – csak ezen az eszközön, a mentésbe nem kerül
@@ -49,6 +51,7 @@ const $ = (id) => document.getElementById(id);
 const form = $('projekt');
 
 const allapot = {
+  bevetelek: [],
   anyagKezi: {}, // az anyaglistán kézzel átírt / törölt tételek (ajánlatonként)
   rejtett: [], // a listából eltávolított beépített tételek mezőnevei (pl. 'szerelvenyek.mosdo_dupla')
   boltok: [], // más boltok árajánlatai összevetéshez: [{ id, nev, fajl, arak: { kulcs: egységár }, datum }]
@@ -2501,12 +2504,65 @@ function megjelenitAjanlatAllapot() {
 }
 
 // Az Ajánlatok lépés: összesítés, szűrők, lista.
+function megjelenitBevetel(evLista) {
+  const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, allapot.ajanlatEv, maISO());
+  const idoszak = allapot.ajanlatEv === 'mind' ? 'összesen' : `${allapot.ajanlatEv}-ben`;
+  const kezi = b.keziTetelek.map((k) => `<li class="bevetel-tetel">
+      <button type="button" class="bevetel-nev" data-bevetel-szerk="${k.id}"><span>${escape(k.nev || 'Kézi tétel')}</span>
+        <span class="muted">${escape(datumRovid(k.datum))}</span></button>
+      <span class="bevetel-osszeg${k.osszeg < 0 ? ' minusz' : ''}">${k.osszeg > 0 ? '+' : ''}${penz(k.osszeg)}</span>
+      <button type="button" class="sor-torles" data-bevetel-torol="${k.id}" aria-label="Törlés: ${escape(k.nev || 'kézi tétel')}">×</button>
+    </li>`).join('');
+  $('bevetel-kartya').innerHTML = `
+    <h2 class="kartya-fej"><span class="fej-ikon">${ikon('cimke')}</span>Bevétel <span class="muted">${escape(idoszak)}</span></h2>
+    <div class="bevetel-fo">${penz(b.osszes)}</div>
+    <p class="muted" style="margin:0">elfogadott ajánlatokból ${penz(b.ajanlatokbol)}${b.kezi ? ` ${b.kezi > 0 ? '+' : '−'} kézi tételek ${penz(Math.abs(b.kezi))}` : ''}</p>
+    <p style="margin:6px 0 0">Ebben a hónapban: <strong>${penz(b.honapban)}</strong></p>
+    <div class="actions kicsi-gombok">
+      <button type="button" class="kicsi" data-bevetel-uj="1">+ Bevétel</button>
+      <button type="button" class="kicsi button" data-bevetel-uj="-1">− Levonás</button>
+    </div>
+    ${kezi ? lenyilo('bevetelek', `Kézi tételek (${b.keziTetelek.length})`, '', `<ul class="bevetel-lista">${kezi}</ul>`) : ''}`;
+  void evLista;
+}
+
+function bevetelSzerkeszto(id, elojel = 1) {
+  const k = allapot.bevetelek.find((x) => x.id === id);
+  szerkesztoAblak({
+    cim: k ? 'Kézi tétel' : elojel < 0 ? 'Levonás a bevételből' : 'Bevétel hozzáadása',
+    leiras: 'Pl. ajánlat nélküli munka, készpénzes javítás vagy korrekció. Csak a bevételszámlálóban jelenik meg.',
+    torzs: `<label class="mezo"><span>Megnevezés</span><input name="nev" placeholder="Pl. csapcsere, Kiss Anna" value="${escape(k?.nev ?? '')}"></label>
+      <div class="harmas">
+        <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${escape(k?.datum ?? maISO())}"></label>
+        <label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" type="number" step="1" inputmode="numeric" required
+          value="${k ? Math.abs(k.osszeg) : ''}"></label>
+        <label class="mezo"><span>Típus</span><select name="elojel"><option value="1"${(k ? k.osszeg >= 0 : elojel > 0) ? ' selected' : ''}>Bevétel (+)</option>
+          <option value="-1"${(k ? k.osszeg < 0 : elojel < 0) ? ' selected' : ''}>Levonás (−)</option></select></label>
+      </div>`,
+    mentes: (urlap) => {
+      const osszeg = Math.abs(Math.round(Number(urlap.elements.osszeg.value) || 0)) * Number(urlap.elements.elojel.value);
+      if (!osszeg) { urlap.elements.osszeg.setCustomValidity('Adj meg összeget.'); urlap.elements.osszeg.reportValidity(); return false; }
+      const uj = { id: k?.id ?? `b${Date.now().toString(36)}`, datum: urlap.elements.datum.value || maISO(), nev: urlap.elements.nev.value.trim(), osszeg };
+      allapot.bevetelek = k ? allapot.bevetelek.map((x) => (x.id === k.id ? uj : x)) : [...allapot.bevetelek, uj];
+      ment(BEVETEL_KULCS, allapot.bevetelek);
+      megjelenitAjanlatok();
+      return true;
+    },
+    torles: k ? { felirat: 'Törlés', kerdes: 'Törlöd ezt a kézi tételt?', vegrehajt: () => {
+      allapot.bevetelek = allapot.bevetelek.filter((x) => x.id !== k.id);
+      ment(BEVETEL_KULCS, allapot.bevetelek);
+      megjelenitAjanlatok();
+    } } : null,
+  });
+}
+
 function megjelenitAjanlatok() {
   const lista = allapot.ajanlatok;
-  const evLista = evek(lista);
+  const evLista = evek([...lista, ...allapot.bevetelek.map((k) => ({ datum: k.datum }))]);
   if (allapot.ajanlatEv !== 'mind' && !evLista.includes(allapot.ajanlatEv)) allapot.ajanlatEv = 'mind';
   const o = osszesites(lista, allapot.ajanlatEv);
   kiir('jelveny-ajanlatok', o.fuggoDb ? String(o.fuggoDb) : '');
+  megjelenitBevetel(evLista);
   $('ajanlatok-osszesites').innerHTML = `
     <div class="ev-sor">
       <label class="ev-valaszto"><span>Időszak</span>
@@ -2551,6 +2607,19 @@ const datumRovid = (iso) => {
 
 function ajanlatEsemenyek() {
   document.addEventListener('click', async (ev) => {
+    const uj = ev.target.closest('[data-bevetel-uj]');
+    const szerk = ev.target.closest('[data-bevetel-szerk]');
+    const torol = ev.target.closest('[data-bevetel-torol]');
+    if (uj) { bevetelSzerkeszto(null, Number(uj.dataset.bevetelUj)); return; }
+    if (szerk) { bevetelSzerkeszto(szerk.dataset.bevetelSzerk); return; }
+    if (torol) {
+      const k = allapot.bevetelek.find((x) => x.id === torol.dataset.bevetelTorol);
+      if (!k || !(await megerosit('Kézi tétel törlése', `Törlöd: ${k.nev || 'kézi tétel'} (${penz(k.osszeg)})?`))) return;
+      allapot.bevetelek = allapot.bevetelek.filter((x) => x.id !== k.id);
+      ment(BEVETEL_KULCS, allapot.bevetelek);
+      megjelenitAjanlatok();
+      return;
+    }
     const b = ev.target.closest('[data-ajanlat-muvelet]');
     if (b) {
       const m = b.dataset.ajanlatMuvelet;
@@ -2590,7 +2659,7 @@ function ajanlatEsemenyek() {
   $('mentes-fajlba').addEventListener('click', () => {
     if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
     const tartalom = exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS) });
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek });
     const nev = `arajanlatok-${maISO()}.json`;
     const kesz = () => {
       try { localStorage.setItem(MENTES_IDO_KULCS, String(Date.now())); localStorage.removeItem(MENTES_HALASZT_KULCS); } catch { /* nem kötelező */ }
@@ -2648,6 +2717,8 @@ function ajanlatEsemenyek() {
       ment(ARMEMORIA_KULCS, allapot.armemoria);
       for (const m of r.beallitasok.rejtett ?? []) if (typeof m === 'string' && !allapot.rejtett.includes(m)) allapot.rejtett.push(m);
       ment(REJTETT_KULCS, allapot.rejtett);
+      for (const k of r.beallitasok.bevetelek ?? []) if (k?.id && !allapot.bevetelek.some((x) => x.id === k.id)) allapot.bevetelek.push(k);
+      ment(BEVETEL_KULCS, allapot.bevetelek);
       if (typeof r.beallitasok.foglalasSablon === 'string' && !betoltMentett(FOGLALAS_SABLON_KULCS)) ment(FOGLALAS_SABLON_KULCS, r.beallitasok.foglalasSablon);
       ment(KIALLAS_AR_KULCS, allapot.kiallasArak);
       kiallasFelepit();
@@ -2885,6 +2956,7 @@ async function indit() {
   allapot.konyvtar = felulirtKonyvtar(bovitettKonyvtar(allapot.alapKonyvtar, allapot.bovitesek), allapot.konyvtarFelulirasok);
   pluszEsemenyek();
   allapot.ajanlatok = (betoltMentett(AJANLATOK_KULCS) ?? []).filter((a) => a?.id);
+  allapot.bevetelek = (betoltMentett(BEVETEL_KULCS) ?? []).filter((k) => k?.id && Number.isFinite(Number(k.osszeg)));
   allapot.aktualisId = betoltMentett(AKTUALIS_KULCS);
   if (!allapot.ajanlatok.some((a) => a.id === allapot.aktualisId)) allapot.aktualisId = null;
   ajanlatEsemenyek();
