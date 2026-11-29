@@ -111,3 +111,23 @@ export function bevetelOsszesites(ajanlatok, kezi, ev = 'mind', ma = new Date().
     keziTetelek: [...keziTetelek].sort((x, y) => String(y.datum).localeCompare(String(x.datum))),
   };
 }
+
+// Cél állása: { tenyleges, varhato, arany, ütem szerint várt összeg, előny/lemaradás }.
+// cel: { osszeg, mire: 'bevetel'|'profit'|'en'|'tars', idoszak: 'ho'|'ev' }; ma: 'ÉÉÉÉ-HH-NN'
+export function celAllas(cel, ajanlatok, kezi, ma, tars = null) {
+  const ev = ma.slice(0, 4);
+  const e = bevetelOsszesites(ajanlatok, kezi, ev, ma, tars);
+  const ho = e.honapok.find((h) => h.honap === ma.slice(0, 7)) ?? { bevetel: 0, profit: 0, en: 0, tars: 0, varhato: 0, varhatoProfit: 0, varhatoEn: 0, varhatoTars: 0 };
+  const forras = cel.idoszak === 'ho' ? ho : { bevetel: e.osszes, profit: e.profit, en: e.en, tars: e.tars, varhato: e.varhato, varhatoProfit: e.varhatoProfit, varhatoEn: e.varhatoEn, varhatoTars: e.varhatoTars };
+  const kulcs = { bevetel: ['bevetel', 'varhato'], profit: ['profit', 'varhatoProfit'], en: ['en', 'varhatoEn'], tars: ['tars', 'varhatoTars'] }[cel.mire] ?? ['bevetel', 'varhato'];
+  const tenyleges = forras[kulcs[0]] ?? 0;
+  const varhato = forras[kulcs[1]] ?? 0;
+  const d = new Date(`${ma}T12:00:00Z`);
+  const evNapjai = (Date.UTC(+ev + 1, 0, 1) - Date.UTC(+ev, 0, 1)) / 86400000;
+  const honapNapjai = new Date(Date.UTC(+ev, d.getUTCMonth() + 1, 0)).getUTCDate();
+  const eltelt = cel.idoszak === 'ho' ? d.getUTCDate() / honapNapjai
+    : (Date.UTC(+ev, d.getUTCMonth(), d.getUTCDate()) - Date.UTC(+ev, 0, 1) + 86400000) / 86400000 / evNapjai;
+  const osszeg = Number(cel.osszeg) || 0;
+  const utemSzerint = Math.round(osszeg * eltelt);
+  return { osszeg, tenyleges, varhato, arany: osszeg ? tenyleges / osszeg : 0, varhatoArany: osszeg ? Math.min(1, (tenyleges + varhato) / osszeg) : 0, utemSzerint, kulonbseg: tenyleges - utemSzerint, hatravan: Math.max(0, osszeg - tenyleges) };
+}

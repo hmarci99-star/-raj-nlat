@@ -61,3 +61,16 @@ test('profit megosztása a társsal: munkadíj 40%, anyaghaszon nálam; ajánlat
   const nov = e.honapok.find((h) => h.honap === '2026-11');
   assert.equal(nov.en + nov.tars, nov.profit);
 });
+
+test('cél: havi és éves, ütem szerinti előny/lemaradás', async () => {
+  const { celAllas } = await import('../src/bevetel.js');
+  const ho = celAllas({ osszeg: 1000000, mire: 'bevetel', idoszak: 'ho' }, ajanlatok, kezi, '2026-11-15');
+  // nov 15-ig teljesült: 500k (nov 5.) + kézi 25k (nov 15.) ; a nov 28–29-i még várható
+  assert.equal(ho.tenyleges, 525000);
+  assert.equal(ho.varhato, 50000);
+  assert.equal(ho.utemSzerint, 500000);
+  assert.equal(ho.kulonbseg, 25000);
+  const ev = celAllas({ osszeg: 2000000, mire: 'profit', idoszak: 'ev' }, ajanlatok, kezi, '2026-11-29');
+  assert.equal(ev.tenyleges, 230000 + 100000 + 50000 + 25000);
+  assert.ok(ev.arany > 0.2 && ev.arany < 0.21);
+});

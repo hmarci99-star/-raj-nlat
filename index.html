@@ -159,6 +159,18 @@
     .bevetel-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ok); }
     .bevetel-osszeg.minusz { color: var(--error); }
     .profil-valto { margin: 4px 0 8px; }
+    .celok { display: grid; gap: 8px; margin: 6px 0 10px; }
+    .cel { display: grid; gap: 4px; text-align: left; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+      background: var(--bg); color: var(--text); cursor: pointer; }
+    .cel-fej { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+    .cel-fej strong { color: var(--accent); }
+    .cel-sav { position: relative; height: 12px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    .cel-sav .cel-varhato { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--accent) 30%, transparent); }
+    .cel-sav .cel-kesz { position: absolute; inset: 0 auto 0 0; background: var(--accent); z-index: 1; border-radius: 999px; }
+    .cel-sav .cel-utem { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--text); z-index: 2; opacity: .7; }
+    .cel-al { font-size: .8rem; color: var(--muted); font-weight: 400; }
+    .cel-al:empty { display: none; }
+    .cel-lemarad { color: var(--error); }
     .havi-tabla { width: 100%; font-size: .85rem; table-layout: fixed; }
     .havi-tabla th:nth-child(1), .havi-tabla td:nth-child(1) { width: 26%; }
     .havi-tabla .num { white-space: normal; overflow-wrap: anywhere; }
@@ -1021,6 +1033,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=e8c1824430"></script>
+<script type="module" src="dist/app.js?v=4edac1df33"></script>
 </body>
 </html>

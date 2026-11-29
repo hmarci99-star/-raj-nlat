@@ -208,3 +208,7 @@ Az „Ügyfélajánlat PDF”, a „Belső összesítő PDF” és a „Kész: P
 ## Társ: a profit megosztása
 
 A Bevétel kártyán a „Társ / megosztás” gombbal megadható a társ neve és a része a munkadíjból (pl. 40%, ha 60–40%-ban osztoztok); az anyagon szerzett haszon nem oszlik meg, az a tiéd. Ezután a kártyán „Közös / [te] / [társ]” nézet választható: a saját nézetben a nagy szám az adott személy profitja (a teljesült munkákból), mellette a várható része, és a havi bontás is személyenként. Közös nézetben a profit mellett a megosztás is látszik, és a „Profit a teljesült munkákon” mutató is. Ajánlatonként felülírható a társ része (Ajánlat adatai: pl. 0, ha egyedül csináltad); a belső összesítő is mutatja a két részt. A kézi bevételtételeknél választható, kié (közös – a munkadíj arányában –, a tiéd vagy a társé). A beállítás bekerül a biztonsági mentésbe.
+
+## Célok
+
+A Bevétel kártyán a „+ Cél” gombbal havi vagy éves cél állítható bevételre, közös profitra, vagy (társ beállítása esetén) a saját vagy a társ profitjára. A kártya tetején célonként sáv mutatja, hol tartotok a teljesült munkák alapján (halványan a várható rész is), a függőleges vonal pedig azt, hogy az eltelt időhöz képest hol kellene tartani; alatta: elért / cél, hátralévő összeg, és hogy ütem szerint mennyivel vagytok előrébb vagy lemaradva. Rákoppintva a cél átírható vagy törölhető. A célok a biztonsági mentésbe is bekerülnek.
