@@ -138,6 +138,7 @@
     .regi-sor .rs-be { width: 20px; height: 20px; }
     .regi-munka { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 4px; margin-bottom: 4px; }
     .regi-munka input { min-width: 0; width: 100%; }
+    .kezi-munka { grid-template-columns: minmax(0, 1fr) 110px 32px; align-items: center; }
     .regi-osszeg { margin: 6px 0 0; }
     .teendo-lista, .sablon-lista { list-style: none; padding: 0; margin: 0; }
     .teendo { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -766,6 +767,12 @@
         <div class="actions"><button type="button" class="kicsi button" id="uj-munka" data-ikon="plusz">Új munka</button></div>
       </section>
     </form>
+    <section class="kartya" id="kezi-munkadij">
+      <h2 data-ikon="cimke">Kézi munkadíj <span class="muted">ennél az ajánlatnál</span></h2>
+      <p class="megj" style="margin-top:0">Ha egy munkát nem csempékkel, hanem egy összeggel adsz meg (pl. egy korábban elfogadott ajánlatból).</p>
+      <div id="kezi-munkadij-sorok"></div>
+      <div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="kezi-munka-uj" data-ikon="plusz">Munkadíj sor</button></div>
+    </section>
 
     <section class="kartya">
       <h2 data-ikon="kalapacs">Munkadíj</h2>
@@ -998,6 +1005,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=a46fe8086a"></script>
+<script type="module" src="dist/app.js?v=3a74122517"></script>
 </body>
 </html>

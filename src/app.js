@@ -34,6 +34,7 @@ const MENTES_HALASZT_KULCS = 'arajanlat.mentes-halasztva';
 const ADATOK_KULCS = 'arajanlat.adatok';
 const PLUSZ_KULCS = 'arajanlat.plusz';
 const PDF_MENNY_KULCS = 'arajanlat.pdf-mennyiseg';
+const KEZI_MUNKA_KULCS = 'arajanlat.kezi-munkadij'; // ennél az ajánlatnál kézzel írt munkadíj: [{ nev, osszeg }]
 const ANYAG_KEZI_KULCS = 'arajanlat.anyag-kezi'; // ennél az ajánlatnál kézzel átírt mennyiségek: { kulcs: mennyiség }, 0 = törölve
 const FELTOLTES_KULCS = 'arajanlat.feltoltesek';
 const AJANLATOK_KULCS = 'arajanlat.ajanlatok';
@@ -54,6 +55,7 @@ const $ = (id) => document.getElementById(id);
 const form = $('projekt');
 
 const allapot = {
+  keziMunkadij: [],
   bevetelek: [],
   anyagKezi: {}, // az anyaglistán kézzel átírt / törölt tételek (ajánlatonként)
   rejtett: [], // a listából eltávolított beépített tételek mezőnevei (pl. 'szerelvenyek.mosdo_dupla')
@@ -2287,6 +2289,7 @@ function pillanatkep() {
     plusz: allapot.plusz,
     pdfMennyiseg: allapot.pdfMennyiseg,
     anyagKezi: allapot.anyagKezi,
+    keziMunkadij: allapot.keziMunkadij,
     feltoltesek: allapot.feltoltesek,
     boltok: allapot.boltok,
     adatok: { ugyfel: adatok.ugyfel, ajanlat: adatok.ajanlat },
@@ -2437,6 +2440,8 @@ function munkaBetoltes(adat, id) {
   allapot.plusz = klon(adat?.plusz ?? []);
   allapot.pdfMennyiseg = klon(adat?.pdfMennyiseg ?? {});
   allapot.anyagKezi = klon(adat?.anyagKezi ?? {});
+  allapot.keziMunkadij = klon(adat?.keziMunkadij ?? []);
+  megjelenitKeziMunkadij();
   allapot.feltoltesek = klon(adat?.feltoltesek ?? {});
   allapot.boltok = klon(adat?.boltok ?? []);
   $('bolt-uzenet').innerHTML = '';
@@ -2454,7 +2459,7 @@ function munkaBetoltes(adat, id) {
   $('eredmeny-bolti').innerHTML = feltoltesAllapotHtml('bolti');
   $('eredmeny-kedvezmenyes').innerHTML = feltoltesAllapotHtml('kedvezmenyes');
   $('beolvasas-eredmeny').innerHTML = feltoltesAllapotHtml('szoveg');
-  for (const [k, v] of [[ARAK_KULCS, allapot.arak], [PLUSZ_KULCS, allapot.plusz], [PDF_MENNY_KULCS, allapot.pdfMennyiseg], [ANYAG_KEZI_KULCS, allapot.anyagKezi],
+  for (const [k, v] of [[ARAK_KULCS, allapot.arak], [PLUSZ_KULCS, allapot.plusz], [PDF_MENNY_KULCS, allapot.pdfMennyiseg], [ANYAG_KEZI_KULCS, allapot.anyagKezi], [KEZI_MUNKA_KULCS, allapot.keziMunkadij],
     [FELTOLTES_KULCS, allapot.feltoltesek], [BOLTOK_KULCS, allapot.boltok], [ADATOK_KULCS, olvasAdatok()]]) ment(k, v);
   frissit();
   megjelenitPlusz();
@@ -2510,6 +2515,41 @@ function megjelenitAjanlatAllapot() {
 }
 
 // Az Ajánlatok lépés: összesítés, szűrők, lista.
+// ---- Kézi munkadíj ennél az ajánlatnál (Projekt lépés alja) ----
+
+function megjelenitKeziMunkadij() {
+  const hol = $('kezi-munkadij-sorok');
+  if (!hol) return;
+  hol.innerHTML = allapot.keziMunkadij.map((m, i) => `<div class="regi-munka kezi-munka">
+      <input class="km-nev" data-i="${i}" placeholder="Pl. Alapszerelés" value="${escape(m.nev ?? '')}" aria-label="Munka megnevezése">
+      <input class="km-osszeg" data-i="${i}" type="number" min="0" step="1" placeholder="Ft" value="${m.osszeg ?? ''}" aria-label="Munkadíj (Ft)">
+      <button type="button" class="sor-torles" data-km-torol="${i}" aria-label="Törlés">×</button>
+    </div>`).join('');
+}
+
+function keziMunkadijEsemenyek() {
+  const kartya = $('kezi-munkadij');
+  if (!kartya) return;
+  const mentes = () => { ment(KEZI_MUNKA_KULCS, allapot.keziMunkadij); frissit(); };
+  kartya.addEventListener('input', (ev) => {
+    const i = Number(ev.target.dataset.i);
+    if (!allapot.keziMunkadij[i]) return;
+    if (ev.target.classList.contains('km-nev')) allapot.keziMunkadij[i].nev = ev.target.value;
+    if (ev.target.classList.contains('km-osszeg')) allapot.keziMunkadij[i].osszeg = Number(ev.target.value) || 0;
+    mentes();
+  });
+  kartya.addEventListener('click', (ev) => {
+    if (ev.target.closest('#kezi-munka-uj')) {
+      allapot.keziMunkadij.push({ nev: '', osszeg: '' });
+      megjelenitKeziMunkadij();
+      kartya.querySelector('.kezi-munka:last-child .km-nev')?.focus();
+      mentes();
+    }
+    const t = ev.target.closest('[data-km-torol]');
+    if (t) { allapot.keziMunkadij.splice(Number(t.dataset.kmTorol), 1); megjelenitKeziMunkadij(); mentes(); }
+  });
+}
+
 // ---- Régi ajánlat felvétele (PDF-ből beolvasott anyag + kézi munkadíj) ----
 
 const regiAnyagSor = (t = {}) => `<div class="regi-sor">
@@ -2538,6 +2578,13 @@ function regiAjanlatSzerkeszto(r = null) {
         <label class="mezo"><span>Állapot</span><select name="allapot">${ALLAPOTOK.map((a) => `<option value="${a.kod}"${a.kod === (r?.allapot ?? 'kesz') ? ' selected' : ''}>${a.nev}</option>`).join('')}</select></label>
       </div>
       <label class="mezo"><span>Cím / a munka helye</span><input name="cim" value="${escape(r?.cim ?? '')}"></label>
+      <label class="mezo"><span>Felvétel módja</span><select name="mod">
+        <option value="teljes">Teljes ajánlat – szerkeszthető, PDF, naptár (pl. elfogadott, még kivitelezendő munka)</option>
+        <option value="lezart"${r ? ' selected' : ''}>Lezárt munka – csak nyilvántartás (statisztika, bevétel)</option></select></label>
+      <div class="harmas regi-kivitelezes">
+        <label class="mezo"><span>Kivitelezés kezdete (nem kötelező)</span><input name="kezdes" type="date"></label>
+        <label class="mezo"><span>Hány nap?</span><input name="napok" type="number" min="1" step="1" placeholder="pl. 4"></label>
+      </div>
       <div class="mezo"><span>Anyag</span>
         <div class="actions kicsi-gombok"><label class="button kicsi fajl-gomb-kicsi" for="regi-pdf" data-ikon="feltolt">PDF beolvasása</label>
           <input type="file" id="regi-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
@@ -2592,9 +2639,38 @@ function regiAjanlatSzerkeszto(r = null) {
           regi: { anyag, munkadij, beszerzes },
         },
       });
+      if (urlap.elements.tudastar.checked) armemoriaRogzites(arak, datum);
+      if (urlap.elements.mod.value === 'teljes') {
+        // Teljes értékű ajánlat: betöltés a szerkesztőbe (anyag plusz tételként a PDF áraival, kézi munkadíj),
+        // mentés a kiválasztott állapottal; a régi nyilvántartási rekord helyére kerül.
+        const kezdes = urlap.elements.kezdes.value;
+        const teljes = {
+          projekt: uresProjekt(),
+          plusz: rekord.adat.plusz.map((t) => ({ ...t, forras: 'regi' })),
+          arak,
+          keziMunkadij: munkadij,
+          adatok: {
+            ugyfel: rekord.adat.adatok.ugyfel,
+            ajanlat: { datum, ...(kezdes ? { idopontTipus: 'kivitelezes', idopont: `${kezdes}T07:00`, idotartam: Number(urlap.elements.napok.value) || 1 } : {}) },
+          },
+        };
+        const allapotKod = rekord.allapot;
+        setTimeout(async () => {
+          if (!(await mentetlenKezelese('régi ajánlat'))) return;
+          if (r) allapot.ajanlatok = allapot.ajanlatok.filter((x) => x.id !== r.id);
+          munkaBetoltes(teljes, null);
+          ajanlatMentese();
+          const uj = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+          if (uj) { uj.allapot = allapotKod; uj.allapotValtozas = mostISO(); uj.letrehozva = `${datum}T12:00:00.000Z`; }
+          ajanlatokMentese();
+          megjelenitAjanlatAllapot();
+          megjelenitAjanlatok();
+          nezetValtas('ajanlat');
+        }, 0);
+        return true;
+      }
       if (!r) allapot.ajanlatok.push(rekord);
       ajanlatokMentese();
-      if (urlap.elements.tudastar.checked) armemoriaRogzites(arak, datum);
       megjelenitAjanlatok();
       return true;
     },
@@ -3041,6 +3117,13 @@ function frissit() {
   ment(MENTES_KULCS, p);
   try {
     allapot.munkadij = szamolMunkadij(p, munkadijTabla());
+    // Kézzel írt munkadíj (pl. régebben elfogadott ajánlatból átvéve): külön sorok a munkadíjban.
+    for (const [i, m] of allapot.keziMunkadij.entries()) {
+      const osszeg = Math.round(Number(m.osszeg) || 0);
+      if (!osszeg) continue;
+      allapot.munkadij.sorok.push({ kod: `kezi:${i}`, tetel: m.nev || 'Munkadíj', mennyiseg: 1, egyseg: 'tétel', egysegar: osszeg, osszeg, megjegyzes: '' });
+      allapot.munkadij.osszesen += osszeg;
+    }
     $('eredmeny').innerHTML = figyelmeztetesHtml(allapot.munkadij.figyelmeztetesek) + munkadijHtml(allapot.munkadij);
     kiir('sum-munkadij', allapot.munkadij.osszesen ? penz(allapot.munkadij.osszesen) : '–');
   } catch (err) {
@@ -3206,6 +3289,9 @@ async function indit() {
   ment(PLUSZ_KULCS, allapot.plusz);
   allapot.pdfMennyiseg = betoltMentett(PDF_MENNY_KULCS) ?? {};
   allapot.anyagKezi = betoltMentett(ANYAG_KEZI_KULCS) ?? {};
+  allapot.keziMunkadij = (betoltMentett(KEZI_MUNKA_KULCS) ?? []).filter((m) => m && typeof m === 'object');
+  megjelenitKeziMunkadij();
+  keziMunkadijEsemenyek();
   allapot.feltoltesek = betoltMentett(FELTOLTES_KULCS) ?? {};
   $('eredmeny-bolti').innerHTML = feltoltesAllapotHtml('bolti');
   $('eredmeny-kedvezmenyes').innerHTML = feltoltesAllapotHtml('kedvezmenyes');

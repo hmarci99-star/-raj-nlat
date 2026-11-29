@@ -194,3 +194,9 @@ Az állandó szövegek (titulus, anyagbeszerzés, fizetés, garancia, „nem tar
 ## Régi ajánlatok felvétele
 
 Az Ajánlatok oldal tetején a „Régi ajánlat felvétele” gombbal korábbi munkák is felvehetők: ügyfél, dátum, állapot (alapból „Kész”), cím; az anyag a régi ajánlat vagy a bolti árajánlat PDF-jéből olvasható be (név, mennyiség, egység, bruttó egységár – átírható, a pipával kihagyható, „+ Tétel”-lel kézzel bővíthető), a munkadíj kézzel írható (több sorban is), a beszerzési ár megadható a profithoz. Mentéskor az ajánlatok közé kerül („régi” jelöléssel), beleszámít a statisztikába és a bevételbe; a „Megnyitás” ugyanebben az ablakban szerkeszti. Bepipálva a tételek neve és ára a tudástárba (ármemória, névjavaslatok, AI) is bekerül, a dátumával – a régebbi ár nem írja felül az újabbat. A „Másolás” egy régi ajánlat anyagából új ajánlatot indít.
+
+Felvételi mód: **Teljes ajánlat** (alapértelmezett) – a munka teljes értékű, szerkeszthető ajánlatként kerül be (anyag plusz tételként a PDF áraival, munkadíj kézi munkadíj-sorként, a megadott állapottal; a kivitelezés kezdete és napjai a naptárba és a Teendők közé kerülnek, az ügyfél PDF újra elkészíthető), vagy **Lezárt munka** – csak nyilvántartás a statisztikához és a bevételhez. Egy lezártként felvett ajánlat később teljessé alakítható (Megnyitás → Felvétel módja: Teljes).
+
+## Kézi munkadíj ajánlatonként
+
+A Projekt lépés alján a „Kézi munkadíj – ennél az ajánlatnál” kártyán összegként is megadható munkadíj (több sorban, pl. „Alapszerelés 420 000”, „Szerelvényezés 80 000”). Hozzáadódik a csempékből számolt munkadíjhoz, és az ügyfélajánlaton a megnevezés szerinti ütembe kerül (szerelvényezés, fűtés, egyéb, különben alapszerelés).

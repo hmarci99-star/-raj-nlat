@@ -71,6 +71,11 @@ function utemKod(sor, szakaszok = {}) {
   if (szakaszok[k]) return SZAKASZ_UTEM[szakaszok[k]] ?? 'egyeb';
   if (SZERELVENYEK.has(k)) return 'szer';
   if (FUTES.has(k)) return 'futes';
+  if (k.startsWith('kezi:')) {
+    // kézzel írt munkadíj: a megnevezés alapján ("Szerelvényezés…", "Kazán…")
+    const n = String(sor.tetel).toLowerCase();
+    return /szerelvény|beüzem|burkolás után/.test(n) ? 'szer' : /fűtés|kazán|radiátor|hőszivatty/.test(n) ? 'futes' : /egyéb/.test(n) ? 'egyeb' : 'alap';
+  }
   if (k.startsWith('sajat-') || k.startsWith('egyeb')) return 'egyeb';
   return 'alap';
 }
