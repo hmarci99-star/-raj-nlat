@@ -611,9 +611,11 @@
     .ny2-tabla tfoot td { font-weight: 700; border-top: 1px solid var(--ny-kek); border-bottom: 0; }
     .ny2-melleklet { break-before: page; margin-top: 16px; }
     @media (max-width: 480px) {
-      .ny2-fej { flex-direction: column; } .ny2-cim { text-align: left; } .ny2-cim dl div { justify-content: flex-start; }
-      .ny2-felek { flex-direction: column; } .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; }
+      /* csak a képernyős előnézetben; a PDF mindig A4-es elrendezésű */
+      .ny2-papir .ny2-fej { flex-direction: column; } .ny2-papir .ny2-cim { text-align: left; } .ny2-papir .ny2-cim dl div { justify-content: flex-start; }
+      .ny2-papir .ny2-felek { flex-direction: column; } .ny2-papir .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; }
     }
+    .pdf-render, .pdf-render * { color-scheme: light; }
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
     @page { size: A4; margin: 14mm 14mm 16mm; }
@@ -1005,6 +1007,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=3a74122517"></script>
+<script type="module" src="dist/app.js?v=f333c506aa"></script>
 </body>
 </html>

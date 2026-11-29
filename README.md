@@ -200,3 +200,7 @@ Felvételi mód: **Teljes ajánlat** (alapértelmezett) – a munka teljes ért�
 ## Kézi munkadíj ajánlatonként
 
 A Projekt lépés alján a „Kézi munkadíj – ennél az ajánlatnál” kártyán összegként is megadható munkadíj (több sorban, pl. „Alapszerelés 420 000”, „Szerelvényezés 80 000”). Hozzáadódik a csempékből számolt munkadíjhoz, és az ügyfélajánlaton a megnevezés szerinti ütembe kerül (szerelvényezés, fűtés, egyéb, különben alapszerelés).
+
+## PDF készítése
+
+Az „Ügyfélajánlat PDF”, a „Belső összesítő PDF” és a „Kész: PDF és küldés” gomb a PDF-fájlt magában az appban készíti el (html2canvas + jsPDF, `vendor/pdfgen/`, MIT licenc), mert a kezdőképernyőről indított webappban (iPhone) a nyomtatás nem működik. Az oldaltörés a szakaszok, pontok és sorok határán történik. Számítógépen a fájl letöltődik; telefonon a „Megosztás / mentés” gombbal a Fájlokba menthető vagy közvetlenül e-mailhez (Mail, Gmail), Viberhez csatolható – a „Kész: PDF és küldés” „PDF küldése” gombja a levél tárgyát és szövegét is átadja. Ha a PDF-készítés nem sikerülne, a nyomtatás menü nyílik meg.

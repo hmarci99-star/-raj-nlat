@@ -13,6 +13,7 @@ import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
 import { bevetelOsszesites } from './bevetel.js';
 import { teendok, munkaSablon } from './teendok.js';
+import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
@@ -2804,14 +2805,27 @@ async function ajanlatKeszKuldes(pdf) {
     megjelenitAjanlatok();
   }
   ugyfelEmailFrissites();
-  pdf('ugyfel');
+  const fajl = await pdf('ugyfel', $('ajanlat-kesz'));
   const cimzett = olvasAdatok().ugyfel.email;
+  const megoszthato = fajl && pdfMegoszthato(fajl) && matchMedia('(pointer: coarse)').matches;
   const v = await kerdes({
     cim: 'Most küldd el az ügyfélnek',
-    szoveg: `Az ajánlat el van mentve, az állapota „Ajánlat elküldve”. Ha a PDF-et elmentetted, nyisd meg a levelet${cimzett ? ` (${cimzett})` : ''}, és a gemkapocs gombbal csatold.`,
-    gombok: [{ felirat: 'E-mail megnyitása', ertek: 'email', stilus: 'fo' }, { felirat: 'Bezárás', ertek: 'mégse', stilus: 'masodlagos' }],
+    szoveg: `Az ajánlat el van mentve, az állapota „Ajánlat elküldve”. ${megoszthato
+      ? 'A „PDF küldése” gombbal a PDF csatolva megy a levelezőbe (vagy Viberre, Messengerre).'
+      : `A PDF ${fajl ? 'letöltve' : 'a nyomtatás menüből menthető'}; nyisd meg a levelet${cimzett ? ` (${cimzett})` : ''}, és csatold.`}`,
+    gombok: [
+      ...(megoszthato ? [{ felirat: 'PDF küldése', ertek: 'megoszt', stilus: 'fo' }] : []),
+      { felirat: 'E-mail megnyitása', ertek: 'email', stilus: megoszthato ? 'masodlagos-gomb' : 'fo' },
+      { felirat: 'Bezárás', ertek: 'mégse', stilus: 'masodlagos' },
+    ],
   });
-  if (v === 'email') window.location.href = $('email-ugyfel').href;
+  if (v === 'megoszt') {
+    const level = ugyfelLevel(ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak), olvasAdatok());
+    try { await navigator.share({ files: [fajl], title: level.targy, text: level.szoveg }); } catch { /* megszakítva */ }
+  } else if (v === 'email') {
+    if (fajl && !megoszthato) pdfLetoltes(fajl);
+    window.location.href = $('email-ugyfel').href;
+  } else if (fajl && !megoszthato) pdfLetoltes(fajl);
 }
 
 function megjelenitBevetel(evLista) {
@@ -3420,10 +3434,40 @@ async function indit() {
 
   // A böngésző saját Nyomtatás menüjéből az ügyfélajánlat készül.
   let gombbol = false;
-  const pdf = (tipus) => { gombbol = true; nyomtat(tipus); window.print(); };
-  $('pdf-ugyfel').addEventListener('click', () => pdf('ugyfel'));
+  // PDF: az app maga készíti el a fájlt (a kezdőképernyős appban a nyomtatás nem működik); ha nem sikerül, nyomtatás.
+  const pdf = async (tipus, gomb = null) => {
+    gombbol = true;
+    nyomtat(tipus);
+    const felirat = gomb?.lastChild?.textContent;
+    if (gomb) { gomb.disabled = true; gomb.lastChild.textContent = 'PDF készül…'; }
+    try {
+      const fajl = await pdfKeszit($('nyomtat').innerHTML, fajlnev(tipus === 'belso' ? 'Belso_osszesito' : 'Arajanlat', olvasAdatok()));
+      return fajl;
+    } catch (err) {
+      console.warn(err);
+      window.print();
+      return null;
+    } finally {
+      gombbol = false;
+      document.title = eredetiCim;
+      if (gomb) { gomb.disabled = false; gomb.lastChild.textContent = felirat; }
+    }
+  };
+  const pdfAtadas = async (fajl) => {
+    if (!fajl) return;
+    if (!pdfMegoszthato(fajl) || !matchMedia('(pointer: coarse)').matches) { pdfLetoltes(fajl); return; }
+    // Telefonon: a megosztás menüből a Fájlokba menthető vagy közvetlenül e-mailhez csatolható.
+    const v = await kerdes({
+      cim: 'Kész a PDF',
+      szoveg: `${fajl.name} (${Math.max(1, Math.round(fajl.size / 1024))} kB). A Megosztás menüben a „Mentés a Fájlokba” vagy közvetlenül a Mail / Gmail / Viber választható.`,
+      gombok: [{ felirat: 'Megosztás / mentés', ertek: 'megoszt', stilus: 'fo' }, { felirat: 'Letöltés', ertek: 'letolt', stilus: 'masodlagos' }],
+    });
+    if (v === 'megoszt') { try { await navigator.share({ files: [fajl], title: fajl.name }); } catch { /* megszakítva */ } }
+    else if (v === 'letolt') pdfLetoltes(fajl);
+  };
+  $('pdf-ugyfel').addEventListener('click', async () => pdfAtadas(await pdf('ugyfel', $('pdf-ugyfel'))));
   $('ajanlat-kesz').addEventListener('click', () => ajanlatKeszKuldes(pdf));
-  $('pdf-belso').addEventListener('click', () => pdf('belso'));
+  $('pdf-belso').addEventListener('click', async () => pdfAtadas(await pdf('belso', $('pdf-belso'))));
   window.addEventListener('beforeprint', () => { if (!gombbol) nyomtat('ugyfel'); });
   window.addEventListener('afterprint', () => { gombbol = false; document.title = eredetiCim; });
 
