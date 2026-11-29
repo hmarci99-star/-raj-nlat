@@ -122,7 +122,7 @@ Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, 
 
 ## Anyaglista a boltnak
 
-Az e-mailben (és a Másolás / Megosztás gombbal) a tételek csoportokba rendezve mennek: Lefolyó, Csövek és csőhéjak, Idomok és falikorongok, Fűtés, Szerelvények és egyéb. Csoporton belül ábécérendben, sorszám nélkül. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
+Az e-mailben (és a Másolás / Megosztás gombbal) a tételek egyszerű listában mennek: soronként egy tétel, ábécérendben, sorszám és csoportcím nélkül. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
 
 ## Boltok összevetése
 
