@@ -2650,7 +2650,7 @@ function munkaBetoltes(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'nem', tarsArany: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', ...adat?.adatok?.ajanlat };
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   $('bolt-valasz').value = '';
   $('eredmeny-bolti').innerHTML = feltoltesAllapotHtml('bolti');

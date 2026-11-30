@@ -201,6 +201,20 @@ export function foTetelek(anyag, max = 8) {
     });
 }
 
+// Részletes anyaglista az ajánlatba, kompaktan: márkánként, kis betűvel, két oszlopban, a márka a csoport fejében.
+function reszletesAnyaglista(anyag) {
+  const osszes = markaCsoportok(anyag.filter((s) => s.mennyiseg > 0));
+  if (!osszes.length) return '';
+  // Az egytételes márkák az "Egyéb" csoportba kerülnek, teljes névvel – így nem lesz sok egysoros fejléc.
+  const egyeb = osszes.filter((c) => !c.marka || c.sorok.length < 2).flatMap((c) => c.sorok)
+    .sort((x, y) => x.cikk.localeCompare(y.cikk, 'hu', { numeric: true }));
+  const csoportok = [...osszes.filter((c) => c.marka && c.sorok.length >= 2), ...(egyeb.length ? [{ marka: '', sorok: egyeb }] : [])];
+  return `<div class="ny2-reszletes"><h3>Részletes anyaglista <span>(${anyag.length} tétel)</span></h3>
+    ${csoportok.map((c) => `<div class="ny2-rcs"><div class="ny2-rcs-fej">${c.marka ? `<span class="ny2-marka">${escape(c.marka)}</span>` : 'Egyéb'}</div>
+      <ul>${c.sorok.map((s) => `<li><span>${escape((c.marka ? s.cikk.slice(c.marka.length) : s.cikk).replace(/\(\s*[\d\s,.-]*\)/g, ' ').replace(/\s+/g, ' ').trim())}</span><span class="ny2-rcs-menny">${escape(menny(s.mennyiseg, s.egyseg))}</span></li>`).join('')}</ul></div>`).join('')}
+  </div>`;
+}
+
 // "Kiss Ádám" -> tegezve "Szia Ádám!", magázva "Tisztelt Kiss Ádám!"
 export function megszolitas(nev, mod = 'magazo') {
   const n = String(nev ?? '').trim();
@@ -223,7 +237,9 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const hely = u.munkaHelye || u.cim;
   const utemek = munkaUtemek(a.munkadij, opciok);
   const tetelesMunka = aj.munkadijTetelesen === 'igen';
-  const tetelesAnyag = aj.anyagTetelesen === 'igen';
+  // 'igen': kompakt részletes lista (tételek, mennyiség) az anyag részben; 'arakkal': tételes melléklet árakkal, külön oldalon
+  const reszletesAnyag = aj.anyagTetelesen === 'igen';
+  const tetelesAnyag = aj.anyagTetelesen === 'arakkal';
   const rendszerek = anyagKozerthetoen(a.anyag);
   const fok = foTetelek(a.anyag);
   const kivitelezes = aj.idopontTipus === 'kivitelezes' && aj.idopont;
@@ -293,6 +309,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
         ? `<li><span class="ny2-marka">${escape(r.gyartok.join(' · '))}</span> <strong>${escape(r.cim === 'WC' ? r.cim : r.cim.charAt(0).toLowerCase() + r.cim.slice(1))}</strong> – ${escape(r.leiras)}.</li>`
         : `<li><strong>${escape(r.cim)}</strong> – ${escape(r.leiras)}.</li>`)).join('')}</ul>` : ''}
       ${fok.length ? `<div class="ny2-fotetelek"><h3>Főbb berendezések és termékek</h3><ul>${fok.map((t) => `<li>${t.marka ? `<span class="ny2-marka">${escape(t.marka)}</span> ` : ''}${escape(t.nev)}${t.mennyiseg > 1 || t.egyseg !== 'db' ? ` <span class="ny2-gyarto">(${escape(menny(t.mennyiseg, t.egyseg))})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+      ${reszletesAnyag ? reszletesAnyaglista(a.anyag) : ''}
       <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
     </section>` : ''}
 

@@ -666,10 +666,19 @@
     .ny2-tabla .num { text-align: right; white-space: nowrap; }
     .ny2-tabla tfoot td { font-weight: 700; border-top: 1px solid var(--ny-kek); border-bottom: 0; }
     .ny2-melleklet { break-before: page; margin-top: 16px; }
+    .ny2-reszletes { margin: 8px 0 2px; font-size: 7.5pt; line-height: 1.3; }
+    .ny2-reszletes h3 { margin: 0 0 3px; font-size: 9pt; color: var(--ny-kek); }
+    .ny2-reszletes h3 span { font-weight: 400; color: var(--ny-szurke); }
+    .ny2-rcs { margin: 0 0 4px; }
+    .ny2-rcs-fej { border-bottom: 1px solid var(--ny-vonal); padding: 1px 0; font-weight: 700; color: var(--ny-szurke); }
+    .ny2-rcs-fej .ny2-marka { font-size: 8pt; }
+    .ny2-rcs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+    .ny2-rcs li { display: flex; justify-content: space-between; gap: 6px; margin: 0; padding: 1px 0; border-bottom: 1px dotted var(--ny-vonal); }
+    .ny2-rcs-menny { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ny-szurke); }
     @media (max-width: 480px) {
       /* csak a képernyős előnézetben; a PDF mindig A4-es elrendezésű */
       .ny2-papir .ny2-fej { flex-direction: column; } .ny2-papir .ny2-cim { text-align: left; } .ny2-papir .ny2-cim dl div { justify-content: flex-start; }
-      .ny2-papir .ny2-felek { flex-direction: column; } .ny2-papir .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; }
+      .ny2-papir .ny2-felek { flex-direction: column; } .ny2-papir .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; } .ny2-papir .ny2-rcs ul { grid-template-columns: 1fr; }
     }
     .pdf-render, .pdf-render * { color-scheme: light; }
     /* ---- Nyomtatás / PDF ---- */
@@ -956,8 +965,8 @@
             <option value="magazo">Magázó (Tisztelt …!)</option><option value="tegezo">Tegező (Szia …!)</option></select></label>
           <label class="mezo"><span>Munkadíj az ajánlaton</span><select name="ajanlat.munkadijTetelesen">
             <option value="nem">Ütemenként összesítve</option><option value="igen">Tételesen</option></select></label>
-          <label class="mezo"><span>Anyaglista melléklet</span><select name="ajanlat.anyagTetelesen">
-            <option value="nem">Nincs (csak márkák)</option><option value="igen">Tételes melléklet</option></select></label>
+          <label class="mezo"><span>Anyaglista az ajánlaton</span><select name="ajanlat.anyagTetelesen">
+            <option value="igen">Részletes lista (tételek, mennyiség)</option><option value="nem">Nincs (csak a csoportok)</option><option value="arakkal">Tételes melléklet árakkal (külön oldal)</option></select></label>
         </div>
         <label class="mezo"><span>Bevezető (üresen az alapszöveg megy)</span><textarea name="ajanlat.bevezeto" rows="2"
           placeholder="Köszönöm a megkeresést. A helyszíni felmérés és a megbeszéltek alapján az alábbiakban küldöm az ajánlatot…"></textarea></label>
@@ -1112,6 +1121,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=673eac5daf"></script>
+<script type="module" src="dist/app.js?v=3bba271582"></script>
 </body>
 </html>
