@@ -259,7 +259,10 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${a.anyag.length ? `<section class="ny2-szakasz">
       <h2><span>${utemek.length ? 2 : 1}</span>Anyag és műszaki tartalom</h2>
       <p>${escape(v.anyagSzoveg || ALAP_ANYAG)}${escape(anyagDatum)}</p>
-      ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) => `<li><strong>${escape(r.cim)}:</strong> ${escape(r.leiras)}.${r.gyartok.length ? ` <span class="ny2-gyarto">Gyártó: ${escape(r.gyartok.join(', '))}</span>` : ''}</li>`).join('')}</ul>` : ''}
+      ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) => (r.gyartok.length
+        // a prémium gyártó elöl, kiemelve: "Rehau vízvezeték – …"
+        ? `<li><span class="ny2-marka">${escape(r.gyartok.join(' · '))}</span> <strong>${escape(r.cim === 'WC' ? r.cim : r.cim.charAt(0).toLowerCase() + r.cim.slice(1))}</strong> – ${escape(r.leiras)}.</li>`
+        : `<li><strong>${escape(r.cim)}</strong> – ${escape(r.leiras)}.</li>`)).join('')}</ul>` : ''}
       <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span>${penz(a.anyagBolti)}</span></div>
     </section>` : ''}
 
