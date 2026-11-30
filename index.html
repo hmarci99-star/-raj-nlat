@@ -606,6 +606,10 @@
 
     /* ---- Ügyfélajánlat (képernyőn előnézet, nyomtatva PDF) ---- */
     .ny2-papir { background: #fff; color: #1c2430; border-radius: 8px; padding: 18px 16px; margin: 8px 0; box-shadow: 0 1px 6px rgba(0,0,0,.15); overflow-x: auto; }
+    .ny2-papir.szerkesztheto { outline: 3px dashed var(--accent); outline-offset: 3px; cursor: text; }
+    .ny2-papir.szerkesztheto:focus { outline-style: solid; }
+    .szerk-gombok { margin: 8px 0 0; }
+    .szerk-tipp { margin: 4px 0 0; }
     .ny2 { --ny-kek: #1f4f8f; --ny-halvany: #eef3f9; --ny-vonal: #d7dee8; --ny-szurke: #5b6777;
       font: 10.5pt/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #1c2430; }
     .ny2 p { margin: 0 0 6px; }
@@ -1100,6 +1104,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=42137b2d6e"></script>
+<script type="module" src="dist/app.js?v=f4cb59c038"></script>
 </body>
 </html>
