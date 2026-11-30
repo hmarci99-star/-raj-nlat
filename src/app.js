@@ -2389,7 +2389,7 @@ async function utemOsszegAblak(kulcs) {
     else { await kerdes({ cim: 'Munkadíj összesen', szoveg: 'Ezt az ütemek összegéből számolja. Koppints arra az ütemre (pl. Alapszerelés), amelyiknek az árát módosítanád – az összes és a végösszeg magától követi.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] }); return; }
   }
   if (!kulcs.startsWith('utem:')) {
-    await kerdes({ cim: 'Számolt összeg', szoveg: kulcs.startsWith('anyag') ? 'Az anyag összege a bolti árakból jön – az Árak lépésnél módosítható.' : 'A végösszeg a munkadíj és az anyag összege. Az ütemek összegére koppintva módosíthatod a munkadíjat, és ez is magától követi.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] });
+    await kerdes({ cim: 'Számolt összeg', szoveg: kulcs === 'anyag' ? 'Az anyag összege a bolti árakból jön – az Árak lépésnél módosítható.' : 'A végösszeg a munkadíj és az anyag összege. Az ütemek összegére koppintva módosíthatod a munkadíjat, és ez is magától követi.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] });
     return;
   }
   const kod = kulcs.slice(5);

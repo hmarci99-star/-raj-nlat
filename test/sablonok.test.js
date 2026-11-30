@@ -168,16 +168,3 @@ test('főbb tételek: berendezések, szaniterek és a drága tételek névvel, m
   ]);
   assert.deepEqual(r.map((x) => `${x.marka} ${x.nev}`), ['Geberit Duofix AP116 WC-tartály', 'Hajdu Z80 ERP villanybojler 80 l', 'Grundfos Alpha2 25-60 keringető szivattyú', 'Alföldi Bázis fali WC-csésze']);
 });
-
-test('anyag ütemenként: szerelvényezés (szaniter, csaptelep, bekötés), fűtés, a többi alapszerelés', async () => {
-  const { anyagUtem } = await import('../src/sablonok.js');
-  assert.equal(anyagUtem('Rehau PX 20 T-idom'), 'alap');
-  assert.equal(anyagUtem('Grohe Rapid SL WC-tartály (nyomólap nélkül)'), 'alap');
-  assert.equal(anyagUtem('Geberit Sigma01 nyomólap'), 'szer');
-  assert.equal(anyagUtem('Alföldi Bázis fali WC-csésze'), 'szer');
-  assert.equal(anyagUtem('Hajdu Z80 villanybojler'), 'szer');
-  assert.equal(anyagUtem('Marosker Gigant BB 3/4´´-3/4´´ 80cm víz flexibilis cső'), 'szer');
-  assert.equal(anyagUtem('HL 440 mosógép-csatlakozó, golyós bűzzárral'), 'alap');
-  assert.equal(anyagUtem('Pipelife KAEM lefolyócső 50/1 m'), 'alap');
-  assert.equal(anyagUtem('Purmo C22 600x1000 radiátor'), 'futes');
-});
