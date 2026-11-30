@@ -2,7 +2,7 @@
 // Bemenet: az ajanlat() eredménye és az ajánlat adatai (vállalkozó, ügyfél, dátum).
 
 import { SZERELVENY_KODOK } from './munkadij.js';
-import { markaCsoportok } from './anyaglista.js';
+import { markaCsoportok, anyagMarka } from './anyaglista.js';
 
 const ft = new Intl.NumberFormat('hu-HU', { useGrouping: 'always' });
 export const penz = (x) => (x === null || x === undefined ? '–' : `${ft.format(x)} Ft`);
@@ -176,6 +176,31 @@ export function anyagKozerthetoen(anyag) {
   });
 }
 
+// A főbb, nagy értékű tételek névvel az ügyfélnek (pl. "Hajdu villanybojler", "Geberit AP 116 WC-tartály",
+// "Alföldi WC-csésze"): berendezések és szaniterek a nevük alapján, vagy bármi, aminek az egységára legalább 20 000 Ft.
+// A kis tételek (idomok, csövek, rögzítők) nem kerülnek ide.
+const FO_TETEL = /bojler|vizmelegito|wc[- ]?csesze|\bcsesze|wc[- ]?tartaly|szereloelem|nyomolap|\bmosdo|mosdotal|kezmoso|\bkad\b|furdokad|zuhanytalca|zuhanykabin|zuhanyfal|zuhanyrendszer|zuhanyfolyoka|csaptelep|mosogatotalca|radiator|torolkozoszarito|kazan|hoszivattyu|puffer|tagulasi tartaly|keringeto|oszto[- ]?gyujto|hazi vizmu|szivattyu|vizlagyito|vizszuro berendezes|bide|piszoar/;
+const NEM_FO_TETEL = /szifon|lefolyo|buzzar|szelep|csatlakoz|tarto\b|rogzit|idom|tomit|dugo|bilincs|hollandi|konzol|csavar|szigetel|csohej|kotes|hosszabbit/;
+export function foTetelek(anyag, max = 8) {
+  const ar = (s) => (Number.isFinite(s.bolti) ? s.bolti : null);
+  return anyag
+    .filter((s) => {
+      const n = kisbetu(s.cikk);
+      if (NEM_FO_TETEL.test(n) && !(ar(s) >= 20000)) return false;
+      return FO_TETEL.test(n) || ar(s) >= 20000;
+    })
+    .sort((x, y) => (y.boltiOsszeg ?? 0) - (x.boltiOsszeg ?? 0))
+    .slice(0, max)
+    .map((s) => {
+      const marka = anyagMarka(s.cikk);
+      const nev = (marka ? s.cikk.slice(marka.length) : s.cikk)
+        .replace(/\(\s*[\d\s,.-]*\)/g, ' ') // cikkszám zárójelben
+        .replace(/,\s*\d+\s*(db|m|cs)\s*\/\s*\w+.*$/i, '') // kiszerelés a végén ("35 db/doboz")
+        .replace(/\s+/g, ' ').trim();
+      return { marka, nev, mennyiseg: s.mennyiseg, egyseg: s.egyseg };
+    });
+}
+
 // "Kiss Ádám" -> tegezve "Szia Ádám!", magázva "Tisztelt Kiss Ádám!"
 export function megszolitas(nev, mod = 'magazo') {
   const n = String(nev ?? '').trim();
@@ -200,6 +225,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const tetelesMunka = aj.munkadijTetelesen === 'igen';
   const tetelesAnyag = aj.anyagTetelesen === 'igen';
   const rendszerek = anyagKozerthetoen(a.anyag);
+  const fok = foTetelek(a.anyag);
   const kivitelezes = aj.idopontTipus === 'kivitelezes' && aj.idopont;
   const napok = kivitelezes ? Math.ceil(Number(aj.idotartam) || 0) : 0;
   const kezdes = kivitelezes ? `${datumSzoveg(String(aj.idopont).slice(0, 10))}, egyeztetés szerint.`
@@ -266,6 +292,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
         // a prémium gyártó elöl, kiemelve: "Rehau vízvezeték – …"
         ? `<li><span class="ny2-marka">${escape(r.gyartok.join(' · '))}</span> <strong>${escape(r.cim === 'WC' ? r.cim : r.cim.charAt(0).toLowerCase() + r.cim.slice(1))}</strong> – ${escape(r.leiras)}.</li>`
         : `<li><strong>${escape(r.cim)}</strong> – ${escape(r.leiras)}.</li>`)).join('')}</ul>` : ''}
+      ${fok.length ? `<div class="ny2-fotetelek"><h3>Főbb berendezések és termékek</h3><ul>${fok.map((t) => `<li>${t.marka ? `<span class="ny2-marka">${escape(t.marka)}</span> ` : ''}${escape(t.nev)}${t.mennyiseg > 1 || t.egyseg !== 'db' ? ` <span class="ny2-gyarto">(${escape(menny(t.mennyiseg, t.egyseg))})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
       <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
     </section>` : ''}
 

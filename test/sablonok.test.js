@@ -157,3 +157,14 @@ test('anyag közérthetően: felhasználás szerinti csoportok, egyszerű leír�
   assert.match(r[3].leiras, /elzárócsapok/);
   assert.deepEqual(r[5].gyartok, []);
 });
+
+test('főbb tételek: berendezések, szaniterek és a drága tételek névvel, márkával; kis tételek nem', async () => {
+  const { foTetelek } = await import('../src/sablonok.js');
+  const t = (cikk, bolti, mennyiseg = 1) => ({ cikk, mennyiseg, egyseg: 'db', bolti, boltiOsszeg: bolti * mennyiseg });
+  const r = foTetelek([
+    t('Rehau PX 20 T-idom', 1500, 10), t('Alföldi mosdószifon', 3000),
+    t('Hajdu Z80 ERP villanybojler 80 l', 89900), t('Geberit Duofix AP116 WC-tartály (111.300.00.5)', 52000, 2),
+    t('Alföldi Bázis fali WC-csésze', 21000), t('Grundfos Alpha2 25-60 keringető szivattyú', 64000),
+  ]);
+  assert.deepEqual(r.map((x) => `${x.marka} ${x.nev}`), ['Geberit Duofix AP116 WC-tartály', 'Hajdu Z80 ERP villanybojler 80 l', 'Grundfos Alpha2 25-60 keringető szivattyú', 'Alföldi Bázis fali WC-csésze']);
+});
