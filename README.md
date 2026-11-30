@@ -189,7 +189,7 @@ Az Ajánlatok oldal tetején a „Bevétel” kártya a **teljesült** munkákat
 
 Profi, kompakt felépítés, a munkából generált tartalommal: fejléc (név, titulus, elérhetőség, ajánlatszám, kelt, érvényesség), megrendelő és munkahely, megszólítás (magázó vagy tegező, az ajánlatonként választható) és bevezető, a szakmai indoklás, majd
 1. **A munka tartalma** ütemenként (Alapszerelés – a burkolás előtt, Szerelvényezés – a burkolás után, Fűtéstechnika, Egyéb munkák), pontokba szedve, ütemenkénti munkadíjjal (vagy tételesen),
-2. **Anyag és műszaki tartalom**: a beszerzés módja, az anyagár dátuma és a ténylegesen beépülő rendszerek márkánként (a tételes anyaglista mellékletként kérhető),
+2. **Anyag és műszaki tartalom**: a beszerzés módja, az anyagár dátuma és a beépülő anyag közérthetően, felhasználás szerint csoportosítva (Vízvezeték, Lefolyó, Csőszigetelés, Elzárók és bekötések, WC, Fűtés, Rögzítés és segédanyagok), rövid, nem szakmai leírással és a fő gyártóval; a szakmai terméknevek csak a tételes mellékletben szerepelnek (ez kérhető),
 3. **Összesítés** (ütemek, anyag, végösszeg, ÁFA-mentesség),
 4. **Feltételek**: kezdés, kivitelezési idő, fizetés, garancia, mit nem tartalmaz, érvényesség; zárás és aláírás.
 

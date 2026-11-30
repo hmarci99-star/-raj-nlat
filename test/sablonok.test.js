@@ -138,3 +138,22 @@ test('ügyfélajánlat: ütemek, márkák, megszólítás, feltételek', async (
   assert.match(h, /<dt>Fizetés<\/dt><dd>Anyag a kezdéskor\.<\/dd>/);
   assert.match(h, /Nem tartalmazza/);
 });
+
+test('anyag közérthetően: felhasználás szerinti csoportok, egyszerű leírás, fő gyártók', async () => {
+  const { anyagKozerthetoen } = await import('../src/sablonok.js');
+  const r = anyagKozerthetoen([
+    { cikk: 'Rehau Rautitan Stabil cső 16,2x2,6 mm' }, { cikk: 'Rehau PX 20-16-20 T-idom' }, { cikk: 'Rehau RX+ 16-os falikorong (1/2 col)' },
+    { cikk: 'TDM menetes sárgaréz 3/4\'\' közcsavar' },
+    { cikk: 'Pipelife KAEM lefolyócső 50/0,5 m' }, { cikk: 'Pipelife KAB lefolyóív 50/45°' },
+    { cikk: 'Kaiflex csőhéj 4x18 mm' },
+    { cikk: 'Giacomini DADO 3/4´´ KB golyóscsap+hollandi' },
+    { cikk: 'Grohe Rapid SL WC-tartály (nyomólap nélkül)' },
+    { cikk: 'RPP 1/2 col próbadugó' }, { cikk: 'Fischer ED 18 beütőszeg 200 db/doboz' },
+  ]);
+  assert.deepEqual(r.map((x) => x.cim), ['Vízvezeték', 'Lefolyó (szennyvíz)', 'Csőszigetelés', 'Elzárók és bekötések', 'WC', 'Rögzítés és segédanyagok']);
+  assert.deepEqual(r[0].gyartok, ['Rehau']); // a TDM közcsavar nem meghatározó
+  assert.match(r[0].leiras, /ötrétegű/);
+  assert.doesNotMatch(r.map((x) => x.leiras).join(' '), /PX|KAEM|T-idom|falikorong/);
+  assert.match(r[3].leiras, /elzárócsapok/);
+  assert.deepEqual(r[5].gyartok, []);
+});

@@ -122,6 +122,57 @@ export function anyagRendszerek(anyag) {
   });
 }
 
+// Az anyag közérthetően, az ügyfélnek: felhasználás szerinti csoportok (vízvezeték, lefolyó, szigetelés…),
+// rövid, nem szakmai leírással és a gyártókkal. A szakmai terméknevek (PX T-idom, KAEM…) a tételes mellékletben maradnak.
+const kisbetu = (x) => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const ANYAG_CSOPORTOK = [
+  { kod: 'wc', cim: 'WC', minta: /wc[- ]?(tartaly|szereloelem)|rapid sl|nyomolap|fali rogzito idom|beepitheto tartaly/,
+    leiras: () => 'falba épített (rejtett) WC-tartály a fali WC-hez' },
+  { kod: 'szigeteles', cim: 'Csőszigetelés', minta: /csohej|kaiflex|tubolit|szigetel/,
+    leiras: () => 'a vízcsövek hőszigetelése – a meleg víz kevésbé hűl ki, a hidegvizes cső nem izzad a falban' },
+  { kod: 'lefolyo', cim: 'Lefolyó (szennyvíz)', minta: /lefolyo|\bka[ebr][a-z]?\b|\bkg\b|\bht\b|buzzar|szifon|folyoka|osszefolyo|rdst/,
+    leiras: (n) => `tokos műanyag lefolyócsövek és idomok gumigyűrűs tömítéssel – szivárgásmentes, csendes elvezetés${/folyoka/.test(n) ? '; a zuhanyhoz padlóba épített folyóka' : ''}` },
+  { kod: 'futes', cim: 'Fűtés', minta: /radiator|padlofut|oszto|gyujto|termosztat|termofej|kazan|puffer|tagulasi|keringeto|hoszivattyu/,
+    leiras: () => 'a fűtési rendszer elemei' },
+  { kod: 'szerelveny', cim: 'Elzárók és bekötések', minta: /golyoscsap|sarokszelep|kifolyoszelep|fagybiztos|szelep|szuro|nyomascsokk|visszacsap|vizora|mosogep[- ]?csatlakoz|flexibilis|csap\b/,
+    leiras: (n) => {
+      const reszek = [[/golyoscsap/, 'elzárócsapok'], [/sarokszelep/, 'sarokszelepek'], [/fagybiztos|kifolyoszelep/, 'fagybiztos kerti csap'],
+        [/mosogep[- ]?csatlakoz/, 'mosógép-csatlakozó'], [/flexibilis/, 'bekötőcsövek'], [/szuro/, 'vízszűrő'], [/nyomascsokk/, 'nyomáscsökkentő'], [/vizora/, 'vízóra-bekötés']]
+        .filter(([m]) => m.test(n)).map(([, t]) => t);
+      const lista = reszek.length > 1 ? `${reszek.slice(0, -1).join(', ')} és ${reszek.at(-1)}` : (reszek[0] ?? 'csapok és szelepek');
+      return /golyoscsap|sarokszelep/.test(n) ? `${lista} – a víz szakaszonként elzárható, javításkor nem kell az egész házat elzárni` : lista;
+    } },
+  { kod: 'rogzites', cim: 'Rögzítés és segédanyagok', minta: /tarto|bilincs|beutoszeg|dubel|tipli|csavar|szalag|purhab|ragaszto|gipsz|szilikon|teflon|kender|tomit|probadugo|vagokorong/,
+    leiras: () => 'csőtartók, rögzítők, tömítő- és segédanyagok', gyartoNelkul: true },
+  { kod: 'viz', cim: 'Vízvezeték', minta: /rautitan|stabil|\bpx\b|\brx\+?\b|pex|otretegu|cso\b|cső|toldo|t-idom|konyok|falikorong|menetes|kozcsavar|csaphosszabbito|hollandi|csatlakozo|idom/,
+    leiras: (n) => (/rautitan|stabil|otretegu|pex|\/al\//.test(n)
+      ? 'ötrétegű, alumínium betétes műanyag csövek préselt kötésekkel – nem rozsdásodik, nem vízkövesedik, falba építve is hosszú élettartamú'
+      : 'a hideg- és melegvíz-vezeték csövei és kötőelemei') },
+];
+const SORREND = ['viz', 'lefolyo', 'szigeteles', 'szerelveny', 'wc', 'futes', 'rogzites', 'egyeb'];
+const NEM_GYARTO = new Set(['Vegyes', 'Egyéb']);
+
+export function anyagKozerthetoen(anyag) {
+  const markaja = new Map();
+  for (const c of markaCsoportok(anyag.map((s) => ({ cikk: s.cikk })))) for (const s of c.sorok) if (c.marka) markaja.set(s.cikk, c.marka);
+  const csoportok = new Map();
+  for (const s of anyag) {
+    const n = kisbetu(s.cikk);
+    const cs = ANYAG_CSOPORTOK.find((c) => c.minta.test(n)) ?? { kod: 'egyeb', cim: 'Egyéb anyagok', leiras: () => 'a munkához szükséges további anyagok', gyartoNelkul: true };
+    if (!csoportok.has(cs.kod)) csoportok.set(cs.kod, { cs, nevek: [], gyartok: new Map() });
+    const g = csoportok.get(cs.kod);
+    g.nevek.push(n);
+    const m = markaja.get(s.cikk);
+    if (m && !NEM_GYARTO.has(m)) g.gyartok.set(m, (g.gyartok.get(m) ?? 0) + 1);
+  }
+  return SORREND.filter((k) => csoportok.has(k)).map((k) => {
+    const { cs, nevek, gyartok } = csoportok.get(k);
+    // Csak a meghatározó gyártók (a csoport tételeinek legalább negyede), hogy az apró kiegészítők márkája ne zavarjon.
+    const fo = [...gyartok].filter(([, db]) => db >= Math.max(1, nevek.length / 4)).sort((x, y) => y[1] - x[1]).map(([m]) => m);
+    return { cim: cs.cim, leiras: cs.leiras(nevek.join(' | ')), gyartok: cs.gyartoNelkul ? [] : fo.slice(0, 3) };
+  });
+}
+
 // "Kiss Ádám" -> tegezve "Szia Ádám!", magázva "Tisztelt Kiss Ádám!"
 export function megszolitas(nev, mod = 'magazo') {
   const n = String(nev ?? '').trim();
@@ -145,7 +196,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const utemek = munkaUtemek(a.munkadij, opciok);
   const tetelesMunka = aj.munkadijTetelesen === 'igen';
   const tetelesAnyag = aj.anyagTetelesen === 'igen';
-  const rendszerek = anyagRendszerek(a.anyag);
+  const rendszerek = anyagKozerthetoen(a.anyag);
   const kivitelezes = aj.idopontTipus === 'kivitelezes' && aj.idopont;
   const napok = kivitelezes ? Math.ceil(Number(aj.idotartam) || 0) : 0;
   const kezdes = kivitelezes ? `${datumSzoveg(String(aj.idopont).slice(0, 10))}, egyeztetés szerint.`
@@ -208,7 +259,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${a.anyag.length ? `<section class="ny2-szakasz">
       <h2><span>${utemek.length ? 2 : 1}</span>Anyag és műszaki tartalom</h2>
       <p>${escape(v.anyagSzoveg || ALAP_ANYAG)}${escape(anyagDatum)}</p>
-      ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) => `<li><strong>${escape(r.marka)}</strong>${r.csaladok.length ? ` – ${escape(r.csaladok.join(', '))}` : ''}</li>`).join('')}</ul>` : ''}
+      ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) => `<li><strong>${escape(r.cim)}:</strong> ${escape(r.leiras)}.${r.gyartok.length ? ` <span class="ny2-gyarto">Gyártó: ${escape(r.gyartok.join(', '))}</span>` : ''}</li>`).join('')}</ul>` : ''}
       <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span>${penz(a.anyagBolti)}</span></div>
     </section>` : ''}
 
