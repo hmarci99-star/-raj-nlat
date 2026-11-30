@@ -2344,6 +2344,7 @@ const klon = (x) => JSON.parse(JSON.stringify(x));
 // Ha utána az ajánlat adatai (tételek, árak, szövegek) változnak, a kézzel írt változat nem frissül:
 // erre figyelmeztet, és az "Eredeti visszaállítása" újra a számolt ajánlatot adja.
 let ugyfelSzerkesztes = false;
+let szerkesztesElotte = null; // a "Szöveg szerkesztése" megnyomásakori állapot a "Mégse"-hez
 function ugyfelSzerkesztettMentes() { ment(UGYFEL_SZOVEG_KULCS, allapot.ugyfelSzerkesztett); automentesUtemez(); }
 function megjelenitUgyfelElonezet(generalt) {
   const tarolo = $('ugyfel-elonezet');
@@ -2354,9 +2355,9 @@ function megjelenitUgyfelElonezet(generalt) {
   const elavult = sz && sz.alap !== generalt;
   const gombok = `<div class="actions kicsi-gombok szerk-gombok">
       ${ugyfelSzerkesztes
-        ? '<button type="button" class="kicsi" data-ugyfel-szerk="kesz" data-ikon="mentes">Kész</button>'
+        ? '<button type="button" class="kicsi" data-ugyfel-szerk="kesz" data-ikon="mentes">Kész</button><button type="button" class="kicsi button" data-ugyfel-szerk="megse">Mégse – mostani módosítások elvetése</button>'
         : '<button type="button" class="kicsi button" data-ugyfel-szerk="be" data-ikon="ceruza">Szöveg szerkesztése</button>'}
-      ${sz ? '<button type="button" class="kicsi button" data-ugyfel-szerk="vissza">Eredeti visszaállítása</button>' : ''}
+      ${sz || Object.keys(allapot.utemOsszegek).length ? '<button type="button" class="kicsi button" data-ugyfel-szerk="vissza">Újrakezdés az eredetiből</button>' : ''}
     </div>
     ${ugyfelSzerkesztes ? '<p class="megj szerk-tipp">Koppints bármelyik szövegre, és írd át. Az összegekre (pontozott aláhúzás) koppintva az ár módosítható – a többi összeg magától újraszámolódik. A PDF és a küldés ezt a változatot használja.</p>' : ''}
     ${sz && !ugyfelSzerkesztes ? `<p class="${elavult ? 'warn' : 'megj'}">${elavult
@@ -2447,6 +2448,8 @@ function ugyfelSzerkesztesEsemenyek() {
     if (!g) return;
     const mit = g.dataset.ugyfelSzerk;
     if (mit === 'be') {
+      // a szerkesztés előtti állapot, hogy a "Mégse" visszahozza
+      szerkesztesElotte = { sz: allapot.ugyfelSzerkesztett ? klon(allapot.ugyfelSzerkesztett) : null, utem: klon(allapot.utemOsszegek) };
       ugyfelSzerkesztes = true;
       nyitottListak.add('ugyfel-elonezet');
       megjelenitUgyfelElonezet(tarolo.dataset.generalt);
@@ -2454,12 +2457,32 @@ function ugyfelSzerkesztesEsemenyek() {
     } else if (mit === 'kesz') {
       ugyfelSzerkesztes = false;
       megjelenitUgyfelElonezet(tarolo.dataset.generalt);
+    } else if (mit === 'megse') {
+      // a mostani szerkesztés minden módosítása (szöveg és összeg) elvész, a kezdés előtti állapot jön vissza
+      if (!(await megerosit('Módosítások elvetése', 'Az ajánlat visszaáll arra, ahogy a „Szöveg szerkesztése” megnyomása előtt volt.', 'Elvetés'))) return;
+      ugyfelSzerkesztes = false;
+      allapot.ugyfelSzerkesztett = szerkesztesElotte?.sz ?? null;
+      allapot.utemOsszegek = szerkesztesElotte?.utem ?? allapot.utemOsszegek;
+      ment(UTEM_OSSZEG_KULCS, allapot.utemOsszegek);
+      ugyfelSzerkesztettMentes();
+      frissit();
     } else if (mit === 'vissza') {
-      if (!(await megerosit('Eredeti visszaállítása', 'A kézzel átírt szöveg elvész, és újra a számolt ajánlat lesz érvényes.', 'Visszaállítás'))) return;
+      const vanOsszeg = Object.keys(allapot.utemOsszegek).length > 0;
+      const v = await kerdes({
+        cim: 'Újrakezdés az eredetiből',
+        szoveg: vanOsszeg
+          ? 'Az ajánlat újra a számolt változat lesz. A kézzel átírt szöveg mindenképp elvész – az átírt munkadíj-összegek maradjanak?'
+          : 'A kézzel átírt szöveg elvész, és újra a számolt ajánlat lesz érvényes.',
+        gombok: vanOsszeg
+          ? [{ felirat: 'Mindent az eredetire', ertek: 'minden', stilus: 'veszelyes' }, { felirat: 'Csak a szöveget, az összegek maradnak', ertek: 'szoveg', stilus: 'masodlagos' }, { felirat: 'Vissza', ertek: 'vissza', stilus: 'masodlagos' }]
+          : [{ felirat: 'Újrakezdés', ertek: 'szoveg', stilus: 'veszelyes' }, { felirat: 'Vissza', ertek: 'vissza', stilus: 'masodlagos' }],
+      });
+      if (v !== 'minden' && v !== 'szoveg') return;
       allapot.ugyfelSzerkesztett = null;
+      if (v === 'minden') { allapot.utemOsszegek = {}; ment(UTEM_OSSZEG_KULCS, allapot.utemOsszegek); }
       ugyfelSzerkesztes = false;
       ugyfelSzerkesztettMentes();
-      megjelenitUgyfelElonezet(tarolo.dataset.generalt);
+      frissit();
     }
   });
   tarolo.addEventListener('input', (ev) => {

@@ -197,6 +197,8 @@ Az állandó szövegek (titulus, anyagbeszerzés, fizetés, garancia, „nem tar
 
 **Kézi átírás:** az Ajánlat lépésnél a „Szöveg szerkesztése” gombbal az előnézetben bármelyik szöveg átírható (koppintás a szövegre, gépelés), a „Kész” gomb lezárja. A PDF és a „Kész: PDF és küldés” ezt a változatot használja, és az ajánlattal együtt mentődik. Ha utána az ajánlat adatai változnak (tételek, árak, szövegek), a kézzel írt változat nem frissül: erre figyelmeztetés jelenik meg, és az „Eredeti visszaállítása” újra a számolt ajánlatot adja.
 
+**Ha elrontottad:** szerkesztés közben a „Mégse – mostani módosítások elvetése” mindent (szöveget és átírt összeget) visszaállít arra, ahogy a „Szöveg szerkesztése” megnyomása előtt volt. Az „Újrakezdés az eredetiből” a számolt ajánlatot hozza vissza; ha összeget is átírtál, megkérdezi, hogy azok maradjanak-e.
+
 **Összeg módosítása az ajánlaton:** szerkesztés közben az összegek pontozott aláhúzással látszanak. Egy ütem összegére (pl. Alapszerelés) koppintva megadható, mennyi legyen az ajánlaton (pl. 100 000 helyett 120 000 Ft). A különbség „Egyeztetett módosítás” sorként kerül az ütembe, így a munkadíj összesen, az összesítő, a végösszeg, a felső összegek, a mentett ajánlat és a profit is újraszámolódik, a kézzel átírt szöveg megmarad. A különbség tárolódik, így ha később új tétel kerül az ütembe, annak ára hozzáadódik. Az ablakban az „Eredeti visszaállítása” törli a módosítást. Az anyag és a végösszeg számolt érték, azokat az árak, illetve az ütemek módosítják.
 
 ## Ajánlatok felvétele kézzel vagy PDF-ből
