@@ -398,23 +398,24 @@ export function ugyfelLevel(a, adatok) {
   const f = (x) => `${ft.format(Math.round(x ?? 0)).replace(/ /g, ' ')} Ft`;
   const hely = u.munkaHelye || u.cim;
   const ervenyes = hozzaadNap(aj.datum, aj.ervenyesNap);
+  const tegez = aj.megszolitas === 'tegezo';
+  // Teljes mondatokban, hogy akkor is jól olvasható legyen, ha a levelező (pl. a Gmail app megosztáskor)
+  // egy bekezdésbe olvasztja a sorokat; az aláírás egy sorban.
+  const osszegMondat = a.anyagBolti > 0
+    ? `A munkadíj ${f(a.munkadij.osszesen)}, az anyag ${f(a.anyagBolti)}, így a fizetendő végösszeg ${f(a.vegosszeg)}.`
+    : `A fizetendő végösszeg ${f(a.vegosszeg)}.`;
   const sorok = [
     megszolitas(u.nev, aj.megszolitas),
     '',
-    `Köszönöm a megkeresést. Mellékelten küldöm az árajánlatot${hely ? ` (${hely})` : ''}.`,
+    `Köszönöm a megkeresést, mellékelten küldöm az árajánlatot${hely ? ` (${hely})` : ''}.`,
     '',
-    'Összesítve:',
-    `Munkadíj: ${f(a.munkadij.osszesen)}`,
-    ...(a.anyagBolti > 0 ? [`Anyag: ${f(a.anyagBolti)}`] : []),
-    `Fizetendő végösszeg: ${f(a.vegosszeg)}`,
-    'Alanyi adómentes, az árak ÁFA-t nem tartalmaznak.',
-    ...(ervenyes ? ['', `Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.`] : []),
-    ...(foglalas(v) ? ['', `${aj.megszolitas === 'tegezo' ? 'Időpontot itt tudsz foglalni' : 'Időpontot itt foglalhat'} (felmérés, egyeztetés): ${foglalas(v)}`] : []),
+    `${osszegMondat} Alanyi adómentes vagyok, az árak ÁFA-t nem tartalmaznak.${ervenyes ? ` Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.` : ''}`,
+    ...(foglalas(v) ? ['', `${tegez ? 'Időpontot itt tudsz foglalni' : 'Időpontot itt foglalhat'} (felmérés, egyeztetés): ${foglalas(v)}`] : []),
     '',
-    aj.megszolitas === 'tegezo' ? 'Ha bármi kérdésed van, keress nyugodtan.' : 'Ha bármilyen kérdése van, keressen bizalommal.',
+    tegez ? 'Ha bármi kérdésed van, keress nyugodtan.' : 'Ha bármilyen kérdése van, keressen bizalommal.',
     '',
-    aj.megszolitas === 'tegezo' ? 'Üdv:' : 'Üdvözlettel:',
-    ...[v.nev, v.titulus, v.telefon, v.email].filter(Boolean),
+    tegez ? 'Üdv,' : 'Üdvözlettel,',
+    ...[[v.nev, v.titulus].filter(Boolean).join(', '), [v.telefon, v.email].filter(Boolean).join(' · ')].filter(Boolean),
   ];
   return {
     cimzett: (u.email ?? '').trim(),
