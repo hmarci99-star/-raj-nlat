@@ -409,7 +409,7 @@ export function ugyfelLevel(a, adatok) {
     `Fizetendő végösszeg: ${f(a.vegosszeg)}`,
     'Alanyi adómentes, az árak ÁFA-t nem tartalmaznak.',
     ...(ervenyes ? ['', `Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.`] : []),
-    ...(foglalas(v) ? ['', `Időpontot itt foglalhat (felmérés, egyeztetés): ${foglalas(v)}`] : []),
+    ...(foglalas(v) ? ['', `${aj.megszolitas === 'tegezo' ? 'Időpontot itt tudsz foglalni' : 'Időpontot itt foglalhat'} (felmérés, egyeztetés): ${foglalas(v)}`] : []),
     '',
     aj.megszolitas === 'tegezo' ? 'Ha bármi kérdésed van, keress nyugodtan.' : 'Ha bármilyen kérdése van, keressen bizalommal.',
     '',

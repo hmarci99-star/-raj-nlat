@@ -94,6 +94,10 @@ test('foglalási link az ügyfél levelében és PDF-jében, a hibás szerkeszt�
   const rossz = { ...jo, vallalkozo: { foglalas: 'https://calendar.google.com/calendar/u/0/r/appointment' } };
   assert.doesNotMatch(ugyfelLevel(a, rossz).szoveg, /foglalhat/);
   assert.match(ugyfelAjanlatHtml(a, jo), /Időpontfoglalás/);
+  // tegező levélben végig tegez
+  const tegez = ugyfelLevel(a, { ...jo, ajanlat: { megszolitas: 'tegezo' } }).szoveg;
+  assert.match(tegez, /Időpontot itt tudsz foglalni/);
+  assert.doesNotMatch(tegez, /foglalhat|kérdése van|keressen/);
 });
 
 test('foglalási üzenet az ügyfélnek', async () => {

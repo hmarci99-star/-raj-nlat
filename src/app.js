@@ -3123,7 +3123,7 @@ async function ajanlatKeszKuldes(pdf) {
   const v = await kerdes({
     cim: 'Most küldd el az ügyfélnek',
     szoveg: `Az ajánlat el van mentve, az állapota „Ajánlat elküldve”. ${megoszthato
-      ? 'A „PDF küldése” gombbal a PDF csatolva megy a levelezőbe (vagy Viberre, Messengerre).'
+      ? 'A „PDF küldése” gombbal a PDF csatolva megy a levelezőbe (vagy Viberre, Messengerre). A levél szövegét a vágólapra is kimásolom: ha a levelező (pl. a Gmail app) egy bekezdésbe olvasztja, töröld ki, és illeszd be a helyére (hosszan nyomva → Beillesztés) – így tagolt marad.'
       : `A PDF ${fajl ? 'letöltve' : 'a nyomtatás menüből menthető'}; nyisd meg a levelet${cimzett ? ` (${cimzett})` : ''}, és csatold.`}`,
     gombok: [
       ...(megoszthato ? [{ felirat: 'PDF küldése', ertek: 'megoszt', stilus: 'fo' }] : []),
@@ -3133,6 +3133,8 @@ async function ajanlatKeszKuldes(pdf) {
   });
   if (v === 'megoszt') {
     const level = ugyfelLevel(ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak), olvasAdatok());
+    // A Gmail app a megosztott szöveg sortöréseit eldobja; a vágólapról beillesztve tagolt marad.
+    navigator.clipboard?.writeText(level.szoveg).catch(() => {});
     try { await navigator.share({ files: [fajl], title: level.targy, text: level.szoveg }); } catch { /* megszakítva */ }
   } else if (v === 'email') {
     if (fajl && !megoszthato) pdfLetoltes(fajl);
