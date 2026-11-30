@@ -68,6 +68,8 @@ const SZAKASZ_UTEM = { gerinc: 'alap', szerelvenyek: 'szer', futes: 'futes', egy
 
 function utemKod(sor, szakaszok = {}) {
   const k = sor.kod ?? '';
+  // az ütem összegének kézi módosítása (az ajánlat szerkesztésekor): a saját ütemébe tartozik
+  if (k.startsWith('korrekcio:')) return k.slice('korrekcio:'.length);
   if (szakaszok[k]) return SZAKASZ_UTEM[szakaszok[k]] ?? 'egyeb';
   if (SZERELVENYEK.has(k)) return 'szer';
   if (FUTES.has(k)) return 'futes';
@@ -93,6 +95,7 @@ export function munkaUtemek(munkadij, { szakaszok = {}, kiallasok = [] } = {}) {
       pontok.push(`Új vízkiállások kiépítése falban, aljzatban: ${kiallasok.map((k) => `${k.nev}${k.db > 1 ? ` (${ft.format(k.db)})` : ''}`).join(', ')}`);
     }
     for (const s of sorok) {
+      if (String(s.kod).startsWith('korrekcio:')) continue; // az összegben benne van, pontként nem
       if (alapszereles.includes(s) && kiallasok.length) continue;
       pontok.push(`${s.tetel}${mennySzoveg(s.mennyiseg, s.egyseg)}`);
     }
@@ -250,10 +253,10 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${utemek.length ? `<section class="ny2-szakasz">
       <h2><span>1</span>A munka tartalma</h2>
       ${utemek.map((x) => `<div class="ny2-utem">
-        <div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3><span class="ny2-osszeg">${penz(x.osszeg)}</span></div>
+        <div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3><span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>
         ${tetelesMunka ? munkaTabla(x) : `<ul>${x.pontok.map((pt) => `<li>${escape(pt)}</li>`).join('')}</ul>`}
       </div>`).join('')}
-      <div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span>${penz(a.munkadij.osszesen)}</span></div>
+      <div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span data-ossz="munkadij">${penz(a.munkadij.osszesen)}</span></div>
     </section>` : ''}
 
     ${a.anyag.length ? `<section class="ny2-szakasz">
@@ -263,13 +266,13 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
         // a prémium gyártó elöl, kiemelve: "Rehau vízvezeték – …"
         ? `<li><span class="ny2-marka">${escape(r.gyartok.join(' · '))}</span> <strong>${escape(r.cim === 'WC' ? r.cim : r.cim.charAt(0).toLowerCase() + r.cim.slice(1))}</strong> – ${escape(r.leiras)}.</li>`
         : `<li><strong>${escape(r.cim)}</strong> – ${escape(r.leiras)}.</li>`)).join('')}</ul>` : ''}
-      <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span>${penz(a.anyagBolti)}</span></div>
+      <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
     </section>` : ''}
 
     <section class="ny2-osszesito">
-      ${utemek.map((x) => `<div><span>${escape(x.cim.split(' – ')[0])}</span><span>${penz(x.osszeg)}</span></div>`).join('')}
-      ${a.anyag.length ? `<div><span>Anyag</span><span>${penz(a.anyagBolti)}</span></div>` : ''}
-      <div class="ny2-vegosszeg"><span>Fizetendő végösszeg</span><span>${penz(a.vegosszeg)}</span></div>
+      ${utemek.map((x) => `<div><span>${escape(x.cim.split(' – ')[0])}</span><span data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>`).join('')}
+      ${a.anyag.length ? `<div><span>Anyag</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>` : ''}
+      <div class="ny2-vegosszeg"><span>Fizetendő végösszeg</span><span data-ossz="vegosszeg">${penz(a.vegosszeg)}</span></div>
       <p>Alanyi adómentes, az árak ÁFA-t nem tartalmaznak.</p>
     </section>
 

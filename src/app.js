@@ -3,7 +3,7 @@ import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProj
 import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
-import { ugyfelAjanlatHtml, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
+import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
 import { diktaltTetelek, vanDiktalas, diktalas } from './diktalas.js';
 import { hangosModInit } from './hangosfelulet.js';
@@ -38,6 +38,7 @@ const MENTES_HALASZT_KULCS = 'arajanlat.mentes-halasztva';
 const ADATOK_KULCS = 'arajanlat.adatok';
 const PLUSZ_KULCS = 'arajanlat.plusz';
 const PDF_MENNY_KULCS = 'arajanlat.pdf-mennyiseg';
+const UTEM_OSSZEG_KULCS = 'arajanlat.utem-korrekcio'; // az ajánlaton átírt ütem-összegek eltérése a számolttól: { alap: 20000, … }
 const UGYFEL_SZOVEG_KULCS = 'arajanlat.ugyfel-szerkesztett'; // kézzel átírt ügyfélajánlat: { html, alap }
 const KEZI_MUNKA_KULCS = 'arajanlat.kezi-munkadij'; // ennél az ajánlatnál kézzel írt munkadíj: [{ nev, osszeg }]
 const ANYAG_KEZI_KULCS = 'arajanlat.anyag-kezi'; // ennél az ajánlatnál kézzel átírt mennyiségek: { kulcs: mennyiség }, 0 = törölve
@@ -61,6 +62,7 @@ const form = $('projekt');
 
 const allapot = {
   keziMunkadij: [],
+  utemOsszegek: {},
   ugyfelSzerkesztett: null, // { html: a kézzel átírt ajánlat, alap: a generált változat az átíráskor }
   bevetelek: [],
   anyagKezi: {}, // az anyaglistán kézzel átírt / törölt tételek (ajánlatonként)
@@ -2356,17 +2358,91 @@ function megjelenitUgyfelElonezet(generalt) {
         : '<button type="button" class="kicsi button" data-ugyfel-szerk="be" data-ikon="ceruza">Szöveg szerkesztése</button>'}
       ${sz ? '<button type="button" class="kicsi button" data-ugyfel-szerk="vissza">Eredeti visszaállítása</button>' : ''}
     </div>
-    ${ugyfelSzerkesztes ? '<p class="megj szerk-tipp">Koppints bármelyik szövegre az ajánlatban, és írd át. A PDF és a küldés ezt a változatot használja.</p>' : ''}
+    ${ugyfelSzerkesztes ? '<p class="megj szerk-tipp">Koppints bármelyik szövegre, és írd át. Az összegekre (pontozott aláhúzás) koppintva az ár módosítható – a többi összeg magától újraszámolódik. A PDF és a küldés ezt a változatot használja.</p>' : ''}
     ${sz && !ugyfelSzerkesztes ? `<p class="${elavult ? 'warn' : 'megj'}">${elavult
       ? 'Kézzel átírt ajánlat – az adatai azóta változtak (tételek, árak vagy szövegek), de a kézzel írt változat nem frissül. Ha az újat szeretnéd, állítsd vissza az eredetit, és írd át újra.'
       : 'Kézzel átírt ajánlat: a PDF ezt a változatot használja.'}</p>` : ''}`;
   tarolo.innerHTML = gombok + lenyilo('ugyfel-elonezet', `Az ügyfél ajánlata – előnézet${sz ? ' (átírva)' : ''}`, '',
     `<div class="ny2-papir${ugyfelSzerkesztes ? ' szerkesztheto' : ''}"${ugyfelSzerkesztes ? ' contenteditable="true" spellcheck="true"' : ''}>${sz?.html ?? generalt}</div>`, ugyfelSzerkesztes);
+  // Szerkesztéskor az összegek nem gépelhetők szabadon: koppintásra bekéri az újat, és mindent újraszámol.
+  if (ugyfelSzerkesztes) for (const el of tarolo.querySelectorAll('.ny2-papir [data-ossz]')) el.contentEditable = 'false';
   ikonozas();
 }
+
+// A kézzel átírt szövegben az összegek frissítése a számolt ajánlatból (a data-ossz jelölésű helyeken).
+function osszegekSzinkron(gyoker, generalt) {
+  const uj = document.createElement('template');
+  uj.innerHTML = generalt;
+  for (const el of gyoker.querySelectorAll('[data-ossz]')) {
+    const forras = uj.content.querySelector(`[data-ossz="${el.dataset.ossz}"]`);
+    if (forras) el.textContent = forras.textContent;
+  }
+}
+
+async function utemOsszegAblak(kulcs) {
+  const tarolo = $('ugyfel-elonezet');
+  const opciok = ugyfelAjanlatOpciok();
+  const utemek = munkaUtemek(allapot.munkadij, opciok);
+  // A "Munkadíj összesen": ha egy ütem van, az; több ütemnél melyiket írja át, azt meg kell mondani.
+  if (kulcs === 'munkadij') {
+    if (utemek.length === 1) kulcs = `utem:${utemek[0].kod}`;
+    else { await kerdes({ cim: 'Munkadíj összesen', szoveg: 'Ezt az ütemek összegéből számolja. Koppints arra az ütemre (pl. Alapszerelés), amelyiknek az árát módosítanád – az összes és a végösszeg magától követi.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] }); return; }
+  }
+  if (!kulcs.startsWith('utem:')) {
+    await kerdes({ cim: 'Számolt összeg', szoveg: kulcs === 'anyag' ? 'Az anyag összege a bolti árakból jön – az Árak lépésnél módosítható.' : 'A végösszeg a munkadíj és az anyag összege. Az ütemek összegére koppintva módosíthatod a munkadíjat, és ez is magától követi.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] });
+    return;
+  }
+  const kod = kulcs.slice(5);
+  const u = utemek.find((x) => x.kod === kod);
+  if (!u) return;
+  const korrekcio = u.sorok.filter((x) => String(x.kod).startsWith('korrekcio:')).reduce((t, x) => t + x.osszeg, 0);
+  const szamolt = u.osszeg - korrekcio;
+  szerkesztoAblak({
+    cim: u.cim.split(' – ')[0],
+    leiras: `Számolt munkadíj: ${penz(szamolt)}. Írd be, mennyi legyen az ajánlaton – a munkadíj összesen, az összesítő, a végösszeg és a profit is ehhez igazodik.`,
+    torzs: `<label class="mezo"><span>Összeg az ajánlaton (Ft)</span><input name="osszeg" ${FT_MEZO} value="${ezres(u.osszeg)}"></label>`,
+    modositott: allapot.utemOsszegek[kod] !== undefined,
+    visszaallitas: () => { delete allapot.utemOsszegek[kod]; ment(UTEM_OSSZEG_KULCS, allapot.utemOsszegek); },
+    mentes: (urlap) => {
+      const v = Math.round(ftSzam(urlap.elements.osszeg.value));
+      if (!(v >= 0) || urlap.elements.osszeg.value.trim() === '') { urlap.elements.osszeg.setCustomValidity('Adj meg összeget.'); urlap.elements.osszeg.reportValidity(); return false; }
+      if (v === szamolt) delete allapot.utemOsszegek[kod]; else allapot.utemOsszegek[kod] = v - szamolt;
+      ment(UTEM_OSSZEG_KULCS, allapot.utemOsszegek);
+      return true;
+    },
+  });
+  // mentés / visszaállítás után a szerkesztőablak frissit()-et hív; utána a kézzel írt szövegben is frissülnek az összegek
+  const hatter = [...document.querySelectorAll('.parbeszed-hatter')].at(-1);
+  new MutationObserver((_, figyelo) => {
+    if (hatter.isConnected) return;
+    figyelo.disconnect();
+    const generalt = tarolo.dataset.generalt;
+    const papir = tarolo.querySelector('.ny2-papir[contenteditable]');
+    if (papir && !allapot.ugyfelSzerkesztett) {
+      // szöveget nem írt át: a számolt ajánlat rajzolódik újra (szerkesztő módban maradva)
+      papir.removeAttribute('contenteditable');
+      megjelenitUgyfelElonezet(generalt);
+    } else if (papir) {
+      osszegekSzinkron(papir, generalt);
+      allapot.ugyfelSzerkesztett = { html: papir.innerHTML, alap: generalt };
+      ugyfelSzerkesztettMentes();
+    } else if (allapot.ugyfelSzerkesztett) {
+      const t = document.createElement('div');
+      t.innerHTML = allapot.ugyfelSzerkesztett.html;
+      osszegekSzinkron(t, generalt);
+      allapot.ugyfelSzerkesztett = { html: t.innerHTML, alap: generalt };
+      ugyfelSzerkesztettMentes();
+      megjelenitUgyfelElonezet(generalt);
+    }
+    automentesUtemez();
+  }).observe(document.body, { childList: true });
+}
+
 function ugyfelSzerkesztesEsemenyek() {
   const tarolo = $('ugyfel-elonezet');
   tarolo.addEventListener('click', async (ev) => {
+    const osszeg = ev.target.closest('.ny2-papir[contenteditable] [data-ossz]');
+    if (osszeg) { ev.preventDefault(); utemOsszegAblak(osszeg.dataset.ossz); return; }
     const g = ev.target.closest('[data-ugyfel-szerk]');
     if (!g) return;
     const mit = g.dataset.ugyfelSzerk;
@@ -2406,6 +2482,7 @@ function pillanatkep() {
     anyagKezi: allapot.anyagKezi,
     keziMunkadij: allapot.keziMunkadij,
     ugyfelSzerkesztett: allapot.ugyfelSzerkesztett,
+    utemOsszegek: allapot.utemOsszegek,
     feltoltesek: allapot.feltoltesek,
     boltok: allapot.boltok,
     adatok: { ugyfel: adatok.ugyfel, ajanlat: adatok.ajanlat },
@@ -2559,6 +2636,8 @@ function munkaBetoltes(adat, id) {
   allapot.keziMunkadij = klon(adat?.keziMunkadij ?? []);
   allapot.ugyfelSzerkesztett = adat?.ugyfelSzerkesztett ? klon(adat.ugyfelSzerkesztett) : null;
   ment(UGYFEL_SZOVEG_KULCS, allapot.ugyfelSzerkesztett);
+  allapot.utemOsszegek = klon(adat?.utemOsszegek ?? {});
+  ment(UTEM_OSSZEG_KULCS, allapot.utemOsszegek);
   megjelenitKeziMunkadij();
   allapot.feltoltesek = klon(adat?.feltoltesek ?? {});
   allapot.boltok = klon(adat?.boltok ?? []);
@@ -3455,8 +3534,7 @@ function kitoltAdatok(adatok) {
 
 const eredetiCim = document.title;
 // Az ügyfélajánlathoz: melyik saját munka melyik ütembe tartozik, és a kitöltött kiállások neve, darabszáma.
-function ugyfelAjanlatOpciok() {
-  const p = allapot.projekt ?? olvas();
+function ugyfelAjanlatOpciok(p = allapot.projekt ?? olvas()) {
   return {
     szakaszok: Object.fromEntries(allapot.sajatMunkak.map((m) => [m.kod, munkaSzakasz(m)])),
     kiallasok: osszesKiallas().filter((t) => Number(p.kiallasok?.[t.kod]) > 0).map((t) => ({ nev: kiallasCimke(t.nev), db: Number(p.kiallasok[t.kod]) })),
@@ -3486,6 +3564,18 @@ function frissit() {
       if (!osszeg) continue;
       allapot.munkadij.sorok.push({ kod: `kezi:${i}`, tetel: m.nev || 'Munkadíj', mennyiseg: 1, egyseg: 'tétel', egysegar: osszeg, osszeg, megjegyzes: '' });
       allapot.munkadij.osszesen += osszeg;
+    }
+    // Az ajánlaton átírt ütem-összeg (pl. alapszerelés 100 000 helyett 120 000): a különbség (+20 000) egy
+    // "Egyeztetett módosítás" sor az ütemben, így a munkadíj, az összesítő, a végösszeg és a profit is egyezik.
+    // A különbség marad meg, így ha később új tétel kerül az ütembe, annak ára is hozzáadódik.
+    const utemek = munkaUtemek(allapot.munkadij, ugyfelAjanlatOpciok(p));
+    for (const [kod, elteres] of Object.entries(allapot.utemOsszegek)) {
+      const u = utemek.find((x) => x.kod === kod);
+      if (!u) continue;
+      const kulonbseg = Math.round(Number(elteres) || 0);
+      if (!kulonbseg) continue;
+      allapot.munkadij.sorok.push({ kod: `korrekcio:${kod}`, tetel: `Egyeztetett módosítás (${u.cim.split(' – ')[0].toLowerCase()})`, mennyiseg: 1, egyseg: 'tétel', egysegar: kulonbseg, osszeg: kulonbseg, megjegyzes: '' });
+      allapot.munkadij.osszesen += kulonbseg;
     }
     $('eredmeny').innerHTML = figyelmeztetesHtml(allapot.munkadij.figyelmeztetesek) + munkadijHtml(allapot.munkadij);
     kiir('sum-munkadij', allapot.munkadij.osszesen ? penz(allapot.munkadij.osszesen) : '–');
@@ -3654,6 +3744,7 @@ async function indit() {
   allapot.anyagKezi = betoltMentett(ANYAG_KEZI_KULCS) ?? {};
   allapot.keziMunkadij = (betoltMentett(KEZI_MUNKA_KULCS) ?? []).filter((m) => m && typeof m === 'object');
   { const u = betoltMentett(UGYFEL_SZOVEG_KULCS); allapot.ugyfelSzerkesztett = u?.html ? u : null; }
+  { const u = betoltMentett(UTEM_OSSZEG_KULCS); allapot.utemOsszegek = u && typeof u === 'object' ? u : {}; }
   megjelenitKeziMunkadij();
   keziMunkadijEsemenyek();
   allapot.feltoltesek = betoltMentett(FELTOLTES_KULCS) ?? {};
