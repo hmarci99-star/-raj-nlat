@@ -3,6 +3,7 @@
 
 import { SZERELVENY_KODOK } from './munkadij.js';
 import { markaCsoportok, anyagMarka } from './anyaglista.js';
+import { profitOsztas } from './bevetel.js';
 
 const ft = new Intl.NumberFormat('hu-HU', { useGrouping: 'always' });
 export const penz = (x) => (x === null || x === undefined ? '–' : `${ft.format(x)} Ft`);
@@ -340,7 +341,10 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   </article>`;
 }
 
-export function belsoOsszesitoHtml(a, adatok) {
+// tars: { sajatNev, tarsNev, munkaSzazalek, anyagSzazalek } vagy null – ha van, a profit megosztása is látszik
+// (az ajánlatonkénti ajanlat.tarsArany felülírja a munkadíjból járó részt, ahogy a képernyőn).
+export function belsoOsszesitoHtml(a, adatok, tars = null) {
+  const oszt = tars ? profitOsztas({ munkadij: a.munkadij.osszesen, anyagHaszon: a.haszon ?? 0 }, tars, adatok.ajanlat?.tarsArany ?? '') : null;
   const tetelek = a.anyag.map((s) => `
     <tr>
       <td>${escape(s.cikk)}</td>
@@ -364,6 +368,8 @@ export function belsoOsszesitoHtml(a, adatok) {
         <tr><td>Munkadíj</td><td class="num">${penz(a.munkadij.osszesen)}</td></tr>
         <tr><td>Haszon az anyagon</td><td class="num">${penz(a.haszon)}</td></tr>
         <tr class="ny-vegosszeg"><td>Bevétel összesen (munkadíj + haszon)</td><td class="num">${penz(a.munkadij.osszesen + a.haszon)}</td></tr>
+        ${oszt ? `<tr><td>– ebből ${escape(tars.sajatNev || 'Én')} része</td><td class="num">${penz(oszt.en)}</td></tr>
+        <tr><td>– ebből ${escape(tars.tarsNev || 'Társ')} része</td><td class="num">${penz(oszt.tars)}</td></tr>` : ''}
         <tr><td>Az ügyfél fizet</td><td class="num">${penz(a.vegosszeg)}</td></tr>
         <tr><td>Anyagbeszerzés (kedvezményes bruttó áron)</td><td class="num">${penz(a.anyagKedvezmenyes)}</td></tr>
       </table>

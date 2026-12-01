@@ -126,6 +126,7 @@
     .mentes-sav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px;
       padding: 10px 14px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); font-weight: 600; }
     .mentes-sav-gombok { display: flex; gap: 6px; }
+    .mentes-sav.mentes-sav-hiba { background: var(--danger-bg, #fde8e8); color: var(--danger, #b42318); }
     .rejtett-lista { display: flex; flex-direction: column; gap: 4px; }
     .regi-urlap { max-width: 720px; }
     .regi-sor { display: grid; grid-template-columns: 26px minmax(0, .8fr) minmax(0, .7fr) minmax(0, 1fr) minmax(0, 1fr); gap: 4px; align-items: center;
@@ -310,7 +311,7 @@
     .kartya.belso { border-style: dashed; }
     h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; }
     .kartya > h3:first-of-type { margin-top: 0; }
-    .tovabb { display: flex; justify-content: flex-end; margin-bottom: 64px; } /* hely a hanggombnak */
+    .tovabb { display: flex; justify-content: flex-end; }
     .tovabb button { min-width: 50%; }
 
     /* ---- Mezők ---- */
@@ -526,10 +527,9 @@
     @keyframes hallgat { 50% { opacity: .65; } }
     @media (prefers-reduced-motion: reduce) { .diktalas button.fut { animation: none; } }
     /* ---- Hangos árajánlat ---- */
-    .hangos-fab { position: fixed; z-index: 25; right: max(16px, env(safe-area-inset-right, 0px));
-      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 14px);
-      display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; padding: 0;
-      box-shadow: 0 6px 18px rgba(16, 40, 80, .25); }
+    /* a fejléc jobb szélén, kompakt ikon-gombként – így sehol nem takar ki tartalmat */
+    .hangos-fab { margin-left: auto; flex: none; display: grid; place-items: center; width: 38px; height: 38px;
+      border-radius: 50%; padding: 0; min-height: 0; }
     .hangos-fab svg, .hangos-mic svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .hangos { position: fixed; z-index: 30; left: 0; right: 0; margin: 0 auto; max-width: 760px;
       bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); max-height: 58vh; overflow: auto;
@@ -595,6 +595,7 @@
     .adatok input, .adatok textarea { width: 100%; text-align: left; }
     .adatok .harmas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, .8fr); gap: 8px; align-items: end; }
     .adatok .harmas input { min-width: 0; padding-left: 6px; padding-right: 4px; }
+    @media (max-width: 520px) { .adatok .harmas.ajanlat-szoveg-racs { grid-template-columns: 1fr; } }
     .adatok details { display: grid; gap: 8px; }
     .adatok details[open] > summary { margin-bottom: 4px; }
     .vegosszeg { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700;
@@ -1007,8 +1008,6 @@
       <div id="belso"></div>
       <div class="actions"><button type="button" id="pdf-belso" class="button" data-ikon="letolt">Belső összesítő PDF</button></div>
     </section>
-    <p class="megj">A PDF gomb a nyomtatási ablakot nyitja meg: ott válaszd a „Mentés PDF-ként” lehetőséget
-      (iPhone-on: Megosztás → Mentés a Fájlokba).</p>
   </div>
 
   <!-- 5. Ajánlatok -->
@@ -1065,13 +1064,13 @@
       <h2 data-ikon="dokumentum">Az ajánlat állandó szövegei</h2>
       <p class="megj" style="margin-top:0">Minden ajánlatra érvényesek.</p>
         <label class="mezo"><span>Titulus az aláírásban</span><input form="adatok" name="vallalkozo.titulus" placeholder="Pl. Épületgépész kivitelező"></label>
-        <label class="mezo"><span>Anyag beszerzése</span><textarea form="adatok" name="vallalkozo.anyagSzoveg" rows="2"
+        <label class="mezo"><span>Anyag beszerzése</span><textarea form="adatok" name="vallalkozo.anyagSzoveg" rows="3"
           placeholder="A beépülő anyagot a nagykereskedelmi partneremtől biztosítom, a helyszínre szállítva."></textarea></label>
-        <label class="mezo"><span>Fizetési feltételek (üresen kimarad)</span><textarea form="adatok" name="vallalkozo.fizetes" rows="2"
+        <label class="mezo"><span>Fizetési feltételek (üresen kimarad)</span><textarea form="adatok" name="vallalkozo.fizetes" rows="3"
           placeholder="Pl. Az anyag ára a beszerzéskor, a munkadíj ütemenként, az elvégzett munka átadásakor fizetendő."></textarea></label>
-        <label class="mezo"><span>Garancia</span><textarea form="adatok" name="vallalkozo.garancia" rows="2"
+        <label class="mezo"><span>Garancia</span><textarea form="adatok" name="vallalkozo.garancia" rows="3"
           placeholder="Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik."></textarea></label>
-        <label class="mezo"><span>Nem tartalmazza</span><textarea form="adatok" name="vallalkozo.nemTartalmaz" rows="2"
+        <label class="mezo"><span>Nem tartalmazza</span><textarea form="adatok" name="vallalkozo.nemTartalmaz" rows="3"
           placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
         <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével).</p>
     </section>
@@ -1121,6 +1120,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=52cacf856f"></script>
+<script type="module" src="dist/app.js?v=049a3ae8e3"></script>
 </body>
 </html>

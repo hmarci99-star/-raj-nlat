@@ -46,7 +46,8 @@ const FELTOLTES_KULCS = 'arajanlat.feltoltesek';
 const AJANLATOK_KULCS = 'arajanlat.ajanlatok';
 const AKTUALIS_KULCS = 'arajanlat.aktualis-ajanlat';
 // A munka adatai: ha ezek változnak és az ajánlat már el van mentve, magától frissül a mentés.
-const MUNKA_KULCSOK = new Set([MENTES_KULCS, ARAK_KULCS, ADATOK_KULCS, PLUSZ_KULCS, PDF_MENNY_KULCS, FELTOLTES_KULCS]);
+const MUNKA_KULCSOK = new Set([MENTES_KULCS, ARAK_KULCS, ADATOK_KULCS, PLUSZ_KULCS, PDF_MENNY_KULCS, FELTOLTES_KULCS,
+  BOLTOK_KULCS, ANYAG_KEZI_KULCS, KEZI_MUNKA_KULCS, UTEM_OSSZEG_KULCS, UGYFEL_SZOVEG_KULCS]);
 const BOVITES_KULCS = 'arajanlat.konyvtar-bovites';
 const SAJAT_MUNKA_KULCS = 'arajanlat.sajat-munkak';
 const KONYVTAR_FELULIR_KULCS = 'arajanlat.konyvtar-felulirasok';
@@ -132,8 +133,19 @@ document.addEventListener('input', (ev) => {
 const figyelmeztetesHtml = (lista) => lista.map((f) => `<p class="warn">${escape(f)}</p>`).join('');
 
 function ment(kulcs, ertek) {
-  try { localStorage.setItem(kulcs, JSON.stringify(ertek)); } catch { /* nem kötelező */ }
+  try { localStorage.setItem(kulcs, JSON.stringify(ertek)); } catch (err) {
+    // Megtelt a böngésző tárhelye: ne csendben vesszen el az adat, legyen látható figyelmeztetés.
+    if (err?.name === 'QuotaExceededError' || err?.code === 22 || err?.code === 1014) tarhelyMegteltJelzes();
+  }
   if (MUNKA_KULCSOK.has(kulcs)) automentesUtemez();
+}
+function tarhelyMegteltJelzes() {
+  const sav = document.getElementById('mentes-emlekezteto');
+  const szoveg = document.getElementById('mentes-emlekezteto-szoveg');
+  if (!sav || !szoveg) return;
+  szoveg.textContent = 'Megtelt a böngésző tárhelye, az utolsó módosítás nem mentődött el! Készíts most biztonsági mentést (Mentés fájlba), és törölj régi ajánlatokat.';
+  sav.hidden = false;
+  sav.classList.add('mentes-sav-hiba');
 }
 function betoltMentett(kulcs) {
   try { return JSON.parse(localStorage.getItem(kulcs)); } catch { return null; }
@@ -1575,6 +1587,10 @@ const szamKulcs = (k) => { try { return Number(localStorage.getItem(k)) || 0; } 
 function mentesEmlekezteto() {
   const sav = $('mentes-emlekezteto');
   if (!sav) return;
+  // a tárhely-figyelmeztetés addig marad, amíg a mentés újra sikerül
+  if (sav.classList.contains('mentes-sav-hiba')) {
+    try { localStorage.setItem('arajanlat.tarhely-proba', '1'); localStorage.removeItem('arajanlat.tarhely-proba'); sav.classList.remove('mentes-sav-hiba'); } catch { return; }
+  }
   const utolso = szamKulcs(MENTES_IDO_KULCS);
   const esedekes = mentesEsedekes({ vanAdat: allapot.ajanlatok.length > 0, utolso, halasztva: szamKulcs(MENTES_HALASZT_KULCS) });
   sav.hidden = !esedekes;
@@ -2484,6 +2500,24 @@ function ugyfelSzerkesztesEsemenyek() {
       ugyfelSzerkesztettMentes();
       frissit();
     }
+  });
+  // Beillesztéskor csak sima szöveg: idegen HTML/stílus (pl. weboldalról, levélből) ne rontsa el a PDF-et.
+  tarolo.addEventListener('paste', (ev) => {
+    if (!ev.target.closest?.('.ny2-papir[contenteditable]')) return;
+    ev.preventDefault();
+    const szoveg = ev.clipboardData?.getData('text/plain') ?? '';
+    if (!szoveg) return;
+    const sel = window.getSelection();
+    if (!sel?.rangeCount) return;
+    const r = sel.getRangeAt(0);
+    r.deleteContents();
+    const csomopont = document.createTextNode(szoveg);
+    r.insertNode(csomopont);
+    r.setStartAfter(csomopont);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    csomopont.parentElement?.closest('.ny2-papir')?.dispatchEvent(new Event('input', { bubbles: true }));
   });
   tarolo.addEventListener('input', (ev) => {
     const papir = ev.target.closest?.('.ny2-papir[contenteditable]');
@@ -3570,7 +3604,7 @@ function nyomtat(tipus) {
   if (!allapot.munkadij) return;
   const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak);
   const adatok = olvasAdatok();
-  $('nyomtat').innerHTML = tipus === 'belso' ? belsoOsszesitoHtml(a, adatok) : (allapot.ugyfelSzerkesztett?.html ?? ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok()));
+  $('nyomtat').innerHTML = tipus === 'belso' ? belsoOsszesitoHtml(a, adatok, tarsBeallitas()) : (allapot.ugyfelSzerkesztett?.html ?? ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok()));
   document.title = fajlnev(tipus === 'belso' ? 'Belso_osszesito' : 'Arajanlat', adatok);
 }
 
@@ -3844,7 +3878,7 @@ async function indit() {
   });
   $('ar-szakasz').addEventListener('click', (ev) => { if (ev.target.closest('#korabbi-arak')) korabbiArakBeirasa(); });
   boltEsemenyek();
-  $('mentes-most').addEventListener('click', () => { nezetValtas('ajanlatok'); $('mentes-fajlba').click(); });
+  $('mentes-most').addEventListener('click', () => { nezetValtas('beallitasok'); $('mentes-fajlba').click(); });
   $('mentes-kesobb').addEventListener('click', () => {
     try { localStorage.setItem(MENTES_HALASZT_KULCS, String(Date.now() + 3 * 86400000)); } catch { /* nem kötelező */ }
     mentesEmlekezteto();
