@@ -166,6 +166,8 @@ Beállítás egyszer:
 3. A Worker Settings → Variables and Secrets: `ANTHROPIC_API_KEY` (Secret, az API-kulcs) és `APP_JELSZO` (Secret, saját jelszó).
 4. Az appban: Anyag → AI anyagjavaslat → Beállítás: a Worker címe (`https://ai-javaslat.<fiók>.workers.dev`) és a jelszó.
 
+**Helyszíni fotók:** a leírás alatti „Fotók hozzáadása (max. 6)” gombbal telefonon a kamerával vagy a galériából csatolhatók képek (kazánház, strang, meglévő csövek, fürdőszoba). Bélyegképként látszanak, a × törli őket; 6 fotó után több nem adható hozzá. Az app a küldés előtt átméretezi őket (hosszabbik oldal legfeljebb 1200 px) és JPEG-be tömöríti (0,78 minőség), így egy kép jellemzően 100–250 kB. A fotók csak a memóriában vannak (nem foglalják a böngésző tárhelyét), új vagy másik ajánlat megnyitásakor törlődnek. Fotóval akkor is kérhető javaslat, ha az anyaglista és a leírás üres; az AI a képen látható csatlakozásokat, csőtípusokat és a hiányzó átalakítókat is figyelembe veszi.
+
 ## Anyaglista szerkesztése ajánlatonként
 
 A lista a képernyőn is márkánként csoportosítva és ábécérendben jelenik meg, mint a boltnak küldött levélben.

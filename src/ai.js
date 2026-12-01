@@ -32,7 +32,11 @@ Elnevezés (nagyon fontos):
 Biztosság: "biztos" = egyértelműen kell, és nincs a listán; "valoszinu" = a leírás alapján valószínű, de a szerelő
 döntse el. Kétes esetben inkább ne javasold. Inkább kevesebb, de pontos javaslat – az üres lista is jó válasz.
 A "megjegyzes" legfeljebb két rövid mondat; ha hiányzó adat miatt nem tudsz dönteni (pl. méret), azt írd oda.
-Az "Elutasított javaslatok" tételeit (és azok változatait) soha ne javasold.`;
+Az "Elutasított javaslatok" tételeit (és azok változatait) soha ne javasold.
+
+Fotók: ha a kérés helyszíni fotókat is tartalmaz (pl. kazánház, strang, meglévő csövek, fürdőszoba), a rajtuk látható
+csatlakozásokat, csőtípusokat és -méreteket, valamint a hiányzó átalakítókat (pl. régi menetes acélcsőről az új
+rendszerre) is vedd figyelembe a javaslatoknál; amit a képen nem látsz biztosan, azt "valoszinu"-ként javasold.`;
 
 export const AI_SEMA = {
   type: 'object',

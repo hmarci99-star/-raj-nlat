@@ -14,6 +14,7 @@ import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
 import { bevetelOsszesites, teljesitesNapja, profitOsztas, celAllas } from './bevetel.js';
 import { teendok, munkaSablon } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
+import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
@@ -63,6 +64,7 @@ const form = $('projekt');
 
 const allapot = {
   keziMunkadij: [],
+  aiKepek: [], // helyszíni fotók az AI-hoz: [{ media_type, data, elonezet, nev }] – csak memóriában, nem kerül localStorage-ba
   utemOsszegek: {},
   ugyfelSzerkesztett: null, // { html: a kézzel átírt ajánlat, alap: a generált változat az átíráskor }
   bevetelek: [],
@@ -2036,18 +2038,21 @@ async function aiJavaslatKeres() {
   if (!b.url || !b.jelszo) { aiBeallitasAblak(aiJavaslatKeres); return; }
   const hol = $('ai-eredmeny');
   const gomb = $('ai-keres');
-  if (!allapot.anyag.sorok.length && !$('ai-leiras').value.trim()) {
-    hol.innerHTML = '<p class="warn">Adj meg kiállást, munkát vagy írd le röviden a munkát.</p>';
+  if (!allapot.anyag.sorok.length && !$('ai-leiras').value.trim() && !allapot.aiKepek.length) {
+    hol.innerHTML = '<p class="warn">Adj meg kiállást, munkát, írd le röviden a munkát, vagy csatolj fotót.</p>';
     return;
   }
   gomb.disabled = true;
-  hol.innerHTML = '<p class="muted">Az AI dolgozik rajta… (általában 20–60 másodperc)</p>';
+  hol.innerHTML = `<p class="muted">Az AI dolgozik rajta${allapot.aiKepek.length ? ` (${allapot.aiKepek.length} fotóval)` : ''}… (általában 20–60 másodperc)</p>`;
   const megszakit = new AbortController();
   const idozito = setTimeout(() => megszakit.abort(), 150000);
   try {
     const v = await fetch(b.url, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: megszakit.signal,
-      body: JSON.stringify({ ...aiKeresAdat(), jelszo: b.jelszo, modell: b.modell }),
+      body: JSON.stringify({
+        ...aiKeresAdat(), jelszo: b.jelszo, modell: b.modell,
+        ...(allapot.aiKepek.length ? { kepek: allapot.aiKepek.map(({ media_type, data }) => ({ media_type, data })) } : {}),
+      }),
     });
     const adat = await v.json().catch(() => ({ hiba: `Váratlan válasz (HTTP ${v.status}).` }));
     if (!v.ok || adat.hiba) {
@@ -2121,7 +2126,47 @@ function aiDiktalasBekotes() {
   });
 }
 
+// ---- Helyszíni fotók az AI anyagjavaslathoz (csak memóriában) ----
+function megjelenitAiKepek(uzenet = '') {
+  const n = allapot.aiKepek.length;
+  $('ai-foto-racs').innerHTML = allapot.aiKepek.map((k, i) => `<li><img src="${k.elonezet}" alt="${escape(k.nev || `${i + 1}. fotó`)}">
+    <button type="button" class="ai-foto-torles" data-ai-foto-torol="${i}" aria-label="Fotó törlése" title="Törlés">×</button></li>`).join('');
+  const tele = n >= MAX_KEP;
+  $('ai-foto').disabled = tele;
+  $('ai-foto-gomb').setAttribute('aria-disabled', String(tele));
+  $('ai-foto-allapot').textContent = uzenet || (tele ? `Megvan a ${MAX_KEP} fotó, többet nem lehet hozzáadni.` : n ? `${n}/${MAX_KEP} fotó` : '');
+}
+
+function aiFotoEsemenyek() {
+  $('ai-foto').addEventListener('change', async (ev) => {
+    const fajlok = [...(ev.target.files ?? [])].filter((f) => !f.type || f.type.startsWith('image/'));
+    ev.target.value = '';
+    if (!fajlok.length) return;
+    const fer = elferoKepek(fajlok, allapot.aiKepek.length);
+    const kimaradt = fajlok.length - fer.length;
+    if (!fer.length) { megjelenitAiKepek(`Megvan a ${MAX_KEP} fotó, többet nem lehet hozzáadni.`); return; }
+    $('ai-foto-allapot').textContent = `${fer.length} fotó feldolgozása…`;
+    let hibas = 0;
+    for (const f of fer) {
+      try { allapot.aiKepek.push(await kepTomorites(f)); } catch { hibas += 1; }
+    }
+    const reszek = [
+      kimaradt && `${kimaradt} fotó nem fért bele (legfeljebb ${MAX_KEP}).`,
+      hibas && `${hibas} fájl nem olvasható képként.`,
+    ].filter(Boolean);
+    megjelenitAiKepek(reszek.length ? `${allapot.aiKepek.length}/${MAX_KEP} fotó. ${reszek.join(' ')}` : '');
+    if (allapot.aiKepek.length && $('ai-eredmeny').querySelector('.warn')) $('ai-eredmeny').innerHTML = '';
+  });
+  $('ai-foto-racs').addEventListener('click', (ev) => {
+    const g = ev.target.closest('[data-ai-foto-torol]');
+    if (!g) return;
+    allapot.aiKepek.splice(Number(g.dataset.aiFotoTorol), 1);
+    megjelenitAiKepek();
+  });
+}
+
 function aiEsemenyek() {
+  aiFotoEsemenyek();
   aiDiktalasBekotes();
   $('ai-keres').addEventListener('click', aiJavaslatKeres);
   $('ai-beallitas').addEventListener('click', () => aiBeallitasAblak());
@@ -2699,8 +2744,10 @@ function munkaBetoltes(adat, id) {
   allapot.feltoltesek = klon(adat?.feltoltesek ?? {});
   allapot.boltok = klon(adat?.boltok ?? []);
   $('bolt-uzenet').innerHTML = '';
-  // Az előző munka AI-javaslatai és leírása ne maradjon itt.
+  // Az előző munka AI-javaslatai, leírása és fotói ne maradjanak itt.
   allapot.aiJavaslatok = [];
+  allapot.aiKepek = [];
+  megjelenitAiKepek();
   $('ai-eredmeny').innerHTML = '';
   $('ai-leiras').value = '';
   allapot.diktalt = [];
