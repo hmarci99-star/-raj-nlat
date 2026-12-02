@@ -3070,6 +3070,62 @@ function megjelenitAjanlatAllapot() {
 // Az Ajánlatok lépés: összesítés, szűrők, lista.
 // ---- Kézi munkadíj ennél az ajánlatnál (Projekt lépés alja) ----
 
+// ---- Projekt: a szakaszok nagy csempék, alapból csukva (rákoppintva nyílnak) ----
+const nyitottSzakaszok = new Set();
+function szakaszAllit(sz, nyitva) {
+  sz.classList.toggle('nyitva', nyitva);
+  sz.classList.toggle('csukva', !nyitva);
+  sz.querySelector(':scope > h2')?.setAttribute('aria-expanded', String(nyitva));
+  if (nyitva) nyitottSzakaszok.add(sz.dataset.szakasz); else nyitottSzakaszok.delete(sz.dataset.szakasz);
+}
+function szakaszokInit() {
+  for (const sz of document.querySelectorAll('.szakasz[data-szakasz]')) {
+    const h2 = sz.querySelector(':scope > h2');
+    h2.classList.add('szakasz-fej');
+    h2.setAttribute('role', 'button');
+    h2.tabIndex = 0;
+    h2.insertAdjacentHTML('beforeend', '<span class="szakasz-osszegzes"></span>');
+    szakaszAllit(sz, nyitottSzakaszok.has(sz.dataset.szakasz));
+    sz.addEventListener('click', (ev) => {
+      // csukott csempe: bárhova koppintva nyílik; nyitottnál a fejléc csukja
+      if (sz.classList.contains('csukva')) { szakaszAllit(sz, true); sz.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      if (ev.target.closest('h2.szakasz-fej') === h2) szakaszAllit(sz, false);
+    });
+    h2.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); szakaszAllit(sz, !sz.classList.contains('nyitva')); }
+    });
+  }
+  szakaszOsszegzes();
+}
+// Csukott csempén az összegzés: mennyi van megadva benne (vagy „nincs megadva”).
+function szakaszOsszegzes() {
+  for (const sz of document.querySelectorAll('.szakasz[data-szakasz]')) {
+    const hol = sz.querySelector('.szakasz-osszegzes');
+    if (!hol) continue;
+    const kod = sz.dataset.szakasz;
+    let szoveg = '';
+    if (kod === 'kezi') {
+      const ossz = allapot.keziMunkadij.reduce((t, m) => t + (Math.round(Number(m.osszeg) || 0)), 0);
+      if (ossz) szoveg = `${allapot.keziMunkadij.filter((m) => Number(m.osszeg) > 0).length} sor · ${penz(ossz)}`;
+    } else if (kod === 'munkadij') {
+      if (allapot.munkadij?.osszesen) szoveg = `Összesen ${penz(allapot.munkadij.osszesen)}`;
+    } else {
+      const szamok = [...sz.querySelectorAll('input[type=number]')].filter((el) => el.name && Number(el.value) > 0);
+      const pipak = [...sz.querySelectorAll('input[type=checkbox]')].filter((el) => el.name && el.checked && !el.closest('[hidden]'));
+      const valasztas = [...sz.querySelectorAll('select')].filter((el) => el.name && el.value && el.value !== 'nincs');
+      if (kod === 'kiallasok') {
+        const db = szamok.reduce((t, el) => t + Number(el.value), 0);
+        if (db) szoveg = `${ft.format(db)} kiállás`;
+      } else {
+        const n = szamok.length + pipak.length + valasztas.length;
+        if (n) szoveg = `${n} tétel megadva`;
+      }
+    }
+    hol.textContent = szoveg || 'nincs megadva';
+    hol.classList.toggle('ures', !szoveg);
+  }
+}
+
 function megjelenitKeziMunkadij() {
   const hol = $('kezi-munkadij-sorok');
   if (!hol) return;
@@ -3997,6 +4053,7 @@ function frissit() {
   modositottJeloles();
   rejtettAlkalmaz();
   csempekFrissit();
+  szakaszOsszegzes();
   try {
     allapot.anyag = gyujtAnyaglista(p, allapot.konyvtar, allapot.sajatMunkak, allapot.gerincAnyag, allapot.sajatKiallasok);
     // A munkadíj-tételekhez rendelt anyag (pl. WC felszerelés -> nyomólap), a mennyiséggel szorozva.
@@ -4076,6 +4133,7 @@ function cikkszamokTorlese() {
 async function indit() {
   cikkszamokTorlese();
   nezetek();
+  szakaszokInit();
   try {
     const [tablaCsv, konyvtarCsv] = await Promise.all([
       betolt('data/munkadij.csv', 'munkadíj-táblázat'),

@@ -113,6 +113,11 @@ A Projekt lépésben a kiállások, szerelvények és munkák nagy ikonos csemp�
 
 Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, külső szerelés) eltávolítható a listából: hosszan nyomva a csempét megnyílik a szerkesztője, ott „Törlés a listából”. A kártya alján megjelenik az „Eltávolított tételek (n)” gomb, ahol bepipálva bármelyik visszaállítható. Ha egy régebbi ajánlatban mégis van mennyisége, a csempe megjelenik. A saját (új) tételeknél a szerkesztőben a „Törlés” végleg törli őket. Az eltávolítások a biztonsági mentésbe is bekerülnek.
 
+
+**Szakaszok nagy csempeként:** a Projekt oldal szakaszai (Vízszerelési kiállások, Fűtés, Szerelvények, Gerinc és külső szerelés, Egyéb munkák, Kézi munkadíj, Munkadíj) két oszlopban, nagy csempeként jelennek meg, alapból csukva. Mindegyiken látszik, mennyi van benne megadva (pl. „3 kiállás”, „2 tétel megadva”, „Összesen 360 000 Ft”, vagy „nincs megadva”); a kitöltöttek kiemelt kerettel. Rákoppintva a csempe teljes szélességben kinyílik a tételeivel, a fejlécére koppintva becsukódik.
+
+**iPhone nagyítás:** érintőképernyőn minden beviteli mező legalább 16 px-es, mert a Safari a kisebb betűs mezőre koppintva ránagyít az oldalra, és úgy is marad (ettől lógott ki a tartalom jobbra).
+
 ## Anyaglista a boltnak
 
 Az e-mailben (és a Másolás / Megosztás gombbal) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.

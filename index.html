@@ -225,6 +225,8 @@
       font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 16px); }
     button, input, select, textarea { font: inherit; color: inherit; }
+    /* iPhone: 16 px alatti mezőnél a Safari rákoppintáskor ránagyít, és úgy marad – ezért érintőképernyőn legalább 16 px */
+    @media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: max(16px, 1em) !important; } }
 
     /* ---- Felső sáv: menügomb és az oldal neve ---- */
     .felso { position: sticky; top: 0; z-index: 20; background: var(--card); border-bottom: 1px solid var(--line);
@@ -300,6 +302,24 @@
     .kartya { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; min-width: 0; }
     .kartya > h2 { font-size: .95rem; margin: 0 0 4px; display: flex; gap: 10px; align-items: center; }
     .kartya > h2 .muted { font-weight: 400; margin-left: auto; }
+    /* Projekt: a szakaszok nagy csempék, alapból csukva; rákoppintva teljes szélességben nyílnak ki */
+    .szakasz-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .szakasz-racs > #projekt { display: contents; }
+    .szakasz-racs .szakasz.nyitva { grid-column: 1 / -1; }
+    .szakasz > h2.szakasz-fej { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .szakasz > h2.szakasz-fej::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
+    .szakasz.nyitva > h2.szakasz-fej::after { transform: rotate(-135deg); }
+    .szakasz > h2 .szakasz-osszegzes { display: none; }
+    .szakasz.csukva { display: flex; flex-direction: column; justify-content: flex-start; min-height: 112px; padding: 12px; cursor: pointer; }
+    .szakasz.csukva > :not(h2) { display: none !important; }
+    .szakasz.csukva > h2.szakasz-fej { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; font-size: 1rem; line-height: 1.2; height: 100%; }
+    .szakasz.csukva > h2.szakasz-fej::after { position: absolute; display: none; }
+    .szakasz.csukva > h2 .muted { margin-left: 0; font-size: .78rem; }
+    .szakasz.csukva > h2 .szakasz-osszegzes { display: block; margin-top: auto; font-size: .8rem; font-weight: 600; color: var(--accent); }
+    .szakasz.csukva > h2 .szakasz-osszegzes.ures { color: var(--muted); font-weight: 400; }
+    .szakasz.csukva:has(.szakasz-osszegzes:not(.ures)) { border-color: var(--accent); }
+    .szakasz.csukva:active { transform: scale(.98); }
 
     /* ---- Piktogramok ---- */
     .ikon { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -829,8 +849,9 @@
         <button type="button" class="kicsi" data-ajanlat-muvelet="uj" data-ikon="plusz">Új ajánlat</button>
       </div>
     </div>
+    <div class="szakasz-racs">
     <form id="projekt" class="nezet">
-      <section class="kartya">
+      <section class="kartya szakasz" data-szakasz="kiallasok">
         <h2 data-ikon="csepp">Vízszerelési kiállások</h2>
         <div class="mezolista osszecsukhato" id="kiallasok" data-cim="Kiállások"></div>
         <button type="button" class="tobb-gomb" data-lista="kiallasok" aria-controls="kiallasok"></button>
@@ -838,7 +859,7 @@
         <p class="megj">Minden kiállás után vízszerelés alapszerelés jár.</p>
       </section>
 
-      <section class="kartya">
+      <section class="kartya szakasz" data-szakasz="futes">
         <h2 data-ikon="radiator">Fűtés</h2>
         <div class="mezolista osszecsukhato" id="futes-lista" data-cim="Fűtés">
           <label><span>Radiátor kiállás</span><input type="number" min="0" name="radiatorKiallas"></label>
@@ -859,14 +880,14 @@
         <label class="check" id="felar-hsz-sor"><input type="checkbox" name="felarHoszivattyunal"><span>Vegyes kör felára hőszivattyúnál is</span></label>
       </section>
 
-      <section class="kartya">
+      <section class="kartya szakasz" data-szakasz="szerelvenyek">
         <h2 data-ikon="csavarkulcs">Szerelvények</h2>
         <div class="mezolista osszecsukhato" id="szerelvenyek" data-cim="Szerelvények"></div>
         <button type="button" class="tobb-gomb" data-lista="szerelvenyek" aria-controls="szerelvenyek"></button>
         <div class="actions"><button type="button" class="kicsi button" data-uj-tetel="szerelvenyek" data-ikon="plusz">Új szerelvény</button></div>
       </section>
 
-      <section class="kartya">
+      <section class="kartya szakasz" data-szakasz="gerinc">
         <h2 data-ikon="cso">Gerinc és külső szerelés</h2>
         <div class="mezolista osszecsukhato" id="gerinc-lista" data-cim="Gerinc, külső szerelés">
           <label><span>Gerinc, 16-os cső (fm)</span><input type="number" min="0" step="0.5" name="gerinc.16"></label>
@@ -879,24 +900,25 @@
         <p class="megj">A külső szerelés ásás nélkül értendő. A gerincnél csak a cső és a csőhéj kerül az anyaglistára.</p>
       </section>
 
-      <section class="kartya">
+      <section class="kartya szakasz" data-szakasz="egyeb">
         <h2 data-ikon="kalapacs">Egyéb munkák</h2>
         <div class="mezolista osszecsukhato" id="egyeb" data-cim="Egyéb munkák"></div>
         <button type="button" class="tobb-gomb" data-lista="egyeb" aria-controls="egyeb"></button>
         <div class="actions"><button type="button" class="kicsi button" id="uj-munka" data-ikon="plusz">Új munka</button></div>
       </section>
     </form>
-    <section class="kartya" id="kezi-munkadij">
+    <section class="kartya szakasz" data-szakasz="kezi" id="kezi-munkadij">
       <h2 data-ikon="cimke">Kézi munkadíj <span class="muted">ennél az ajánlatnál</span></h2>
       <p class="megj" style="margin-top:0">Ha egy munkát nem csempékkel, hanem egy összeggel adsz meg (pl. egy korábban elfogadott ajánlatból).</p>
       <div id="kezi-munkadij-sorok"></div>
       <div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="kezi-munka-uj" data-ikon="plusz">Munkadíj sor</button></div>
     </section>
 
-    <section class="kartya">
+    <section class="kartya szakasz" data-szakasz="munkadij">
       <h2 data-ikon="kalapacs">Munkadíj</h2>
       <div id="eredmeny"><p class="muted">Betöltés…</p></div>
     </section>
+    </div>
     <div class="tovabb"><button type="button" data-ugras="anyag">Tovább: anyaglista</button></div>
   </div>
 
@@ -1202,6 +1224,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=d5d052ba67"></script>
+<script type="module" src="dist/app.js?v=054e647a87"></script>
 </body>
 </html>
