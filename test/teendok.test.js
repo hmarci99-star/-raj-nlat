@@ -19,7 +19,7 @@ test('teendők: időpontok, felhívandók, bolt, elakadt – fontossági sorrend
   ];
   const t = teendok(lista, ma);
   assert.deepEqual(t.map((x) => x.szoveg), [
-    'Ma – Kivitelezés (3. nap): Ügyfél c',
+    'Ma – Kivitelezés (2. nap / 5): Ügyfél c', // szombati kezdés, a vasárnap kimarad
     'Ma 16:30 – Felmérés: Ügyfél a',
     'Holnap – Kivitelezés: Ügyfél b',
     'A bolt még nem válaszolt: Ügyfél f',

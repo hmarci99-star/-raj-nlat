@@ -14,8 +14,8 @@ const ajanlatok = [
   { allapot: 'elfogadva', osszeg: { vegosszeg: 100000, munkadij: 60000 } },
   // elküldve: nem számít
   { allapot: 'elkuldve', osszeg: { vegosszeg: 900000 } , ...kiv('2026-10-01T07:00', 1) },
-  // ma ér véget
-  { allapot: 'kivitelezes', osszeg: { vegosszeg: 50000, munkadij: 50000 }, ...kiv('2026-11-28T07:00', 2) },
+  // csütörtök–péntek (a vasárnapi "ma" előtt véget ért)
+  { allapot: 'kivitelezes', osszeg: { vegosszeg: 50000, munkadij: 50000 }, ...kiv('2026-11-26T07:00', 2) },
 ];
 const kezi = [
   { id: 'a', datum: '2026-11-15', nev: 'Csapcsere', osszeg: 25000 },
@@ -28,6 +28,9 @@ test('teljesítés napja: a kivitelezés utolsó napja, különben a Kész napja
   assert.equal(teljesitesNapja(ajanlatok[3]), '');
   assert.equal(teljesult(ajanlatok[2], '2026-11-29'), false);
   assert.equal(teljesult(ajanlatok[5], '2026-11-29'), true);
+  // a hétvége nem számít: péntektől 3 munkanap = péntek, hétfő, kedd
+  assert.equal(teljesitesNapja(kiv('2026-11-27', 3)), '2026-12-01');
+  assert.equal(teljesitesNapja(kiv('2026-11-23', 5)), '2026-11-27'); // hétfő–péntek
 });
 
 test('bevétel és profit csak a teljesült munkákból, havi bontásban; a többi várható', () => {

@@ -1,7 +1,7 @@
 // Napi teendők az ajánlatokból: mai/közeli időpontok, felhívandó ügyfelek, a bolt válaszára várók,
 // elakadt felmérések. Tiszta függvények (a "ma" kívülről jön, így tesztelhető).
 
-import { allapotAdat } from './ajanlatok.js';
+import { allapotAdat, munkanapok } from './ajanlatok.js';
 
 const NAP = 86400000;
 const datumNap = (iso) => { const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return Number.isNaN(d.getTime()) ? null : d; };
@@ -26,12 +26,12 @@ export function teendok(ajanlatok, ma, elrejtve = {}) {
       const nap = String(aj.idopont).slice(0, 10);
       const ido = String(aj.idopont).slice(11, 16);
       const kivitelezes = aj.idopontTipus === 'kivitelezes';
-      const hossz = kivitelezes ? Math.max(1, Math.ceil(Number(aj.idotartam) || 1)) : 1;
+      const napjai = kivitelezes ? munkanapok(nap, aj.idotartam) : [nap];
       const kulonbseg = napKulonbseg(nap, ma);
       const mi = kivitelezes ? 'Kivitelezés' : 'Felmérés';
       const hol = r.cim || aj.munkaHelye || '';
       if (kulonbseg === 0) add(r, 'idopont', 0, `Ma${!kivitelezes && ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
-      else if (kivitelezes && kulonbseg < 0 && -kulonbseg < hossz) add(r, 'idopont', 0, `Ma – Kivitelezés (${-kulonbseg + 1}. nap): ${nev}`, hol);
+      else if (kivitelezes && kulonbseg < 0 && napjai.includes(ma)) add(r, 'idopont', 0, `Ma – Kivitelezés (${napjai.indexOf(ma) + 1}. nap / ${napjai.length}): ${nev}`, hol);
       else if (kulonbseg === 1) add(r, 'idopont', 1, `Holnap${!kivitelezes && ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
       else if (kulonbseg > 1 && kulonbseg <= 7) {
         const d = datumNap(nap);

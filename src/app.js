@@ -2100,8 +2100,7 @@ async function naptarNezetFrissites(googleBetoltes = false) {
     const { kezd, vege, egesznapos } = esemenyIdo(e);
     let ido = egesznapos ? 'egész nap' : `${oraPerc(kezd)}–${oraPerc(vege)}`;
     if (e.forras === 'ajanlat' && e.napok > 1) {
-      const hanyadik = Math.round((Date.parse(`${valasztott}T12:00:00Z`) - Date.parse(`${e.start.date}T12:00:00Z`)) / 86400000) + 1;
-      ido = `${hanyadik}. nap / ${e.napok}`;
+      ido = `${e.munkanapok.indexOf(valasztott) + 1}. nap / ${e.napok}`; // munkanap szerint, hétvége nélkül
     }
     const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(e.summary || '(nincs cím)')}
       ${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}${e.forras === 'ajanlat' ? allapotCimke(e.allapot) : ''}</span>`;
@@ -2558,7 +2557,7 @@ function foglalasKuldes() {
 function naptarFrissites() {
   const adatok = olvasAdatok();
   const kivitelezes = adatok.ajanlat.idopontTipus === 'kivitelezes';
-  kiir('idotartam-cimke', kivitelezes ? 'Hány nap?' : 'Hány óra?');
+  kiir('idotartam-cimke', kivitelezes ? 'Hány munkanap?' : 'Hány óra?');
   kiir('kezdes-cimke', kivitelezes ? 'Kezdés napja' : 'Kezdés (nap és óra)');
   $('idoszak-gomb').hidden = !kivitelezes;
   // kivitelezésnél kiírja az utolsó napot is
@@ -2567,7 +2566,7 @@ function naptarFrissites() {
   vege.hidden = !ido;
   if (ido) {
     const n = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${iso}T12:00:00`));
-    vege.textContent = ido.napok > 1 ? `${n(ido.kezd)} – ${n(ido.vege)} (${ido.napok} nap)` : `${n(ido.kezd)} (1 nap)`;
+    vege.textContent = ido.napok > 1 ? `${n(ido.kezd)} – ${n(ido.vege)} (${ido.napok} munkanap, hétvége nélkül)` : `${n(ido.kezd)} (1 munkanap)`;
   }
   const osszeg = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak).vegosszeg : 0;
   const link = naptarLink(adatok, osszeg);
@@ -2950,7 +2949,7 @@ function idoszakValaszto({ kezd = '', napok = 1, cim = 'A munka időszaka', kiza
       const honapNev = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long' }).format(new Date(Date.UTC(ho.ev, ho.ho - 1, 15)));
       const allapotSzoveg = !sel.kezd ? 'Koppints a kezdő napra.'
         : !sel.veg ? `${napSzoveg(sel.kezd)} – koppints a befejező napra (vagy Kész, ha 1 napos).`
-          : `${napSzoveg(sel.kezd)}${sel.veg !== sel.kezd ? ` – ${napSzoveg(sel.veg)}` : ''} · ${napokKozott(sel.kezd, sel.veg)} nap`;
+          : `${napSzoveg(sel.kezd)}${sel.veg !== sel.kezd ? ` – ${napSzoveg(sel.veg)}` : ''} · ${napokKozott(sel.kezd, sel.veg)} munkanap`;
       hatter.innerHTML = `<div class="parbeszed idoszak-valaszto" role="dialog" aria-modal="true" aria-labelledby="iv-cim">
         <h2 id="iv-cim">${escape(cim)}</h2>
         <div class="nn-fej">
@@ -2960,8 +2959,9 @@ function idoszakValaszto({ kezd = '', napok = 1, cim = 'A munka időszaka', kiza
         </div>
         <div class="nn-racs iv-racs">${HETNAPOK.map((n) => `<div class="nn-hetnap">${n}</div>`).join('')}
           ${racs.map((d) => {
+            const szunet = [0, 6].includes(new Date(`${d.nap}T12:00:00Z`).getUTCDay()) && d.nap !== sel.kezd;
             const benne = sel.kezd && d.nap >= sel.kezd && d.nap <= vege;
-            const o = [!d.honapban && 'kivul', d.nap === ma && 'ma', benne && 'kozte', d.nap === sel.kezd && 'iv-kezd', d.nap === vege && 'iv-veg', napok2.has(d.nap) && 'foglalt'].filter(Boolean).join(' ');
+            const o = [!d.honapban && 'kivul', d.nap === ma && 'ma', benne && (szunet ? 'kozte szunet' : 'kozte'), d.nap === sel.kezd && 'iv-kezd', d.nap === vege && 'iv-veg', napok2.has(d.nap) && 'foglalt'].filter(Boolean).join(' ');
             const mi = (napok2.get(d.nap) ?? []).map((e) => e.summary).join(', ');
             return `<button type="button" class="iv-nap ${o}" data-iv-nap="${d.nap}" aria-pressed="${Boolean(benne)}" title="${escape(mi)}">${Number(d.nap.slice(8))}</button>`;
           }).join('')}</div>
@@ -3332,7 +3332,7 @@ function regiAjanlatSzerkeszto(r = null) {
         <option value="lezart"${r ? ' selected' : ''}>Lezárt munka – csak nyilvántartás (statisztika, bevétel)</option></select></label>
       <div class="harmas regi-kivitelezes">
         <label class="mezo"><span>Kivitelezés kezdete (nem kötelező)</span><input name="kezdes" type="date"></label>
-        <label class="mezo"><span>Hány nap?</span><input name="napok" type="number" min="1" step="1" placeholder="pl. 4"></label>
+        <label class="mezo"><span>Hány munkanap?</span><input name="napok" type="number" min="1" step="1" placeholder="pl. 4"></label>
       </div>
       <label class="mezo"><span>Anyag összesen, bruttó (a tételek bolti árából számolja, felülírható)</span>
         <input name="anyagOsszeg" ${FT_MEZO} placeholder="pl. 615 900" value="${escape(ezres(regi.anyagOsszeg ?? ''))}"${regi.anyagOsszegKezi ? ' data-kezi="1"' : ''}></label>
@@ -3891,7 +3891,7 @@ function megjelenitAjanlatok() {
     const napNev = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${iso}T12:00:00`));
     // elfogadottnál a kivitelezés kezdése (és hossza), különben az ajánlat kelte
     const mikor = elf
-      ? (ido ? `Kezdés: ${napNev(ido.kezd)}${ido.napok > 1 ? ` · ${ido.napok} nap` : ''}` : 'Kezdés: még nincs megadva')
+      ? (ido ? `Kezdés: ${napNev(ido.kezd)}${ido.napok > 1 ? ` · ${ido.napok} munkanap` : ''}` : 'Kezdés: még nincs megadva')
       : (r.datum ? `Ajánlat: ${datumRovid(r.datum)}` : '');
     const nyitva = allapot.nyitottAjanlat === r.id;
     return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}${nyitva ? ' nyitva' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
@@ -3905,7 +3905,7 @@ function megjelenitAjanlatok() {
       ${nyitva && elf ? `<div class="ak-ido">
         <div class="mezo"><span>Időszak</span><input type="hidden" data-ak-kezd="${r.id}" value="${escape(ido?.kezd ?? '')}">
           <button type="button" class="button iv-gomb" data-ak-idoszak="${r.id}" data-ikon="naptar">${ido ? escape(idoszakRovid(ido.kezd, ido.vege)) : 'Kiválasztás'}</button></div>
-        <label class="mezo"><span>Hány nap?</span><input type="number" min="1" step="1" inputmode="numeric" data-ak-napok="${r.id}" value="${ido?.napok ?? ''}" placeholder="pl. 3"></label>
+        <label class="mezo"><span>Hány munkanap?</span><input type="number" min="1" step="1" inputmode="numeric" data-ak-napok="${r.id}" value="${ido?.napok ?? ''}" placeholder="pl. 3"></label>
         <button type="button" class="kicsi" data-ak-ido-ment="${r.id}">Mentés</button>
       </div>` : ''}
       ${nyitva ? `<div class="ak-muveletek">

@@ -4,6 +4,7 @@
 import { SZERELVENY_KODOK } from './munkadij.js';
 import { markaCsoportok, anyagMarka } from './anyaglista.js';
 import { profitOsztas } from './bevetel.js';
+import { munkanapok } from './ajanlatok.js';
 
 const ft = new Intl.NumberFormat('hu-HU', { useGrouping: 'always' });
 export const penz = (x) => (x === null || x === undefined ? '–' : `${ft.format(x)} Ft`);
@@ -449,7 +450,8 @@ export function naptarLink(adatok, vegosszeg = 0) {
   let datumok;
   if (kivitelezes) {
     const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-    const vege = new Date(kezd.getTime() + Math.ceil(hossz) * 86400000); // a vége nem számít bele
+    // az utolsó munkanap utáni nap (a vége nem számít bele); a hétvége a munkanapokba nem számít
+    const vege = new Date(`${munkanapok(`${m[1]}-${m[2]}-${m[3]}`, hossz).at(-1)}T00:00:00Z`); vege.setUTCDate(vege.getUTCDate() + 1);
     datumok = `${nap(kezd)}/${nap(vege)}`;
   } else {
     // Helyi (budapesti) idő: a ctz paraméter mondja meg a naptárnak, így nincs időzóna-átszámítás.
@@ -487,7 +489,8 @@ export function naptarEsemeny(adatok, vegosszeg = 0, ajanlatId = '') {
   if (kivitelezes) {
     const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     start = { date: napStr(kezd) };
-    end = { date: napStr(new Date(kezd.getTime() + Math.ceil(hossz) * 86400000)) };
+    const utolso = new Date(`${munkanapok(napStr(kezd), hossz).at(-1)}T00:00:00Z`);
+    end = { date: napStr(new Date(utolso.getTime() + 86400000)) };
   } else {
     // a "fali óra" szerinti idő + időzóna: a Google számolja át, nincs nyári/téli időszámítási hiba
     const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 8), +(m[5] ?? 0)));
@@ -505,6 +508,7 @@ export function naptarEsemeny(adatok, vegosszeg = 0, ajanlatId = '') {
       u.email && `E-mail: ${u.email}`,
       hely && `Cím: ${hely}`,
       aj.szam && `Ajánlat: ${aj.szam}`,
+      kivitelezes && hossz > 1 && `Időtartam: ${Math.ceil(hossz)} munkanap (hétvége nélkül): ${munkanapok(start.date, hossz).map((d) => d.slice(5).replace('-', '.') + '.').join(', ')}`,
       vegosszeg > 0 && `Végösszeg: ${ft.format(Math.round(vegosszeg))} Ft`,
       aj.megjegyzes && `\n${aj.megjegyzes}`,
     ].filter(Boolean).join('\n'),

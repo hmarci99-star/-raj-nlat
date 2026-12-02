@@ -3,23 +3,16 @@
 // Addig "várható". A kézi tételek (ajánlat nélküli munka, korrekció) a saját dátumukon számítanak.
 // Tiszta függvények (a "ma" kívülről jön).
 
-import { elfogadott, profit } from './ajanlatok.js';
+import { elfogadott, profit, munkanapok } from './ajanlatok.js';
 
 const nap = (iso) => String(iso || '').slice(0, 10);
 const honap = (iso) => String(iso || '').slice(0, 7);
-
-function napHozzaad(iso, n) {
-  const d = new Date(`${nap(iso)}T12:00:00Z`);
-  if (Number.isNaN(d.getTime())) return '';
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 
 // A teljesítés (várható) napja, vagy '' ha nem tudható.
 export function teljesitesNapja(a) {
   const aj = a.adat?.adatok?.ajanlat ?? {};
   if (aj.idopontTipus === 'kivitelezes' && aj.idopont) {
-    return napHozzaad(aj.idopont, Math.max(1, Math.ceil(Number(aj.idotartam) || 1)) - 1);
+    return munkanapok(nap(aj.idopont), aj.idotartam).at(-1); // az utolsó munkanap (hétvége nélkül)
   }
   if (a.allapot === 'kesz') return nap(a.allapotValtozas || a.modositva || a.datum);
   return '';

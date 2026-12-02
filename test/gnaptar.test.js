@@ -15,11 +15,12 @@ test('naptáresemény: felmérés időpontra, budapesti időzónával, órákban
   assert.equal(e.extendedProperties.private.arajanlatId, 'a1');
 });
 
-test('naptáresemény: kivitelezés egész napos, napokban, a vége kizárólagos (hónapváltáson át)', () => {
+test('naptáresemény: kivitelezés egész napos, munkanapokban (hétvége nélkül), a vége kizárólagos (hónapváltáson át)', () => {
   const e = naptarEsemeny(adatok({ idopontTipus: 'kivitelezes', idopont: '2026-12-30T07:00', idotartam: 4 }), 1016603);
   assert.equal(e.summary, 'Kivitelezés – Kovács Anna');
   assert.deepEqual(e.start, { date: '2026-12-30' });
-  assert.deepEqual(e.end, { date: '2027-01-03' });
+  assert.deepEqual(e.end, { date: '2027-01-05' }); // szerda, csütörtök, péntek, hétfő
+  assert.match(e.description, /4 munkanap \(hétvége nélkül\): 12\.30\., 12\.31\., 01\.01\., 01\.04\./);
   assert.match(e.description, /Végösszeg: 1\s016\s603 Ft/);
   assert.equal(e.extendedProperties, undefined);
   assert.equal(naptarEsemeny(adatok({ idopont: '' })), null);

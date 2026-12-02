@@ -60,15 +60,35 @@ export function szur(lista, szuro = 'mind', ev = 'mind') {
     .sort((a, b) => String(b.modositva).localeCompare(String(a.modositva)));
 }
 
-// A kivitelezés ideje az ajánlat adataiból: { kezd: 'ÉÉÉÉ-HH-NN', napok, vege: 'ÉÉÉÉ-HH-NN' (utolsó nap) } vagy null.
+// Munkanapok: a kivitelezés napjai hétvége nélkül (szombat, vasárnap kimarad). A kezdő nap akkor is számít,
+// ha hétvége, mert azt kifejezetten választottad. n munkanap a kezdéstől: ['ÉÉÉÉ-HH-NN', …].
+const hetvege = (iso) => [0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
+const kovNap = (iso) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+export function munkanapok(kezd, n) {
+  const lista = [];
+  let d = kezd;
+  for (let i = 0; lista.length < Math.max(1, Math.ceil(Number(n) || 1)) && i < 3660; i += 1) {
+    if (d === kezd || !hetvege(d)) lista.push(d);
+    d = kovNap(d);
+  }
+  return lista;
+}
+// Hány munkanap van a két nap között (mindkettőt beleértve, a hétvége nélkül; a kezdő nap mindig számít).
+export function munkanapSzam(a, b) {
+  const [kezd, veg] = a <= b ? [a, b] : [b, a];
+  let n = 0;
+  for (let d = kezd, i = 0; d <= veg && i < 3660; d = kovNap(d), i += 1) if (d === kezd || !hetvege(d)) n += 1;
+  return Math.max(1, n);
+}
+
+// A kivitelezés ideje az ajánlat adataiból: { kezd, napok (munkanap), vege (az utolsó munkanap), munkanapok } vagy null.
 export function kivitelezesIdo(a) {
   const aj = a?.adat?.adatok?.ajanlat ?? {};
   const m = /^(\d{4}-\d{2}-\d{2})/.exec(aj.idopont ?? '');
   if (aj.idopontTipus !== 'kivitelezes' || !m) return null;
   const napok = Math.max(1, Math.ceil(Number(aj.idotartam) || 1));
-  const d = new Date(`${m[1]}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + napok - 1);
-  return { kezd: m[1], napok, vege: d.toISOString().slice(0, 10) };
+  const lista = munkanapok(m[1], napok);
+  return { kezd: m[1], napok, vege: lista.at(-1), munkanapok: lista };
 }
 
 const HONAPOK = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];

@@ -1,7 +1,7 @@
 // Az app saját naptárnézete: havi rács (hétfővel kezdve) és az ajánlatok időpontjai naptáreseményként
 // (Google nélkül is), összefésülve a Google Naptár eseményeivel. Tiszta függvények.
 
-import { allapotAdat } from './ajanlatok.js';
+import { allapotAdat, munkanapok, munkanapSzam } from './ajanlatok.js';
 
 const k = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getUTCFullYear()}-${k(d.getUTCMonth() + 1)}-${k(d.getUTCDate())}`;
@@ -32,30 +32,37 @@ export function ajanlatEsemenyek(ajanlatok) {
     if (!m || allapotAdat(r.allapot).csoport === 'elutasitva') continue;
     const kivitelezes = aj.idopontTipus === 'kivitelezes';
     const hossz = Number(aj.idotartam) > 0 ? Number(aj.idotartam) : 1;
-    let start; let end;
-    if (kivitelezes) {
-      const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-      start = { date: iso(kezd) };
-      end = { date: iso(new Date(kezd.getTime() + Math.ceil(hossz) * 86400000)) };
-    } else {
-      const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 8), +(m[5] ?? 0)));
-      const vege = new Date(kezd.getTime() + hossz * 3600000);
-      const ido = (d) => `${iso(d)}T${k(d.getUTCHours())}:${k(d.getUTCMinutes())}:00`;
-      start = { dateTime: ido(kezd) };
-      end = { dateTime: ido(vege) };
-    }
-    lista.push({
-      id: `ajanlat-${r.id}`,
+    const alap = {
       forras: 'ajanlat',
       tipus: kivitelezes ? 'kivitelezes' : 'felmeres',
       arajanlatId: r.id,
       allapot: r.allapot,
       summary: `${kivitelezes ? 'Kivitelezés' : 'Felmérés'} – ${r.ugyfel || 'ügyfél'}`,
       location: aj.munkaHelye || r.adat?.adatok?.ugyfel?.munkaHelye || r.cim || '',
-      napok: kivitelezes ? Math.ceil(hossz) : 0,
-      start,
-      end,
-    });
+    };
+    if (kivitelezes) {
+      // csak a munkanapokon: a hétvégénél megszakad (egybefüggő szakaszonként egy esemény)
+      const napjai = munkanapok(`${m[1]}-${m[2]}-${m[3]}`, hossz);
+      let szakaszKezd = napjai[0];
+      napjai.forEach((d, i) => {
+        const kov = napjai[i + 1];
+        const egybe = kov && Date.parse(`${kov}T12:00:00Z`) - Date.parse(`${d}T12:00:00Z`) === 86400000;
+        if (egybe) return;
+        const vege = new Date(`${d}T12:00:00Z`); vege.setUTCDate(vege.getUTCDate() + 1);
+        lista.push({ ...alap, id: `ajanlat-${r.id}-${szakaszKezd}`, napok: napjai.length, munkanapok: napjai, start: { date: szakaszKezd }, end: { date: iso(vege) } });
+        szakaszKezd = kov;
+      });
+      continue;
+    }
+    let start; let end;
+    {
+      const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 8), +(m[5] ?? 0)));
+      const vege = new Date(kezd.getTime() + hossz * 3600000);
+      const ido = (d) => `${iso(d)}T${k(d.getUTCHours())}:${k(d.getUTCMinutes())}:00`;
+      start = { dateTime: ido(kezd) };
+      end = { dateTime: ido(vege) };
+    }
+    lista.push({ ...alap, id: `ajanlat-${r.id}`, napok: 0, start, end });
   }
   return lista;
 }
@@ -67,18 +74,11 @@ export function osszefesul(sajat, google = []) {
   return [...sajat, ...google.filter((e) => !idk.has(e.extendedProperties?.private?.arajanlatId)).map((e) => ({ ...e, forras: 'google' }))];
 }
 
-// Két nap között hány nap van, mindkettőt beleszámolva ('2027-02-01', '2027-02-03' -> 3). Fordított sorrendnél is.
-export function napokKozott(a, b) {
-  const t = (x) => Date.parse(`${x}T12:00:00Z`);
-  return Math.round(Math.abs(t(b) - t(a)) / 86400000) + 1;
-}
+// Két nap között hány munkanap van (mindkettőt beleszámolva, hétvége nélkül): csüt–hétfő -> 3. Fordított sorrendnél is.
+export const napokKozott = (a, b) => munkanapSzam(a, b);
 
-// Az időszak utolsó napja a kezdésből és a napok számából.
-export function utolsoNap(kezd, napok) {
-  const d = new Date(`${kezd}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + Math.max(1, Number(napok) || 1) - 1);
-  return d.toISOString().slice(0, 10);
-}
+// Az időszak utolsó munkanapja a kezdésből és a munkanapok számából.
+export const utolsoNap = (kezd, napok) => munkanapok(kezd, napok).at(-1);
 
 // Időszak kiválasztása két koppintással: az első a kezdő nap, a második a befejező (ha korábbi, az lesz az új kezdés).
 // Ha már kész időszak van, a következő koppintás újat kezd. Visszaad: { kezd, veg } (veg lehet null).

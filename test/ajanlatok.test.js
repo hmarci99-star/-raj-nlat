@@ -85,7 +85,7 @@ test('lista csoportokra: most zajlik, következő munkák hónaponként, kezdés
     ['Befejezett munkák', 'lejart,kesz', true],
     ['Elutasított', 'nem', true],
   ]);
-  assert.deepEqual(kivitelezesIdo(lista[2]), { kezd: '2026-12-07', napok: 3, vege: '2026-12-09' });
+  assert.deepEqual(kivitelezesIdo(lista[2]), { kezd: '2026-12-07', napok: 3, vege: '2026-12-09', munkanapok: ['2026-12-07', '2026-12-08', '2026-12-09'] });
   assert.equal(kivitelezesIdo(lista[6]), null);
   assert.deepEqual(keres(lista, 'torony').map((a) => a.id), ['nincs']);
   assert.deepEqual(keres(lista, 'ELKULD').map((a) => a.id), ['kuldve']);

@@ -39,9 +39,10 @@ test('időszakválasztó: két koppintás, napok száma, hónapváltáson át', 
   const { napokKozott, utolsoNap, idoszakKoppintas } = await import('../src/naptarnezet.js');
   assert.equal(napokKozott('2027-02-01', '2027-02-03'), 3);
   assert.equal(napokKozott('2027-02-03', '2027-02-01'), 3);
-  assert.equal(napokKozott('2027-02-26', '2027-03-02'), 5);
-  assert.equal(napokKozott('2027-03-27', '2027-03-29'), 3); // óraátállítás hétvégéje
-  assert.equal(utolsoNap('2027-02-26', 5), '2027-03-02');
+  assert.equal(napokKozott('2027-02-26', '2027-03-02'), 3); // péntek, hétfő, kedd – a hétvége nem számít
+  assert.equal(napokKozott('2027-03-27', '2027-03-29'), 2); // szombati kezdés számít, vasárnap nem
+  assert.equal(napokKozott('2027-02-01', '2027-02-12'), 10); // két hét = 10 munkanap
+  assert.equal(utolsoNap('2027-02-26', 5), '2027-03-04');
   let a = idoszakKoppintas({}, '2027-02-01');
   assert.deepEqual(a, { kezd: '2027-02-01', veg: null });
   a = idoszakKoppintas(a, '2027-02-03');
