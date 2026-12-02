@@ -177,6 +177,7 @@ function nezetValtas(nev, gorget = true) {
   if (nev === 'ajanlatok') naptarBetoltes();
   if (nev === 'naptar') naptarNezetFrissites(true);
   if (nev === 'kezdolap') megjelenitKezdolap();
+  $('haz-gomb').hidden = nev === 'kezdolap'; // a fejlécben a házikó: vissza a Kezdőlapra
   if (gorget) window.scrollTo({ top: 0 });
 }
 
@@ -200,6 +201,7 @@ function nezetek() {
   for (const f of document.querySelectorAll('.ful')) f.addEventListener('click', () => nezetValtas(f.dataset.nezet));
   $('menu-gomb').addEventListener('click', () => (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()));
   $('menu-bezar').addEventListener('click', menuZaras);
+  $('haz-gomb').addEventListener('click', () => nezetValtas('kezdolap'));
   $('menu-hatter').addEventListener('click', menuZaras);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menuZaras(); });
   new MutationObserver(menuJelveny).observe($('jelveny-ajanlatok'), { childList: true, characterData: true, subtree: true });

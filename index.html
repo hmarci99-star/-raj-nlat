@@ -238,6 +238,8 @@
     .menu-gomb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
     .menu-gomb:hover { background: var(--accent-soft); }
     .menu-gomb .jelveny { top: 2px; left: auto; right: 0; }
+    .haz-gomb { margin-left: auto; }
+    .haz-gomb svg { stroke-linejoin: round; }
 
     /* ---- Alsó sáv: az aktuális ajánlat összegei ---- */
     .also-osszeg { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
@@ -832,6 +834,8 @@
     <button type="button" class="menu-gomb" id="menu-gomb" aria-label="Menü" aria-expanded="false" aria-controls="fomenu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="jelveny" id="jelveny-menu"></span></button>
     <h1 id="oldal-cim">Árajánlat</h1>
+    <button type="button" class="menu-gomb haz-gomb" id="haz-gomb" aria-label="Kezdőlap" title="Kezdőlap" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
   </div>
 </header>
 <div class="also-osszeg">
@@ -1291,6 +1295,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=c7678c684d"></script>
+<script type="module" src="dist/app.js?v=1a85e3cc11"></script>
 </body>
 </html>
