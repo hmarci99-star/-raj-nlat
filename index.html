@@ -926,7 +926,9 @@
   <div class="nezet" id="nezet-anyag" hidden>
     <h2 class="nezet-cim">Anyaglista</h2>
     <p class="nezet-leiras">Ezt küldöd el a boltnak árajánlatkérésre.</p>
-    <section class="kartya">
+    <div class="szakasz-racs">
+    <section class="kartya szakasz" data-szakasz="anyaglista">
+      <h2 data-ikon="dokumentum">Anyaglista</h2>
       <div class="actions anyag-gombok" id="anyag-gombok">
         <a id="email" class="button fo-gomb" href="#" data-ikon="level">E-mail a boltnak</a>
         <button type="button" id="megoszt" class="button" data-ikon="level" hidden>Megosztás</button>
@@ -936,7 +938,7 @@
       <p id="anyag-becsles" class="anyag-becsles" hidden></p>
       <div id="anyaglista"><p class="muted">Betöltés…</p></div>
     </section>
-    <section class="kartya" id="ai-kartya">
+    <section class="kartya szakasz" data-szakasz="ai" id="ai-kartya">
       <h2 data-ikon="szikra">AI anyagjavaslat</h2>
       <p class="megj" style="margin-top:0">Az AI átnézi a kiállásokat, a munkákat és az anyaglistát (és ha csatolsz, a helyszíni fotókat), és javasolja,
         mi hiányzik vagy miből kevés. Az ügyfél neve, címe és elérhetősége nem megy ki.</p>
@@ -953,9 +955,11 @@
         <button type="button" class="kicsi button" id="ai-beallitas">Beállítás</button></div>
       <div id="ai-eredmeny" aria-live="polite"></div>
     </section>
-    <section class="kartya">
+    <section class="kartya szakasz" data-szakasz="plusz">
+      <h2 data-ikon="plusz">Plusz tételek</h2>
       <div id="plusz"></div>
     </section>
+    </div>
     <div class="tovabb"><button type="button" data-ugras="arak">Tovább: árak</button></div>
   </div>
 
@@ -1224,6 +1228,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=054e647a87"></script>
+<script type="module" src="dist/app.js?v=22a079e892"></script>
 </body>
 </html>

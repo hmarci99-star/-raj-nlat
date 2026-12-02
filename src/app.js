@@ -1695,7 +1695,6 @@ function megjelenitPlusz() {
     </li>`).join('');
 
   $('plusz').innerHTML = `
-    <h2 class="kartya-fej"><span class="fej-ikon">${ikon('plusz')}</span>Plusz tételek</h2>
     ${allapot.plusz.some((t) => t.forras === 'ai') ? `<div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="ai-tetelek-torles">AI által felvett tételek törlése (${allapot.plusz.filter((t) => t.forras === 'ai').length})</button></div>` : ''}
     ${allapot.plusz.length ? lenyilo('plusz', `Plusz tételek (${allapot.plusz.length})`, '', `<ul class="plusz-lista">${sorok}</ul>`, allapot.plusz.length <= 5)
       : '<p class="muted">A bolt PDF-jében talált új tételek, vagy amit kézzel adsz hozzá. A „Könyvtárba…” gombbal egy kiállás csomagjába is elmenthető, így legközelebb magától benne lesz.</p>'}
@@ -1712,6 +1711,7 @@ function megjelenitPlusz() {
       <button type="button" class="kicsi" id="konyvtar-letoltes">Könyvtár letöltése (CSV)</button>
     </details>
     <p id="plusz-uzenet" class="muted" aria-live="polite"></p>`;
+  szakaszOsszegzes();
 }
 
 function konyvtarFrissites() {
@@ -2011,6 +2011,7 @@ function megjelenitAiJavaslat(megjegyzes, koltseg) {
       : '<p class="ok-szoveg">Az AI szerint nem hiányzik semmi a listáról.</p>'}
     ${koltseg ? `<p class="muted" style="font-size:.78rem">A kérés becsült ára: kb. ${Math.max(1, Math.round(koltseg))} Ft.</p>` : ''}
     ${allapot.aiRegiWorker ? '<p class="warn" style="font-size:.82rem">A Cloudflare Worker még a régi kódot futtatja, ezért a javaslatok pontatlanabbak. Cseréld le a Worker kódját az új változatra.</p>' : ''}`;
+  szakaszOsszegzes();
 }
 
 // A listából: egy elfogadott munka kezdése és hossza (napokban). Ha a Google Naptár csatlakoztatva van, ott is frissül.
@@ -2367,6 +2368,7 @@ function megjelenitAiKepek(uzenet = '') {
   $('ai-foto').disabled = tele;
   $('ai-foto-gomb').setAttribute('aria-disabled', String(tele));
   $('ai-foto-allapot').textContent = uzenet || (tele ? `Megvan a ${MAX_KEP} fotó, többet nem lehet hozzáadni.` : n ? `${n}/${MAX_KEP} fotó` : '');
+  szakaszOsszegzes();
 }
 
 function aiFotoEsemenyek() {
@@ -3104,7 +3106,18 @@ function szakaszOsszegzes() {
     if (!hol) continue;
     const kod = sz.dataset.szakasz;
     let szoveg = '';
-    if (kod === 'kezi') {
+    if (kod === 'anyaglista') {
+      const n = allapot.anyag?.sorok?.length ?? 0;
+      const arazott = n ? allapot.anyag.sorok.filter(boltiArVan).length : 0;
+      if (n) szoveg = `${n} tétel${arazott ? ` · ${arazott} bolti árral` : ''}`;
+    } else if (kod === 'ai') {
+      const j = allapot.aiJavaslatok?.length ?? 0;
+      const f = allapot.aiKepek?.length ?? 0;
+      if (j) szoveg = `${j} javaslat vár`;
+      else if (f) szoveg = `${f} fotó csatolva`;
+    } else if (kod === 'plusz') {
+      if (allapot.plusz.length) szoveg = `${allapot.plusz.length} tétel`;
+    } else if (kod === 'kezi') {
       const ossz = allapot.keziMunkadij.reduce((t, m) => t + (Math.round(Number(m.osszeg) || 0)), 0);
       if (ossz) szoveg = `${allapot.keziMunkadij.filter((m) => Number(m.osszeg) > 0).length} sor · ${penz(ossz)}`;
     } else if (kod === 'munkadij') {
@@ -3121,7 +3134,7 @@ function szakaszOsszegzes() {
         if (n) szoveg = `${n} tétel megadva`;
       }
     }
-    hol.textContent = szoveg || 'nincs megadva';
+    hol.textContent = szoveg || ({ ai: 'Még nem kértél javaslatot', plusz: 'Nincs plusz tétel', anyaglista: 'Még nincs tétel' }[kod] ?? 'nincs megadva');
     hol.classList.toggle('ures', !szoveg);
   }
 }
@@ -4053,7 +4066,6 @@ function frissit() {
   modositottJeloles();
   rejtettAlkalmaz();
   csempekFrissit();
-  szakaszOsszegzes();
   try {
     allapot.anyag = gyujtAnyaglista(p, allapot.konyvtar, allapot.sajatMunkak, allapot.gerincAnyag, allapot.sajatKiallasok);
     // A munkadíj-tételekhez rendelt anyag (pl. WC felszerelés -> nyomólap), a mennyiséggel szorozva.
@@ -4098,6 +4110,7 @@ function frissit() {
   }
   megjelenitArTabla();
   megjelenitKimenetek();
+  szakaszOsszegzes();
 }
 
 async function betolt(utvonal, nev) {
