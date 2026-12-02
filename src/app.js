@@ -173,6 +173,7 @@ function nezetValtas(nev, gorget = true) {
   const cim = ful ? [...ful.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '';
   kiir('oldal-cim', cim || 'Árajánlat');
   menuZaras();
+  szakaszOsszegzes();
   if (nev === 'ajanlatok') naptarBetoltes();
   if (nev === 'naptar') naptarNezetFrissites(true);
   if (gorget) window.scrollTo({ top: 0 });
@@ -2648,6 +2649,7 @@ function megjelenitKimenetek() {
       <tbody>${belsoSorok}</tbody>
       <tfoot><tr><td>Összesen</td><td class="num">${penz(a.anyagKedvezmenyes)}</td><td class="num hide-sm">${penz(a.anyagBolti)}</td><td class="num">${penz(a.haszon)}</td></tr></tfoot>
     </table>`)}`;
+  szakaszOsszegzes();
 }
 
 // ---- Mentett ajánlatok ----
@@ -3067,6 +3069,7 @@ function megjelenitAjanlatAllapot() {
     : `<p class="muted" style="margin:0">Még nincs elmentve – mentés után az Ajánlatok között követheted.</p>
     <div class="actions"><button type="button" class="kicsi" data-ajanlat-muvelet="mentes">Mentés az ajánlatok közé</button>
       <button type="button" class="kicsi button" data-ajanlat-muvelet="uj">Új ajánlat</button></div>`;
+  szakaszOsszegzes();
 }
 
 // Az Ajánlatok lépés: összesítés, szűrők, lista.
@@ -3081,6 +3084,8 @@ function szakaszAllit(sz, nyitva) {
   if (nyitva) nyitottSzakaszok.add(sz.dataset.szakasz); else nyitottSzakaszok.delete(sz.dataset.szakasz);
 }
 function szakaszokInit() {
+  // a téma vagy a mentés gombja után frissül a csempe összegzése
+  document.addEventListener('click', (ev) => { if (ev.target.closest('.tema-gomb, #mentes-fajlba')) setTimeout(szakaszOsszegzes, 300); });
   for (const sz of document.querySelectorAll('.szakasz[data-szakasz]')) {
     const h2 = sz.querySelector(':scope > h2');
     h2.classList.add('szakasz-fej');
@@ -3106,7 +3111,41 @@ function szakaszOsszegzes() {
     if (!hol) continue;
     const kod = sz.dataset.szakasz;
     let szoveg = '';
-    if (kod === 'anyaglista') {
+    const tetelek = allapot.anyag?.sorok ?? [];
+    const kedvVan = (t) => Number.isFinite(allapot.arak[tetelKulcs(t)]?.kedvezmenyes);
+    const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+    const kalk = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak) : null;
+    const v = kod.startsWith('sajat') || ['szovegek', 'gnaptar', 'kapcsolatok', 'mentes', 'kinezet', 'adatok'].includes(kod) ? olvasAdatok() : null;
+    if (kod === 'bolt-pdf' || kod === 'egysegarak') {
+      const b = tetelek.filter(boltiArVan).length;
+      const k2 = tetelek.filter(kedvVan).length;
+      if (tetelek.length && (b || k2)) szoveg = kod === 'bolt-pdf' ? `Bolti ${b}/${tetelek.length} · kedvezményes ${k2}/${tetelek.length}` : `${b}/${tetelek.length} tételnek van ára`;
+    } else if (kod === 'boltok') {
+      if (allapot.boltok.length) szoveg = `${allapot.boltok.length} bolt összevetve`;
+    } else if (kod === 'allapot') {
+      if (aktualis) szoveg = `${allapotAdat(aktualis.allapot).nev} · mentve`;
+    } else if (kod === 'adatok') {
+      const ido = kivitelezesIdo({ adat: { adatok: v } });
+      szoveg = [v.ugyfel.nev, ido && `kezdés ${datumRovid(ido.kezd)}`].filter(Boolean).join(' · ');
+    } else if (kod === 'ugyfelajanlat') {
+      if (kalk?.vegosszeg) szoveg = `${penz(kalk.vegosszeg)}${allapot.ugyfelSzerkesztett ? ' · átírva' : ''}`;
+    } else if (kod === 'belso') {
+      if (kalk) szoveg = `Profit ${penz(kalk.munkadij.osszesen + (kalk.haszon ?? 0))}`;
+    } else if (kod === 'sajat') {
+      szoveg = v.vallalkozo.nev || '';
+    } else if (kod === 'szovegek') {
+      const n = ['titulus', 'anyagSzoveg', 'fizetes', 'garancia', 'nemTartalmaz'].filter((x) => v.vallalkozo[x]).length;
+      szoveg = n ? `${n} saját szöveg` : '';
+    } else if (kod === 'gnaptar') {
+      szoveg = vanToken() ? 'Csatlakozva' : gnaptarBe() ? 'Beállítva, nincs csatlakozva' : '';
+    } else if (kod === 'kapcsolatok') {
+      szoveg = 'Munkasablonok, foglalás, AI, társ';
+    } else if (kod === 'mentes') {
+      const t = szamKulcs(MENTES_IDO_KULCS);
+      szoveg = t ? `Utolsó: ${datumRovid(new Date(t).toISOString().slice(0, 10))}` : '';
+    } else if (kod === 'kinezet') {
+      szoveg = { narancs: 'Narancs', sarga: 'Sárga', smaragd: 'Smaragd', letisztult: 'Letisztult' }[document.documentElement.dataset.tema] ?? 'Kék';
+    } else if (kod === 'anyaglista') {
       const n = allapot.anyag?.sorok?.length ?? 0;
       const arazott = n ? allapot.anyag.sorok.filter(boltiArVan).length : 0;
       if (n) szoveg = `${n} tétel${arazott ? ` · ${arazott} bolti árral` : ''}`;
@@ -3134,8 +3173,10 @@ function szakaszOsszegzes() {
         if (n) szoveg = `${n} tétel megadva`;
       }
     }
-    hol.textContent = szoveg || ({ ai: 'Még nem kértél javaslatot', plusz: 'Nincs plusz tétel', anyaglista: 'Még nincs tétel' }[kod] ?? 'nincs megadva');
-    hol.classList.toggle('ures', !szoveg);
+    hol.textContent = szoveg || ({ ai: 'Még nem kértél javaslatot', plusz: 'Nincs plusz tétel', anyaglista: 'Még nincs tétel',
+      'bolt-pdf': 'Még nincs feltöltve', boltok: 'Nincs másik bolt', egysegarak: 'Még nincs ár', allapot: 'Még nincs mentve',
+      ugyfelajanlat: 'Még nincs összeg', belso: '–', gnaptar: 'Nincs beállítva', mentes: 'Még nem készült', sajat: 'nincs megadva', szovegek: 'Alapszövegek' }[kod] ?? 'nincs megadva');
+    hol.classList.toggle('ures', !szoveg || ['kapcsolatok', 'kinezet'].includes(kod)); // ezek mindig ugyanazt mutatják, nem jelölnek kitöltést
   }
 }
 

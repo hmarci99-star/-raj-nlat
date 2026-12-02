@@ -305,7 +305,7 @@
     /* Projekt: a szakaszok nagy csempék, alapból csukva; rákoppintva teljes szélességben nyílnak ki */
     .szakasz-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .szakasz-racs > #projekt { display: contents; }
-    .szakasz-racs .szakasz.nyitva { grid-column: 1 / -1; }
+    .szakasz-racs .szakasz.nyitva, .szakasz-racs > .racs-szeles { grid-column: 1 / -1; }
     .szakasz > h2.szakasz-fej { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
     .szakasz > h2.szakasz-fej::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--muted);
       border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; }
@@ -968,8 +968,9 @@
     <h2 class="nezet-cim">Árak a boltból</h2>
     <p class="nezet-leiras">Bruttó (ÁFÁ-s) egységárak, ahogy a bolt küldi.</p>
     <p class="warn" id="ar-ures" hidden>Még nincs anyaglista. Előbb add meg a projektet.</p>
-    <div id="ar-szakasz" class="nezet">
-      <section class="kartya">
+    <div id="ar-szakasz" class="nezet szakasz-racs">
+      <section class="kartya szakasz" data-szakasz="bolt-pdf">
+        <h2 data-ikon="feltolt">Bolti árajánlat</h2>
         <div class="feltoltesek">
           <div class="feltoltes">
             <label class="button fajl-gomb" for="pdf-bolti" data-ikon="feltolt">Bolti árak PDF</label>
@@ -990,8 +991,8 @@
           <div id="beolvasas-eredmeny" aria-live="polite"></div>
         </details>
       </section>
-      <div id="ar-becsles" class="info-doboz" hidden></div>
-      <section class="kartya">
+      <div id="ar-becsles" class="info-doboz racs-szeles" hidden></div>
+      <section class="kartya szakasz" data-szakasz="boltok">
         <h2 data-ikon="cimke">Boltok összevetése</h2>
         <p class="megj" style="margin-top:0">Tölts fel más boltok árajánlatát is (bruttó beszerzési ár). Tételenként megmutatja, hol a legolcsóbb, és egy gombbal átveheted az árakat.</p>
         <div class="actions"><label class="button kicsi fajl-gomb-kicsi" for="pdf-masik-bolt" data-ikon="feltolt">Másik bolt PDF</label>
@@ -999,7 +1000,7 @@
         <div id="bolt-uzenet" aria-live="polite"></div>
         <div id="bolt-osszevetes"></div>
       </section>
-      <section class="kartya">
+      <section class="kartya szakasz" data-szakasz="egysegarak">
         <h2 data-ikon="cimke">Egységárak <span class="muted">kézzel is javítható</span></h2>
         <div id="ar-tabla"></div>
         <div class="actions"><button type="button" id="arak-torlese" class="button kicsi">Árak törlése</button></div>
@@ -1011,11 +1012,12 @@
   <!-- 4. Ajánlat -->
   <div class="nezet" id="nezet-ajanlat" hidden>
     <h2 class="nezet-cim">Ajánlat</h2>
-    <section class="kartya allapot-kartya">
+    <div class="szakasz-racs">
+    <section class="kartya allapot-kartya szakasz" data-szakasz="allapot">
       <h2 data-ikon="mentes">Mentés és állapot</h2>
       <div id="ajanlat-allapot"></div>
     </section>
-    <section class="kartya">
+    <section class="kartya szakasz" data-szakasz="adatok">
       <h2 data-ikon="szemely">Ajánlat adatai</h2>
       <form id="adatok" class="adatok">
         <label class="mezo"><span>Megrendelő neve</span><input name="ugyfel.nev" autocomplete="off"></label>
@@ -1062,7 +1064,7 @@
       <p class="megj">Saját adataid és az ajánlat állandó szövegei: <button type="button" class="link-gomb" data-ugras="beallitasok">Beállítások</button></p>
     </section>
 
-    <section class="kartya">
+    <section class="kartya szakasz" data-szakasz="ugyfelajanlat">
       <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
       <div id="ugyfel"></div>
       <div id="ugyfel-elonezet"></div>
@@ -1074,11 +1076,12 @@
       <p class="megj" id="email-ugyfel-tipp">Az e-mailhez csatold a PDF-et: előbb mentsd el az „Ügyfélajánlat PDF” gombbal, aztán a levélben a csatolás (gemkapocs) gombbal add hozzá.</p>
     </section>
 
-    <section class="kartya belso">
+    <section class="kartya belso szakasz" data-szakasz="belso">
       <h2 data-ikon="lakat">Belső összesítő <span class="muted">csak neked</span></h2>
       <div id="belso"></div>
       <div class="actions"><button type="button" id="pdf-belso" class="button" data-ikon="letolt">Belső összesítő PDF</button></div>
     </section>
+    </div>
   </div>
 
   <!-- 5. Ajánlatok -->
@@ -1128,7 +1131,8 @@
         <p class="nezet-leiras">Ami minden ajánlatra érvényes: saját adatok, szövegek, sablonok, mentés, kinézet.</p>
       </div>
     </div>
-    <section class="kartya beallitas-mezok">
+    <div class="szakasz-racs">
+    <section class="kartya szakasz beallitas-mezok" data-szakasz="sajat">
       <h2 data-ikon="szemely">Saját adataim</h2>
       <p class="megj" style="margin-top:0">Az ajánlatokon, a leveleken és a PDF-eken jelennek meg.</p>
         <label class="mezo"><span>Név</span><input form="adatok" name="vallalkozo.nev" autocomplete="organization"></label>
@@ -1140,7 +1144,7 @@
           autocomplete="off" placeholder="https://calendar.app.google/…"></label>
         <p class="megj" id="foglalas-tipp">Ha megadod, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, és az ügyfél maga foglalhat időpontot.</p>
     </section>
-    <section class="kartya beallitas-mezok">
+    <section class="kartya szakasz beallitas-mezok" data-szakasz="szovegek">
       <h2 data-ikon="dokumentum">Az ajánlat állandó szövegei</h2>
       <p class="megj" style="margin-top:0">Minden ajánlatra érvényesek.</p>
         <label class="mezo"><span>Titulus az aláírásban</span><input form="adatok" name="vallalkozo.titulus" placeholder="Pl. Épületgépész kivitelező"></label>
@@ -1154,7 +1158,7 @@
           placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
         <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével).</p>
     </section>
-    <section class="kartya beallitas-mezok" id="gnaptar-beallitas">
+    <section class="kartya szakasz beallitas-mezok" id="gnaptar-beallitas" data-szakasz="gnaptar">
       <h2 data-ikon="naptar">Google Naptár</h2>
       <p class="megj" style="margin-top:0">Összekötve az Ajánlatok oldalon látod a következő napok eseményeit, az Ajánlat lépésnél egy gombbal
         felviszed (vagy frissíted) a felmérést, kivitelezést, és az app szól, ha ütközik valamivel.</p>
@@ -1182,7 +1186,7 @@
         <p class="megj">A kliensazonosító nem titkos. Az app csak a naptáreseményekhez kér hozzáférést, a belépés kb. egy óráig él; utána egy koppintással újra csatlakozhatsz.</p>
       </details>
     </section>
-    <section class="kartya">
+    <section class="kartya szakasz" data-szakasz="kapcsolatok">
       <h2 data-ikon="csavarkulcs">Sablonok és kapcsolatok</h2>
       <div class="beallitas-lista">
         <button type="button" class="beallitas-sor" data-sablonok><strong>Munkasablonok</strong><span class="muted">Gyakori munkák mentett kiállásai, egy koppintással betölthetők</span></button>
@@ -1191,7 +1195,7 @@
         <button type="button" class="beallitas-sor" data-tars-beallitas><strong>Társ / profitmegosztás</strong><span class="muted">Nevek és a társ része a munkadíjból</span></button>
       </div>
     </section>
-    <section class="kartya">
+    <section class="kartya szakasz" data-szakasz="mentes">
       <h2 data-ikon="letolt">Biztonsági mentés</h2>
       <p class="megj" style="margin-top:0">Az ajánlatok ezen az eszközön tárolódnak. Mentsd őket fájlba, hogy másik eszközre átvihesd, vagy ne vesszenek el.</p>
       <div class="actions">
@@ -1201,7 +1205,7 @@
       </div>
       <p class="muted" id="mentes-uzenet" aria-live="polite"></p>
     </section>
-    <section class="kartya">
+    <section class="kartya szakasz" data-szakasz="kinezet">
       <h2 data-ikon="szikra">Kinézet</h2>
       <div class="tema-valaszto" role="group" aria-label="Kinézet">
         <button type="button" class="tema-gomb" data-tema="kek"><span class="tema-minta" style="background:#1f5fbf"></span>Kék</button>
@@ -1211,6 +1215,7 @@
         <button type="button" class="tema-gomb" data-tema="letisztult"><span class="tema-minta" style="background:linear-gradient(135deg,#f7f8fa 50%,#334155 50%);border:1px solid #cbd5e1"></span>Letisztult</button>
       </div>
     </section>
+    </div>
     <script>
       (() => {
         const gombok = document.querySelectorAll('.tema-gomb');
@@ -1228,6 +1233,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=22a079e892"></script>
+<script type="module" src="dist/app.js?v=dabccba4e2"></script>
 </body>
 </html>
