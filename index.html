@@ -412,11 +412,35 @@
     .szuro { flex: none; padding: 7px 14px; border-radius: 999px; font-size: .88rem; font-weight: 600;
       background: var(--card); color: var(--muted); border: 1px solid var(--line); }
     .szuro.aktiv { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-    .ajanlat-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-    .ajanlat-kartya { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 8px; }
+    .ajanlat-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .ajanlat-kereses input { width: 100%; }
+    .szuro-db { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 999px; font-size: .72rem; line-height: 18px;
+      background: var(--bg); color: var(--muted); text-align: center; }
+    .szuro.aktiv .szuro-db { background: rgba(255, 255, 255, .25); color: inherit; }
+    .ak-csoport { display: grid; gap: 6px; }
+    .ak-csoport + .ak-csoport { margin-top: 6px; }
+    .ak-csoport-fej { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 2px; border: 0; background: none; color: var(--text);
+      font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; text-align: left; min-height: 0; }
+    .ak-csoport-fej .nyil { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
+      transition: transform .15s; flex: none; margin: 0 4px; }
+    .ak-csoport-fej[aria-expanded="true"] .nyil { transform: rotate(45deg); }
+    .ak-csoport-db { margin-left: auto; color: var(--muted); font-weight: 500; font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ajanlat-kartya { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0; display: grid; }
+    .ak-sor { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 12px; border: 0; background: none; color: var(--text);
+      font: inherit; text-align: left; cursor: pointer; min-height: 0; border-radius: var(--radius); }
+    .ak-bal { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+    .ak-nev { overflow-wrap: anywhere; }
+    .ak-mikor { font-size: .84rem; font-weight: 600; color: var(--accent); }
+    .ak-mikor.ak-hiany { color: var(--muted); font-weight: 400; font-style: italic; }
+    .ajanlat-kartya:not([data-csoport="elfogadva"]) .ak-mikor { color: var(--muted); font-weight: 400; }
+    .ak-hely { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .ak-jobb { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; }
+    .ak-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ak-profit { font-size: .78rem; color: var(--ok); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ak-jobb .allapot { font-size: .66rem; padding: 2px 7px; }
+    .ajanlat-kartya.nyitva .ak-muveletek { padding: 0 12px 10px; }
+    .ak-szam { margin-left: auto; font-size: .8rem; }
     .ajanlat-kartya.aktualis { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
-    .ak-fej { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .ak-nev { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
     .ak-szamok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
     .ak-szamok dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
     .ak-szamok dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -1013,6 +1037,8 @@
     </div>
     <section class="kartya teendok-kartya" id="teendok-kartya" hidden></section>
     <section class="kartya naptar-kartya" id="naptar-kartya" hidden></section>
+    <label class="ajanlat-kereses" id="ajanlat-kereses-sor" hidden><span class="vh">Keresés az ajánlatok között</span>
+      <input type="search" id="ajanlat-kereses" placeholder="Keresés: név, cím, ajánlatszám" autocomplete="off"></label>
     <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <ul class="ajanlat-lista" id="ajanlat-lista"></ul>
   </div>
@@ -1138,6 +1164,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=488ff1f7e7"></script>
+<script type="module" src="dist/app.js?v=e01ab0a951"></script>
 </body>
 </html>

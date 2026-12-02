@@ -58,3 +58,35 @@ test('mentés fájlba és vissza: összefésülés, a frissebb marad', () => {
   assert.throws(() => importAdat('{"x":1}', lista), /mentésfájl/);
   assert.throws(() => importAdat('nem json', lista), /mentésfájl/);
 });
+
+test('lista csoportokra: most zajlik, következő munkák hónaponként, kezdés nélkül, döntésre vár, befejezett', async () => {
+  const { listaCsoportok, kivitelezesIdo, keres } = await import('../src/ajanlatok.js');
+  const kiv = (idopont, idotartam) => ({ adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont, idotartam } } } });
+  const lista = [
+    { id: 'jan', ugyfel: 'Januári', allapot: 'elfogadva', ...kiv('2027-01-12T07:00', 4) },
+    { id: 'dec2', ugyfel: 'Decemberi később', allapot: 'elfogadva', ...kiv('2026-12-15T07:00', 2) },
+    { id: 'dec1', ugyfel: 'Decemberi korán', allapot: 'elfogadva', ...kiv('2026-12-07T07:00', 3) },
+    { id: 'most', ugyfel: 'Mostani', allapot: 'elfogadva', ...kiv('2026-12-01T07:00', 3) },
+    { id: 'kesz', ugyfel: 'Kész', allapot: 'kesz', ...kiv('2026-11-02T07:00', 2) },
+    { id: 'lejart', ugyfel: 'Lejárt', allapot: 'elfogadva', ...kiv('2026-11-20T07:00', 1) },
+    { id: 'nincs', ugyfel: 'Nincs kezdés', allapot: 'elfogadva', cim: 'Torony' },
+    { id: 'kuldve', ugyfel: 'Elküldött', allapot: 'elkuldve' },
+    { id: 'felm', ugyfel: 'Felmérés', allapot: 'felmeres' },
+    { id: 'nem', ugyfel: 'Elutasított', allapot: 'elutasitva' },
+  ];
+  const cs = listaCsoportok(lista, '2026-12-02');
+  assert.deepEqual(cs.map((c) => [c.cim, c.tetelek.map((a) => a.id).join(','), c.csukva]), [
+    ['Most zajlik', 'most', false],
+    ['Kezdés december', 'dec1,dec2', false],
+    ['Kezdés 2027. január', 'jan', false],
+    ['Elfogadva, kezdés még nincs megadva', 'nincs', false],
+    ['Döntésre vár', 'kuldve', false],
+    ['Folyamatban (felmérés, árajánlat készül)', 'felm', false],
+    ['Befejezett munkák', 'lejart,kesz', true],
+    ['Elutasított', 'nem', true],
+  ]);
+  assert.deepEqual(kivitelezesIdo(lista[2]), { kezd: '2026-12-07', napok: 3, vege: '2026-12-09' });
+  assert.equal(kivitelezesIdo(lista[6]), null);
+  assert.deepEqual(keres(lista, 'torony').map((a) => a.id), ['nincs']);
+  assert.deepEqual(keres(lista, 'ELKULD').map((a) => a.id), ['kuldve']);
+});

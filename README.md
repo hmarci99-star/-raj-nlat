@@ -74,6 +74,9 @@ Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal az ajánlat
 - Biztonsági mentés: „Mentés fájlba” / „Betöltés fájlból” (JSON), az ajánlatokkal, a saját adatokkal és a könyvtár bővítéseivel; így másik eszközre is átvihető.
 - A logika a `src/ajanlatok.js`-ben van.
 
+
+**Lista sok ajánlatnál:** a lista csoportokra bomlik: *Most zajlik*, *Kezdés december / 2027. január…* (hónaponként, kezdés szerint sorban), *Elfogadva, kezdés még nincs megadva*, *Döntésre vár*, *Folyamatban*, *Befejezett munkák* és *Elutasított* (az utóbbi kettő alapból becsukva); a csoportfejen a darabszám és az összeg. Egy ajánlat egy kompakt sor: név, elfogadottnál a **kivitelezés kezdése** és hossza (pl. „Kezdés: dec. 7., hétfő · 3 nap”), különben az ajánlat kelte, a hely, jobbra a végösszeg, a profit és az állapot. Rákoppintva nyílik le az állapotválasztó és a Megnyitás / Másolás / Törlés. 6 ajánlattól kereső is van (név, cím, ajánlatszám, ékezet nélkül is), a szűrőkön a darabszám látszik.
+
 ## Futtatás
 
 ```

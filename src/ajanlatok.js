@@ -60,6 +60,61 @@ export function szur(lista, szuro = 'mind', ev = 'mind') {
     .sort((a, b) => String(b.modositva).localeCompare(String(a.modositva)));
 }
 
+// A kivitelezés ideje az ajánlat adataiból: { kezd: 'ÉÉÉÉ-HH-NN', napok, vege: 'ÉÉÉÉ-HH-NN' (utolsó nap) } vagy null.
+export function kivitelezesIdo(a) {
+  const aj = a?.adat?.adatok?.ajanlat ?? {};
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(aj.idopont ?? '');
+  if (aj.idopontTipus !== 'kivitelezes' || !m) return null;
+  const napok = Math.max(1, Math.ceil(Number(aj.idotartam) || 1));
+  const d = new Date(`${m[1]}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + napok - 1);
+  return { kezd: m[1], napok, vege: d.toISOString().slice(0, 10) };
+}
+
+const HONAPOK = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
+
+// A lista csoportokra bontva, hogy sok ajánlatnál is átlátható legyen. Sorrend: ami most zajlik, a következő munkák
+// hónaponként (kezdés szerint), elfogadott de kezdés nélküli, döntésre vár, folyamatban, befejezett, elutasított.
+// Visszaad: [{ kod, cim, csukva, tetelek }] csak a nem üres csoportokkal.
+export function listaCsoportok(lista, ma) {
+  const csoportok = new Map();
+  const tesz = (kod, cim, a, csukva = false) => {
+    if (!csoportok.has(kod)) csoportok.set(kod, { kod, cim, csukva, tetelek: [] });
+    csoportok.get(kod).tetelek.push(a);
+  };
+  const ev = ma.slice(0, 4);
+  for (const a of lista) {
+    const cs = allapotAdat(a.allapot).csoport;
+    const ido = kivitelezesIdo(a);
+    if (cs === 'elfogadva') {
+      if (a.allapot === 'kesz' || (ido && ido.vege < ma)) tesz('befejezett', 'Befejezett munkák', a, true);
+      else if (a.allapot === 'kivitelezes' || (ido && ido.kezd <= ma)) tesz('most', 'Most zajlik', a);
+      else if (ido) {
+        const [y, h] = ido.kezd.split('-');
+        tesz(`ho-${y}-${h}`, `Kezdés ${y === ev ? '' : `${y}. `}${HONAPOK[Number(h) - 1]}`, a);
+      } else tesz('nincs-kezdes', 'Elfogadva, kezdés még nincs megadva', a);
+    } else if (cs === 'elkuldve') tesz('dontes', 'Döntésre vár', a);
+    else if (cs === 'elutasitva') tesz('elutasitva', 'Elutasított', a, true);
+    else tesz('folyamatban', 'Folyamatban (felmérés, árajánlat készül)', a);
+  }
+  const kezd = (a) => kivitelezesIdo(a)?.kezd ?? '';
+  const ujabb = (x, y) => String(y.modositva).localeCompare(String(x.modositva));
+  for (const c of csoportok.values()) {
+    c.tetelek.sort(c.kod === 'befejezett' ? (x, y) => (kezd(y) || '').localeCompare(kezd(x) || '') || ujabb(x, y)
+      : c.kod === 'most' || c.kod.startsWith('ho-') ? (x, y) => kezd(x).localeCompare(kezd(y)) : ujabb);
+  }
+  const rend = (k) => (k === 'most' ? 0 : k.startsWith('ho-') ? 1 : k === 'nincs-kezdes' ? 2 : k === 'dontes' ? 3 : k === 'folyamatban' ? 4 : k === 'befejezett' ? 5 : 6);
+  return [...csoportok.values()].sort((x, y) => rend(x.kod) - rend(y.kod) || x.kod.localeCompare(y.kod));
+}
+
+// Keresés névben, címben, ajánlatszámban (kis- és nagybetű, ékezet nélkül is).
+export function keres(lista, szoveg) {
+  const norm = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const k = norm(szoveg).trim();
+  if (!k) return lista;
+  return lista.filter((a) => norm(`${a.ugyfel} ${a.cim} ${a.szam}`).includes(k));
+}
+
 export const evek = (lista) => [...new Set(lista.map(ajanlatEve).filter(Boolean))].sort().reverse();
 
 export const ujAzonosito = () => `a${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;

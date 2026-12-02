@@ -16,7 +16,8 @@ import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
 import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
-  ALLAPOTOK, SZUROK, allapotAdat, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
+  ALLAPOTOK, SZUROK, allapotAdat, elfogadott, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
+  kivitelezesIdo, listaCsoportok, keres,
 } from './ajanlatok.js';
 
 const MENTES_KULCS = 'arajanlat.projekt';
@@ -92,6 +93,9 @@ const allapot = {
   ajanlatok: [], // mentett ajánlatok
   aktualisId: null, // a most szerkesztett ajánlat azonosítója, ha el van mentve
   ajanlatSzuro: 'mind',
+  ajanlatKereses: '',
+  nyitottAjanlat: null, // a listában lenyitott ajánlat (gombokkal)
+  ajanlatCsoportAllapot: {}, // csoportonként: true = csukva, false = nyitva (a felhasználó állította)
   ajanlatEv: 'mind',
   projekt: null,
   konyvtarbaNyitva: null,
@@ -3525,28 +3529,53 @@ function megjelenitAjanlatok() {
       <div class="kpi"><span class="kpi-cim">Elfogadott érték</span><span class="kpi-ertek">${penz(o.bevetel)}</span><span class="kpi-al">az elfogadott ajánlatok összesen</span></div>
       <div class="kpi"><span class="kpi-cim">Döntésre vár</span><span class="kpi-ertek">${o.fuggoDb} db</span><span class="kpi-al">${penz(o.fuggoErtek)} értékben</span></div>
     </div>`;
-  $('ajanlat-szurok').innerHTML = SZUROK.map((f) => `<button type="button" class="szuro${f.kod === allapot.ajanlatSzuro ? ' aktiv' : ''}"
-    data-szuro="${f.kod}" aria-pressed="${f.kod === allapot.ajanlatSzuro}">${f.nev}</button>`).join('');
-  const szurt = szur(lista, allapot.ajanlatSzuro, 'mind');
-  $('ajanlat-lista').innerHTML = szurt.length ? szurt.map((r) => `
-    <li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}" data-csoport="${ALLAPOTOK.find((a) => a.kod === r.allapot)?.csoport ?? 'folyamatban'}">
-      <div class="ak-fej">
-        <div class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>
-          <span class="muted">${[r.cim, r.szam && `#${r.szam}`, r.datum && datumRovid(r.datum)].filter(Boolean).map(escape).join(' · ')}</span></div>
-        ${allapotCimke(r.allapot)}${r.regi ? ' <span class="cimke">régi</span>' : ''}
-      </div>
-      <dl class="ak-szamok">
-        <div><dt>Végösszeg</dt><dd>${penz(r.osszeg?.vegosszeg ?? 0)}</dd></div>
-        <div><dt>Profit</dt><dd class="profit">${penz(profit(r.osszeg))}</dd></div>
-      </dl>
-      <div class="ak-muveletek">
+  // Szűrők darabszámmal; a lista csoportokra bontva, kompakt sorokkal (koppintásra nyílnak a gombok).
+  const kereses = allapot.ajanlatKereses ?? '';
+  const keresett = keres(lista, kereses);
+  $('ajanlat-kereses-sor').hidden = lista.length < 6 && !kereses;
+  $('ajanlat-szurok').innerHTML = SZUROK.map((f) => {
+    const db = f.kod === 'mind' ? keresett.length : keresett.filter((a) => allapotAdat(a.allapot).csoport === f.kod).length;
+    return `<button type="button" class="szuro${f.kod === allapot.ajanlatSzuro ? ' aktiv' : ''}"
+    data-szuro="${f.kod}" aria-pressed="${f.kod === allapot.ajanlatSzuro}">${f.nev}${db ? ` <span class="szuro-db">${db}</span>` : ''}</button>`;
+  }).join('');
+  const szurt = szur(keresett, allapot.ajanlatSzuro, 'mind');
+  const sor = (r) => {
+    const ido = kivitelezesIdo(r);
+    const elf = elfogadott(r.allapot);
+    const napNev = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${iso}T12:00:00`));
+    // elfogadottnál a kivitelezés kezdése (és hossza), különben az ajánlat kelte
+    const mikor = elf
+      ? (ido ? `Kezdés: ${napNev(ido.kezd)}${ido.napok > 1 ? ` · ${ido.napok} nap` : ''}` : 'Kezdés: még nincs megadva')
+      : (r.datum ? `Ajánlat: ${datumRovid(r.datum)}` : '');
+    const nyitva = allapot.nyitottAjanlat === r.id;
+    return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}${nyitva ? ' nyitva' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
+      <button type="button" class="ak-sor" data-ak-nyit="${r.id}" aria-expanded="${nyitva}">
+        <span class="ak-bal"><span class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>${r.regi ? ' <span class="cimke">régi</span>' : ''}</span>
+          <span class="ak-mikor${elf && !ido ? ' ak-hiany' : ''}">${escape(mikor)}</span>
+          ${r.cim ? `<span class="ak-hely">${escape(r.cim)}</span>` : ''}</span>
+        <span class="ak-jobb"><span class="ak-osszeg">${penz(r.osszeg?.vegosszeg ?? 0)}</span>
+          <span class="ak-profit">profit ${penz(profit(r.osszeg))}</span>${allapotCimke(r.allapot)}</span>
+      </button>
+      ${nyitva ? `<div class="ak-muveletek">
         ${allapotValasztoHtml(r)}
         <button type="button" class="kicsi" data-ajanlat-muvelet="megnyit" data-id="${r.id}">${r.id === allapot.aktualisId ? 'Szerkesztés alatt' : 'Megnyitás'}</button>
         <button type="button" class="kicsi button" data-ajanlat-muvelet="masol" data-id="${r.id}" aria-label="Másolás új ajánlatként: ${escape(r.ugyfel || 'névtelen ajánlat')}">Másolás</button>
         <button type="button" class="kicsi button ak-torles" data-ajanlat-muvelet="torol" data-id="${r.id}" aria-label="Törlés: ${escape(r.ugyfel || 'névtelen ajánlat')}">Törlés</button>
-      </div>
-    </li>`).join('')
-    : `<li class="ures-lista">${lista.length ? 'Ebben a szűrésben nincs ajánlat.' : 'Még nincs mentett ajánlat. Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal kerül ide.'}</li>`;
+        ${r.szam ? `<span class="muted ak-szam">#${escape(r.szam)}</span>` : ''}
+      </div>` : ''}
+    </li>`;
+  };
+  const csoportok = listaCsoportok(szurt, maISO());
+  $('ajanlat-lista').innerHTML = szurt.length ? csoportok.map((c) => {
+    const csukva = allapot.ajanlatCsoportAllapot?.[c.kod] ?? (c.csukva && !kereses);
+    const ossz = c.tetelek.reduce((t, a) => t + (a.osszeg?.vegosszeg ?? 0), 0);
+    return `<li class="ak-csoport">
+      <button type="button" class="ak-csoport-fej" data-ak-csoport="${c.kod}" aria-expanded="${!csukva}">
+        <span class="nyil" aria-hidden="true"></span><span>${escape(c.cim)}</span><span class="ak-csoport-db">${c.tetelek.length} db · ${penz(ossz)}</span></button>
+      ${csukva ? '' : `<ul class="ajanlat-lista">${c.tetelek.map(sor).join('')}</ul>`}
+    </li>`;
+  }).join('')
+    : `<li class="ures-lista">${lista.length ? (kereses ? `Nincs találat erre: „${escape(kereses)}”.` : 'Ebben a szűrésben nincs ajánlat.') : 'Még nincs mentett ajánlat. Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal kerül ide.'}</li>`;
 }
 
 const datumRovid = (iso) => {
@@ -3555,6 +3584,7 @@ const datumRovid = (iso) => {
 };
 
 function ajanlatEsemenyek() {
+  $('ajanlat-kereses').addEventListener('input', (ev) => { allapot.ajanlatKereses = ev.target.value; megjelenitAjanlatok(); });
   document.addEventListener('click', async (ev) => {
     const tNyit = ev.target.closest('[data-teendo-nyit]');
     const tRejt = ev.target.closest('[data-teendo-rejt]');
@@ -3610,7 +3640,11 @@ function ajanlatEsemenyek() {
       return;
     }
     const f = ev.target.closest('[data-szuro]');
-    if (f) { allapot.ajanlatSzuro = f.dataset.szuro; megjelenitAjanlatok(); }
+    if (f) { allapot.ajanlatSzuro = f.dataset.szuro; megjelenitAjanlatok(); return; }
+    const ny = ev.target.closest('[data-ak-nyit]');
+    if (ny) { allapot.nyitottAjanlat = allapot.nyitottAjanlat === ny.dataset.akNyit ? null : ny.dataset.akNyit; megjelenitAjanlatok(); return; }
+    const cs = ev.target.closest('[data-ak-csoport]');
+    if (cs) { allapot.ajanlatCsoportAllapot[cs.dataset.akCsoport] = cs.getAttribute('aria-expanded') === 'true'; megjelenitAjanlatok(); }
   });
   document.addEventListener('change', (ev) => {
     if (ev.target.classList.contains('allapot-valaszto')) {
