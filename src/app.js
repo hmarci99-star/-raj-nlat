@@ -13,6 +13,7 @@ import { bevetelOsszesites, teljesitesNapja, profitOsztas, celAllas } from './be
 import { teendok, munkaSablon } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
+import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul } from './naptarnezet.js';
 import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
@@ -158,7 +159,7 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['projekt', 'anyag', 'arak', 'ajanlat', 'ajanlatok', 'bevetel', 'beallitasok'];
+const NEZETEK = ['projekt', 'anyag', 'arak', 'ajanlat', 'ajanlatok', 'naptar', 'bevetel', 'beallitasok'];
 
 function nezetValtas(nev, gorget = true) {
   if (!NEZETEK.includes(nev)) nev = 'projekt';
@@ -173,6 +174,7 @@ function nezetValtas(nev, gorget = true) {
   kiir('oldal-cim', cim || 'Árajánlat');
   menuZaras();
   if (nev === 'ajanlatok') naptarBetoltes();
+  if (nev === 'naptar') naptarNezetFrissites(true);
   if (gorget) window.scrollTo({ top: 0 });
 }
 
@@ -2011,6 +2013,145 @@ function megjelenitAiJavaslat(megjegyzes, koltseg) {
     ${allapot.aiRegiWorker ? '<p class="warn" style="font-size:.82rem">A Cloudflare Worker még a régi kódot futtatja, ezért a javaslatok pontatlanabbak. Cseréld le a Worker kódját az új változatra.</p>' : ''}`;
 }
 
+// A listából: egy elfogadott munka kezdése és hossza (napokban). Ha a Google Naptár csatlakoztatva van, ott is frissül.
+async function ajanlatIdoMentes(id) {
+  const r = allapot.ajanlatok.find((x) => x.id === id);
+  if (!r) return;
+  const kezd = document.querySelector(`[data-ak-kezd="${id}"]`)?.value ?? '';
+  const napok = Math.max(1, Math.round(Number(document.querySelector(`[data-ak-napok="${id}"]`)?.value) || 1));
+  r.adat ??= {};
+  r.adat.adatok ??= {};
+  const aj = { ...(r.adat.adatok.ajanlat ?? {}) };
+  if (kezd) Object.assign(aj, { idopontTipus: 'kivitelezes', idopont: kezd, idotartam: napok });
+  else if (aj.idopontTipus === 'kivitelezes') Object.assign(aj, { idopont: '', idotartam: '' });
+  r.adat.adatok.ajanlat = aj;
+  r.modositva = mostISO();
+  let uzenet = kezd ? 'Elmentve.' : 'A kezdés törölve.';
+  if (kezd && gnaptarBe() && vanToken()) {
+    try {
+      const esemeny = naptarEsemeny({ ugyfel: r.adat.adatok.ugyfel ?? { nev: r.ugyfel, cim: r.cim }, ajanlat: aj }, r.osszeg?.vegosszeg ?? 0, r.id);
+      const naptarId = gnaptarBeallitas().naptarId;
+      let kesz;
+      if (aj.naptarEsemeny) {
+        try { kesz = await esemenyFrissit(naptarId, aj.naptarEsemeny, esemeny); } catch (err) { if (!err.nincsMeg) throw err; kesz = await esemenyLetrehoz(naptarId, esemeny); }
+      } else kesz = await esemenyLetrehoz(naptarId, esemeny);
+      aj.naptarEsemeny = kesz.id;
+      uzenet = 'Elmentve, a Google Naptárban is.';
+      naptarCache.mikor = 0;
+    } catch (err) {
+      uzenet = `Elmentve, de a Google Naptárba nem került: ${err instanceof BelepesKell ? 'csatlakozz újra.' : err.message}`;
+    }
+  }
+  ajanlatokMentese();
+  // ha épp ez az ajánlat van megnyitva, a mezők is frissülnek (különben az automatikus mentés felülírná)
+  if (r.id === allapot.aktualisId) {
+    kitoltAdatok({ ajanlat: aj });
+    adatokForm.dispatchEvent(new Event('input'));
+  }
+  megjelenitAjanlatok();
+  naptarNezetFrissites();
+  const allapotEl = document.querySelector(`[data-ak-ido-ment="${id}"]`);
+  if (allapotEl) allapotEl.insertAdjacentHTML('afterend', `<span class="muted ak-ido-uzenet">${escape(uzenet)}</span>`);
+}
+
+// ---- Naptár nézet: havi rács, a kiválasztott nap teendői (ajánlatok + Google Naptár) ----
+let naptarNezetAllapot = null; // { ev, ho, valasztott: 'ÉÉÉÉ-HH-NN' }
+const googleHonapok = new Map(); // 'ÉÉÉÉ-HH' -> { mikor, esemenyek }
+const HETNAPOK = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
+
+async function naptarNezetFrissites(googleBetoltes = false) {
+  if (!naptarNezetAllapot) { const m = maNap(); naptarNezetAllapot = { ev: +m.slice(0, 4), ho: +m.slice(5, 7), valasztott: m }; }
+  const { ev, ho, valasztott } = naptarNezetAllapot;
+  const racs = honapRacs(ev, ho);
+  const kulcs = `${ev}-${String(ho).padStart(2, '0')}`;
+  const google = googleHonapok.get(kulcs)?.esemenyek ?? [];
+  const esemenyek = osszefesul(ajanlatNaptarEsemenyek(allapot.ajanlatok), google);
+  const napok = new Map(napokraBontas(esemenyek, racs[0].nap, 42).map((n) => [n.nap, n.esemenyek]));
+  const ma = maNap();
+  const honapNev = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long' }).format(new Date(Date.UTC(ev, ho - 1, 15)));
+  const jelek = (lista) => {
+    const tipus = (e) => (e.forras === 'ajanlat' ? e.tipus : 'google');
+    const mutat = lista.slice(0, 3).map((e) => `<span class="nn-jel ${tipus(e)}"></span>`).join('');
+    return mutat + (lista.length > 3 ? `<span class="nn-tobb">+${lista.length - 3}</span>` : '');
+  };
+  const be = gnaptarBe();
+  $('naptar-nezet').innerHTML = `<div class="nn-fej">
+      <button type="button" class="kicsi button nn-lep" data-nn-lep="-1" aria-label="Előző hónap">‹</button>
+      <h2>${escape(honapNev)}</h2>
+      <button type="button" class="kicsi button" data-nn-lep="0">Ma</button>
+      <button type="button" class="kicsi button nn-lep" data-nn-lep="1" aria-label="Következő hónap">›</button>
+    </div>
+    <div class="nn-racs">${HETNAPOK.map((n) => `<div class="nn-hetnap">${n}</div>`).join('')}
+      ${racs.map((d, i) => {
+        const l = napok.get(d.nap) ?? [];
+        const osztaly = [!d.honapban && 'kivul', d.nap === ma && 'ma', d.nap === valasztott && 'valasztott', i % 7 >= 5 && 'hetvege'].filter(Boolean).join(' ');
+        return `<button type="button" class="nn-nap ${osztaly}" data-nn-nap="${d.nap}" aria-label="${d.nap}${l.length ? `, ${l.length} bejegyzés` : ''}">
+          <span class="nn-szam">${Number(d.nap.slice(8))}</span>${jelek(l)}</button>`;
+      }).join('')}</div>
+    <div class="nn-jelmagyarazat"><span><i class="nn-jel kivitelezes"></i>Kivitelezés</span><span><i class="nn-jel felmeres"></i>Felmérés</span>${be ? '<span><i class="nn-jel google"></i>Google Naptár</span>' : ''}</div>
+    ${be && !vanToken() ? `<div class="actions kicsi-gombok"><button type="button" class="kicsi" data-gnaptar="csatlakozas" data-ikon="naptar">Csatlakozás a Google Naptárhoz</button>
+      <span class="muted">${escape(naptarCache.hiba || 'a többi eseményed is itt látszik')}</span></div>` : ''}`;
+  // a kiválasztott nap
+  const napLista = napok.get(valasztott) ?? [];
+  const cim = new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date(`${valasztott}T12:00:00`));
+  const sor = (e) => {
+    const { kezd, vege, egesznapos } = esemenyIdo(e);
+    let ido = egesznapos ? 'egész nap' : `${oraPerc(kezd)}–${oraPerc(vege)}`;
+    if (e.forras === 'ajanlat' && e.napok > 1) {
+      const hanyadik = Math.round((Date.parse(`${valasztott}T12:00:00Z`) - Date.parse(`${e.start.date}T12:00:00Z`)) / 86400000) + 1;
+      ido = `${hanyadik}. nap / ${e.napok}`;
+    }
+    const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(e.summary || '(nincs cím)')}
+      ${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}${e.forras === 'ajanlat' ? allapotCimke(e.allapot) : ''}</span>`;
+    return e.forras === 'ajanlat'
+      ? `<li><button type="button" class="naptar-esemeny sajat ${e.tipus}" data-teendo-nyit="${escape(e.arajanlatId)}" title="Az ajánlat megnyitása">${belso}</button></li>`
+      : `<li><div class="naptar-esemeny">${belso}</div></li>`;
+  };
+  $('naptar-nap').innerHTML = `<h2 class="kartya-fej" style="text-transform:none">${escape(valasztott === ma ? `Ma, ${cim}` : cim)}</h2>
+    ${napLista.length ? `<ul class="naptar-nap-lista">${napLista.map(sor).join('')}</ul>` : '<p class="muted" style="margin:0">Erre a napra nincs bejegyzés.</p>'}`;
+  ikonozas();
+  // a hónap Google-eseményei (ha csatlakozva vagy), 2 percig gyorsítótárazva
+  if (googleBetoltes && be && vanToken()) {
+    const regi = googleHonapok.get(kulcs);
+    if (regi && Date.now() - regi.mikor < 120000) return;
+    try {
+      const tol = new Date(`${racs[0].nap}T00:00:00`);
+      const ig = new Date(`${racs.at(-1).nap}T00:00:00`); ig.setDate(ig.getDate() + 1);
+      googleHonapok.set(kulcs, { mikor: Date.now(), esemenyek: await esemenyekLista(gnaptarBeallitas().naptarId, tol.toISOString(), ig.toISOString()) });
+      naptarCache.hiba = '';
+    } catch (err) {
+      naptarCache.hiba = err instanceof BelepesKell ? 'Lejárt a belépés, csatlakozz újra.' : err.message;
+    }
+    naptarNezetFrissites(false);
+  }
+}
+
+function naptarNezetEsemenyek() {
+  $('nezet-naptar').addEventListener('click', (ev) => {
+    const lep = ev.target.closest('[data-nn-lep]');
+    if (lep) {
+      const n = Number(lep.dataset.nnLep);
+      if (n === 0) naptarNezetAllapot = null;
+      else {
+        const uj = honapLep(naptarNezetAllapot, n);
+        const elso = `${uj.ev}-${String(uj.ho).padStart(2, '0')}-01`;
+        naptarNezetAllapot = { ...uj, valasztott: maNap().slice(0, 7) === elso.slice(0, 7) ? maNap() : elso };
+      }
+      naptarNezetFrissites(true);
+      return;
+    }
+    const nap = ev.target.closest('[data-nn-nap]');
+    if (nap) {
+      const d = nap.dataset.nnNap;
+      const kulon = d.slice(0, 7) !== `${naptarNezetAllapot.ev}-${String(naptarNezetAllapot.ho).padStart(2, '0')}`;
+      naptarNezetAllapot = kulon ? { ev: +d.slice(0, 4), ho: +d.slice(5, 7), valasztott: d } : { ...naptarNezetAllapot, valasztott: d };
+      naptarNezetFrissites(kulon);
+      return;
+    }
+    if (ev.target.closest('[data-gnaptar="csatlakozas"]')) gnaptarCsatlakozas();
+  });
+}
+
 // ---- Google Naptár ----
 const gnaptarBeallitas = () => ({ clientId: '', naptarId: '', ...betoltMentett(GNAPTAR_KULCS) });
 const gnaptarBe = () => Boolean(gnaptarBeallitas().clientId.trim());
@@ -2085,6 +2226,7 @@ async function gnaptarCsatlakozas() {
     naptarCache.hiba = '';
     gnaptarAllapotFrissites('Csatlakozva.');
     await naptarBetoltes(true);
+    naptarNezetFrissites(true);
     naptarFrissites();
     return true;
   } catch (err) {
@@ -2400,6 +2542,15 @@ function naptarFrissites() {
   const adatok = olvasAdatok();
   const kivitelezes = adatok.ajanlat.idopontTipus === 'kivitelezes';
   kiir('idotartam-cimke', kivitelezes ? 'Hány nap?' : 'Hány óra?');
+  kiir('kezdes-cimke', kivitelezes ? 'Kezdés napja' : 'Kezdés (nap és óra)');
+  // kivitelezésnél kiírja az utolsó napot is
+  const ido = kivitelezesIdo({ adat: { adatok } });
+  const vege = $('idopont-vege');
+  vege.hidden = !ido;
+  if (ido) {
+    const n = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${iso}T12:00:00`));
+    vege.textContent = ido.napok > 1 ? `${n(ido.kezd)} – ${n(ido.vege)} (${ido.napok} nap)` : `${n(ido.kezd)} (1 nap)`;
+  }
   const osszeg = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak).vegosszeg : 0;
   const link = naptarLink(adatok, osszeg);
   const a = $('naptar-link');
@@ -3070,7 +3221,7 @@ function regiAjanlatSzerkeszto(r = null) {
           keziMunkadij: munkadij,
           adatok: {
             ugyfel: rekord.adat.adatok.ugyfel,
-            ajanlat: { datum, ...(kezdes ? { idopontTipus: 'kivitelezes', idopont: `${kezdes}T07:00`, idotartam: Number(urlap.elements.napok.value) || 1 } : {}) },
+            ajanlat: { datum, ...(kezdes ? { idopontTipus: 'kivitelezes', idopont: kezdes, idotartam: Number(urlap.elements.napok.value) || 1 } : {}) },
           },
         };
         const allapotKod = rekord.allapot;
@@ -3556,6 +3707,11 @@ function megjelenitAjanlatok() {
         <span class="ak-jobb"><span class="ak-osszeg">${penz(r.osszeg?.vegosszeg ?? 0)}</span>
           <span class="ak-profit">profit ${penz(profit(r.osszeg))}</span>${allapotCimke(r.allapot)}</span>
       </button>
+      ${nyitva && elf ? `<div class="ak-ido">
+        <label class="mezo"><span>Kezdés napja</span><input type="date" data-ak-kezd="${r.id}" value="${escape(ido?.kezd ?? '')}"></label>
+        <label class="mezo"><span>Hány nap?</span><input type="number" min="1" step="1" inputmode="numeric" data-ak-napok="${r.id}" value="${ido?.napok ?? ''}" placeholder="pl. 3"></label>
+        <button type="button" class="kicsi" data-ak-ido-ment="${r.id}">Mentés</button>
+      </div>` : ''}
       ${nyitva ? `<div class="ak-muveletek">
         ${allapotValasztoHtml(r)}
         <button type="button" class="kicsi" data-ajanlat-muvelet="megnyit" data-id="${r.id}">${r.id === allapot.aktualisId ? 'Szerkesztés alatt' : 'Megnyitás'}</button>
@@ -3641,6 +3797,8 @@ function ajanlatEsemenyek() {
     }
     const f = ev.target.closest('[data-szuro]');
     if (f) { allapot.ajanlatSzuro = f.dataset.szuro; megjelenitAjanlatok(); return; }
+    const idoMent = ev.target.closest('[data-ak-ido-ment]');
+    if (idoMent) { await ajanlatIdoMentes(idoMent.dataset.akIdoMent); return; }
     const ny = ev.target.closest('[data-ak-nyit]');
     if (ny) { allapot.nyitottAjanlat = allapot.nyitottAjanlat === ny.dataset.akNyit ? null : ny.dataset.akNyit; megjelenitAjanlatok(); return; }
     const cs = ev.target.closest('[data-ak-csoport]');
@@ -3762,11 +3920,25 @@ function olvasAdatok() {
 
 function kitoltAdatok(adatok) {
   for (const el of adatokForm.elements) {
-    if (!el.name) continue;
+    if (!el.name || el.name === 'ajanlat.idopont') continue;
     const [a, b] = el.name.split('.');
     const ertek = adatok?.[a]?.[b];
     if (ertek !== undefined && ertek !== null) el.value = ertek;
   }
+  const ido = adatok?.ajanlat?.idopont;
+  if (ido !== undefined && ido !== null) idopontMezoIgazitas(String(ido));
+}
+
+// Kivitelezésnél a kezdés egy nap (dátum), felmérésnél időpont (dátum + óra). A mező típusa a "Mi lesz?" szerint vált,
+// az érték átalakul (a napból 8:00 lesz, az időpontból a nap marad).
+function idopontMezoIgazitas(ertek = null) {
+  const el = adatokForm.elements['ajanlat.idopont'];
+  const kivitelezes = adatokForm.elements['ajanlat.idopontTipus'].value === 'kivitelezes';
+  const v = ertek ?? el.value;
+  const tipus = kivitelezes ? 'date' : 'datetime-local';
+  if (el.type !== tipus) el.type = tipus;
+  const nap = String(v).slice(0, 10);
+  el.value = !/^\d{4}-\d{2}-\d{2}/.test(v) ? '' : kivitelezes ? nap : (String(v).length > 10 ? String(v).slice(0, 16) : `${nap}T08:00`);
 }
 
 const eredetiCim = document.title;
@@ -4002,6 +4174,7 @@ async function indit() {
   if (!allapot.ajanlatok.some((a) => a.id === allapot.aktualisId)) allapot.aktualisId = null;
   ajanlatEsemenyek();
   gnaptarEsemenyek();
+  naptarNezetEsemenyek();
   ugyfelSzerkesztesEsemenyek();
   // Ármemória: ha még üres, a mentett ajánlatok áraiból (régebbitől az újabb felé) és a mostaniakból.
   allapot.armemoria = betoltMentett(ARMEMORIA_KULCS) ?? {};
@@ -4092,6 +4265,7 @@ async function indit() {
   kitoltAdatok({ ...mentettAdatok, ajanlat: { datum: maISO(), ervenyesNap: 15, ...mentettAdatok.ajanlat } });
   let elonezetIdozito = null;
   const adatokValtozas = () => {
+    idopontMezoIgazitas();
     ment(ADATOK_KULCS, olvasAdatok());
     ugyfelEmailFrissites();
     clearTimeout(elonezetIdozito);

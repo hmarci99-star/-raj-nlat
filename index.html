@@ -216,6 +216,7 @@
     .idopont-racs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; }
     .idopont-racs .idopont-kezdes { grid-column: 1 / -1; grid-row: 1; }
     .idopont-racs input, .idopont-racs select { width: 100%; min-width: 0; }
+    .idopont-vege { margin: 4px 0 0; font-size: .88rem; }
     a.button[aria-disabled="true"] { opacity: .5; pointer-events: none; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -363,6 +364,29 @@
     .naptar-esemeny .naptar-cim { min-width: 0; overflow-wrap: anywhere; }
     .naptar-esemeny .naptar-hely { display: block; color: var(--muted); font-size: .8rem; }
     .naptar-esemeny.sajat { border-left: 3px solid var(--accent); }
+    .naptar-esemeny.felmeres { border-left: 3px solid #c27c00; }
+    .naptar-esemeny .allapot { justify-self: start; margin-top: 2px; font-size: .66rem; padding: 1px 7px; }
+    .nn-fej { display: flex; align-items: center; gap: 6px; }
+    .nn-fej h2 { flex: 1; margin: 0; font-size: 1.05rem; }
+    .nn-lep { width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.2rem; line-height: 1; }
+    .nn-racs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 8px; }
+    .nn-hetnap { text-align: center; font-size: .7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; padding: 2px 0; }
+    .nn-nap { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-height: 54px; padding: 3px 2px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+    .nn-nap.kivul { opacity: .45; }
+    .nn-nap .nn-szam { font-size: .8rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
+    .nn-nap.ma .nn-szam { background: var(--accent); color: var(--on-accent); border-radius: 999px; align-self: center; min-width: 22px; padding: 0 4px; }
+    .nn-nap.valasztott { border: 2px solid var(--accent); }
+    .nn-nap.hetvege { background: transparent; }
+    .nn-jel { display: block; height: 5px; border-radius: 3px; background: var(--muted); }
+    .nn-jel.kivitelezes { background: var(--accent); }
+    .nn-jel.felmeres { background: #c27c00; }
+    .nn-jel.google { background: var(--muted); opacity: .55; }
+    .naptar-nap-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+    .nn-tobb { font-size: .62rem; color: var(--muted); text-align: center; line-height: 1; }
+    .nn-jelmagyarazat { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: .78rem; color: var(--muted); }
+    .nn-jelmagyarazat span { display: inline-flex; align-items: center; gap: 5px; }
+    .nn-jelmagyarazat .nn-jel { width: 14px; }
     .check { display: flex; align-items: center; gap: 10px; min-height: 36px; }
     .muted { color: var(--muted); font-size: .9rem; }
     .megj { color: var(--muted); font-size: .78rem; margin: 6px 0 0; }
@@ -440,6 +464,10 @@
     .ak-jobb .allapot { font-size: .66rem; padding: 2px 7px; }
     .ajanlat-kartya.nyitva .ak-muveletek { padding: 0 12px 10px; }
     .ak-szam { margin-left: auto; font-size: .8rem; }
+    .ak-ido { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 6px; align-items: end; padding: 0 12px 8px; }
+    .ak-ido input { width: 100%; min-width: 0; }
+    .ak-ido .mezo span { font-size: .78rem; }
+    .ak-ido-uzenet { grid-column: 1 / -1; font-size: .82rem; }
     .ajanlat-kartya.aktualis { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
     .ak-szamok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
     .ak-szamok dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -770,6 +798,9 @@
     <button type="button" class="ful" data-nezet="ajanlatok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M3 12.5h18"/></svg>
       Ajánlatok<span class="jelveny" id="jelveny-ajanlatok"></span></button>
+    <button type="button" class="ful" data-nezet="naptar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+      Naptár</button>
     <button type="button" class="ful" data-nezet="bevetel">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
       Bevétel</button>
@@ -990,9 +1021,10 @@
           <div class="idopont-racs">
             <label class="mezo"><span>Mi lesz?</span><select name="ajanlat.idopontTipus">
               <option value="felmeres">Felmérés</option><option value="kivitelezes">Kivitelezés</option></select></label>
-            <label class="mezo idopont-kezdes"><span>Kezdés</span><input type="datetime-local" name="ajanlat.idopont"></label>
+            <label class="mezo idopont-kezdes"><span id="kezdes-cimke">Kezdés</span><input type="datetime-local" name="ajanlat.idopont"></label>
             <label class="mezo"><span id="idotartam-cimke">Hány óra?</span><input type="number" min="0" step="0.5" name="ajanlat.idotartam" placeholder="1"></label>
           </div>
+          <p class="muted idopont-vege" id="idopont-vege" hidden></p>
           <input type="hidden" name="ajanlat.naptarEsemeny">
           <div class="actions kicsi-gombok"><a id="naptar-link" class="button kicsi" href="#" target="_blank" rel="noopener" data-ikon="naptar" aria-disabled="true">Google Naptárba</a>
             <button type="button" class="kicsi" id="gnaptar-mentes" data-ikon="naptar" hidden>Mentés a Google Naptárba</button>
@@ -1041,6 +1073,12 @@
       <input type="search" id="ajanlat-kereses" placeholder="Keresés: név, cím, ajánlatszám" autocomplete="off"></label>
     <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <ul class="ajanlat-lista" id="ajanlat-lista"></ul>
+  </div>
+
+  <!-- Naptár -->
+  <div class="nezet" id="nezet-naptar" hidden>
+    <section class="kartya naptar-nezet" id="naptar-nezet"></section>
+    <section class="kartya" id="naptar-nap"></section>
   </div>
 
   <!-- 6. Bevétel -->
@@ -1164,6 +1202,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=e01ab0a951"></script>
+<script type="module" src="dist/app.js?v=d5d052ba67"></script>
 </body>
 </html>

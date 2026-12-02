@@ -145,6 +145,13 @@ A Beállítások → **Google Naptár** kártyán egy OAuth kliensazonosítóval
 - **Ajánlat lépés:** a link helyett „Mentés a Google Naptárba” (felmérés órára, budapesti időben; kivitelezés egész napos, napokban), utána „Frissítés a Google Naptárban” és „Törlés a naptárból”. Az esemény azonosítója az ajánlattal mentődik. Ha az időpont ütközik egy meglévő eseménnyel, az app jelzi, és mentés előtt rákérdez.
 - Kliensazonosító nélkül minden a régi módon működik (Google Naptárba link).
 
+
+### Naptár nézet
+
+A menü **Naptár** pontja havi naptárat mutat (hétfővel kezdve, ‹ › lapozás, „Ma”). A napokon színes sávok: kék = kivitelezés, narancs = felmérés (az ajánlatokból, Google nélkül is), szürke = a Google Naptár többi eseménye (ha csatlakoztál). Egy napra koppintva alatta látszik a nap minden bejegyzése; a több napos munkánál, hogy hányadik nap („2. nap / 3”). Az ajánlat bejegyzésére koppintva megnyílik az ajánlat.
+
+**Kivitelezés napokban:** az Ajánlat lépésnél kivitelezésnél a kezdés egy nap (dátum, óra nélkül), mellette a „Hány nap?”, alatta kiírva az időszak (pl. „dec. 14., hétfő – dec. 17., csütörtök (4 nap)”); a napok egymás után számolódnak, a hétvége is. Az Ajánlatok listában egy elfogadott munkát lenyitva a „Kezdés napja” és „Hány nap?” közvetlenül is beállítható (Mentés); ha a Google Naptár csatlakoztatva van, ott is létrejön / frissül az esemény.
+
 ## Másképp írt tételnevek
 
 Új tétel beírásakor (plusz tétel, kiállás- és munkaanyag) a mező felajánlja a már ismert neveket, és ha a beírt név egy meglévőhöz hasonlít, alatta megjelenik: „Már van hasonló a listában…” a meglévő névvel. Rákoppintva a mező a pontos nevet és egységet veszi át, így a tétel a meglévővel összeadódik, nem lesz kétszer a listán. A hasonlóságnál a méretnek egyeznie kell („20-as” ≈ „20x2,9”, „16-os” ≈ „16,2x2,6”, de „20” ≠ „25”), a szavak sorrendje, a kis-nagybetű, az ékezet és a ragozás mindegy („Rehau 20-as cső” ≈ „Rehau Rautitan Stabil cső 20x2,9 mm”). Ismert nevek: a kiállás-könyvtár, a plusz tételek, a munkák és a gerinc anyaga, valamint a korábbi árajánlatok tételei.
