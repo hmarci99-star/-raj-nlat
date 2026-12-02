@@ -134,6 +134,14 @@ A „Saját adataim” alatt megadható a Google Naptár időpontfoglalási olda
 
 A Projekt lépés tetején a „Foglalási link” gombbal az ügyfélnek már az ajánlat előtt (a felméréshez) elküldhető a link: kész, átírható, magázó üzenet („Az alábbi linken kiválaszthatja az Önnek megfelelő időpontot a helyszíni felméréshez: …”), Megosztás (Viber, Messenger, WhatsApp…), SMS, E-mail vagy Másolás. Ha még nincs megadva a link, ott is beírható. Az üzenet átírása magától mentődik, és a következő alkalommal is az lesz (a link és az ügyfél neve mindig az aktuálisra cserélődik); az „Eredeti szöveg visszaállítása” visszahozza az alapszöveget.
 
+
+### Google Naptár összekötés
+
+A Beállítások → **Google Naptár** kártyán egy OAuth kliensazonosítóval (Google Cloud Console, egyszeri beállítás; a lépések a kártyán vannak) az app közvetlenül a saját Google Naptáradhoz kapcsolódik, szerver nélkül (Google Identity Services + Calendar API, csak a `calendar.events` jogosultsággal). A belépés kb. egy óráig érvényes, utána egy koppintással újra lehet csatlakozni; a token csak a munkamenetben él.
+- **Ajánlatok oldal:** „Naptár – következő 7 nap” kártya napokra bontva (a több napos kivitelezés minden napján). Az app által felvitt események kiemelve, rákoppintva megnyílik az ajánlat.
+- **Ajánlat lépés:** a link helyett „Mentés a Google Naptárba” (felmérés órára, budapesti időben; kivitelezés egész napos, napokban), utána „Frissítés a Google Naptárban” és „Törlés a naptárból”. Az esemény azonosítója az ajánlattal mentődik. Ha az időpont ütközik egy meglévő eseménnyel, az app jelzi, és mentés előtt rákérdez.
+- Kliensazonosító nélkül minden a régi módon működik (Google Naptárba link).
+
 ## Másképp írt tételnevek
 
 Új tétel beírásakor (plusz tétel, kiállás- és munkaanyag) a mező felajánlja a már ismert neveket, és ha a beírt név egy meglévőhöz hasonlít, alatta megjelenik: „Már van hasonló a listában…” a meglévő névvel. Rákoppintva a mező a pontos nevet és egységet veszi át, így a tétel a meglévővel összeadódik, nem lesz kétszer a listán. A hasonlóságnál a méretnek egyeznie kell („20-as” ≈ „20x2,9”, „16-os” ≈ „16,2x2,6”, de „20” ≠ „25”), a szavak sorrendje, a kis-nagybetű, az ékezet és a ragozás mindegy („Rehau 20-as cső” ≈ „Rehau Rautitan Stabil cső 20x2,9 mm”). Ismert nevek: a kiállás-könyvtár, a plusz tételek, a munkák és a gerinc anyaga, valamint a korábbi árajánlatok tételei.

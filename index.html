@@ -346,6 +346,23 @@
     .beallitas-sor:hover { border-color: var(--accent); }
     .beallitas-sor .muted { font-size: .85rem; font-weight: 400; }
     .beallitas-mezok { display: grid; gap: 10px; }
+    .gnaptar-lepesek { margin: 8px 0; padding-left: 20px; display: grid; gap: 6px; font-size: .9rem; }
+    .gnaptar-lepesek code { font-size: .82rem; overflow-wrap: anywhere; }
+    .gnaptar-utkozes { margin: 6px 0 0; font-size: .88rem; }
+    .gnaptar-utkozes ul { margin: 4px 0 0; padding-left: 18px; }
+    .naptar-fej { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .naptar-napok { display: grid; gap: 8px; margin-top: 6px; }
+    .naptar-nap h3 { margin: 0 0 2px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .naptar-nap.ma h3 { color: var(--accent); }
+    .naptar-nap ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    .naptar-esemeny { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; width: 100%; text-align: left;
+      padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); color: var(--text); font: inherit; }
+    button.naptar-esemeny { cursor: pointer; }
+    button.naptar-esemeny:hover { border-color: var(--accent); }
+    .naptar-esemeny .naptar-ido { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+    .naptar-esemeny .naptar-cim { min-width: 0; overflow-wrap: anywhere; }
+    .naptar-esemeny .naptar-hely { display: block; color: var(--muted); font-size: .8rem; }
+    .naptar-esemeny.sajat { border-left: 3px solid var(--accent); }
     .check { display: flex; align-items: center; gap: 10px; min-height: 36px; }
     .muted { color: var(--muted); font-size: .9rem; }
     .megj { color: var(--muted); font-size: .78rem; margin: 6px 0 0; }
@@ -952,8 +969,12 @@
             <label class="mezo idopont-kezdes"><span>Kezdés</span><input type="datetime-local" name="ajanlat.idopont"></label>
             <label class="mezo"><span id="idotartam-cimke">Hány óra?</span><input type="number" min="0" step="0.5" name="ajanlat.idotartam" placeholder="1"></label>
           </div>
+          <input type="hidden" name="ajanlat.naptarEsemeny">
           <div class="actions kicsi-gombok"><a id="naptar-link" class="button kicsi" href="#" target="_blank" rel="noopener" data-ikon="naptar" aria-disabled="true">Google Naptárba</a>
+            <button type="button" class="kicsi" id="gnaptar-mentes" data-ikon="naptar" hidden>Mentés a Google Naptárba</button>
+            <button type="button" class="kicsi button" id="gnaptar-torles" hidden>Törlés a naptárból</button>
             <span class="muted" id="naptar-tipp">Adj meg kezdést, és egy koppintással bekerül a naptáradba.</span></div>
+          <div id="gnaptar-utkozes" class="warn gnaptar-utkozes" hidden></div>
         </fieldset>
       </form>
       <p class="megj">Saját adataid és az ajánlat állandó szövegei: <button type="button" class="link-gomb" data-ugras="beallitasok">Beállítások</button></p>
@@ -991,6 +1012,7 @@
       </div>
     </div>
     <section class="kartya teendok-kartya" id="teendok-kartya" hidden></section>
+    <section class="kartya naptar-kartya" id="naptar-kartya" hidden></section>
     <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <ul class="ajanlat-lista" id="ajanlat-lista"></ul>
   </div>
@@ -1042,6 +1064,34 @@
           placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
         <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével).</p>
     </section>
+    <section class="kartya beallitas-mezok" id="gnaptar-beallitas">
+      <h2 data-ikon="naptar">Google Naptár</h2>
+      <p class="megj" style="margin-top:0">Összekötve az Ajánlatok oldalon látod a következő napok eseményeit, az Ajánlat lépésnél egy gombbal
+        felviszed (vagy frissíted) a felmérést, kivitelezést, és az app szól, ha ütközik valamivel.</p>
+      <label class="mezo"><span>OAuth kliensazonosító (Client ID)</span>
+        <input id="gnaptar-client" autocomplete="off" spellcheck="false" placeholder="123456789-abc….apps.googleusercontent.com"></label>
+      <label class="mezo"><span>Naptár (üresen a fő naptárad)</span>
+        <input id="gnaptar-naptar" autocomplete="off" spellcheck="false" placeholder="primary"></label>
+      <div class="actions kicsi-gombok">
+        <button type="button" class="kicsi" id="gnaptar-csatlakozas" data-ikon="naptar">Csatlakozás</button>
+        <button type="button" class="kicsi button" id="gnaptar-kilepes" hidden>Kijelentkezés</button>
+        <span class="muted" id="gnaptar-allapot" aria-live="polite"></span></div>
+      <details>
+        <summary>Beállítás lépésről lépésre (egyszer kell, kb. 10 perc)</summary>
+        <ol class="gnaptar-lepesek">
+          <li>Nyisd meg a <strong>console.cloud.google.com</strong> oldalt a Gmail-fiókoddal, és fent hozz létre egy új projektet (pl. „Arajanlat”).</li>
+          <li><strong>APIs &amp; Services → Library</strong>: keresd meg a <strong>Google Calendar API</strong>-t, és nyomd meg az <strong>Enable</strong> gombot.</li>
+          <li><strong>Google Auth Platform</strong> (régebben „OAuth consent screen”) → <strong>Get started</strong>: alkalmazás neve (pl. Árajánlat), a te e-mail címed;
+            Audience: <strong>External</strong>; a végén <strong>Create</strong>.</li>
+          <li><strong>Audience → Test users → Add users</strong>: add hozzá a saját Gmail-címedet (az app „Testing” állapotban maradhat).</li>
+          <li><strong>Clients → Create client</strong>: Application type: <strong>Web application</strong>; <strong>Authorized JavaScript origins</strong>:
+            <code>https://hmarci99-star.github.io</code> (csak ez, perjel nélkül a végén). Create.</li>
+          <li>Másold ki a <strong>Client ID</strong>-t (…apps.googleusercontent.com), illeszd be fent, és nyomd meg a <strong>Csatlakozás</strong> gombot.
+            A Google figyelmeztet, hogy „nem ellenőrzött alkalmazás”: ez a saját appod, a <strong>Folytatás</strong> gombbal mehetsz tovább.</li>
+        </ol>
+        <p class="megj">A kliensazonosító nem titkos. Az app csak a naptáreseményekhez kér hozzáférést, a belépés kb. egy óráig él; utána egy koppintással újra csatlakozhatsz.</p>
+      </details>
+    </section>
     <section class="kartya">
       <h2 data-ikon="csavarkulcs">Sablonok és kapcsolatok</h2>
       <div class="beallitas-lista">
@@ -1088,6 +1138,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=db94559ca3"></script>
+<script type="module" src="dist/app.js?v=488ff1f7e7"></script>
 </body>
 </html>

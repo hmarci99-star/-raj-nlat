@@ -3,7 +3,7 @@ import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProj
 import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
-import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
+import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
 import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
@@ -13,6 +13,7 @@ import { bevetelOsszesites, teljesitesNapja, profitOsztas, celAllas } from './be
 import { teendok, munkaSablon } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
+import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
@@ -29,6 +30,7 @@ const TARS_KULCS = 'arajanlat.tars'; // { sajatNev, tarsNev, munkaSzazalek, anya
 const PROFIL_KULCS = 'arajanlat.profil'; // 'kozos' | 'en' | 'tars' // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
+const GNAPTAR_KULCS = 'arajanlat.gnaptar'; // { clientId, naptarId } – a Google Naptár összekötés beállítása (nem titkos)
 const AI_KULCS = 'arajanlat.ai'; // { url, jelszo, modell } – csak ezen az eszközön, a mentésbe nem kerül
 const AI_ELUTASITOTT_KULCS = 'arajanlat.ai-elutasitott'; // a be nem pipált javaslatok neve, hogy ne jöjjenek újra
 const ARMEMORIA_KULCS = 'arajanlat.armemoria';
@@ -166,6 +168,7 @@ function nezetValtas(nev, gorget = true) {
   const cim = ful ? [...ful.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '';
   kiir('oldal-cim', cim || 'Árajánlat');
   menuZaras();
+  if (nev === 'ajanlatok') naptarBetoltes();
   if (gorget) window.scrollTo({ top: 0 });
 }
 
@@ -2004,6 +2007,211 @@ function megjelenitAiJavaslat(megjegyzes, koltseg) {
     ${allapot.aiRegiWorker ? '<p class="warn" style="font-size:.82rem">A Cloudflare Worker még a régi kódot futtatja, ezért a javaslatok pontatlanabbak. Cseréld le a Worker kódját az új változatra.</p>' : ''}`;
 }
 
+// ---- Google Naptár ----
+const gnaptarBeallitas = () => ({ clientId: '', naptarId: '', ...betoltMentett(GNAPTAR_KULCS) });
+const gnaptarBe = () => Boolean(gnaptarBeallitas().clientId.trim());
+let naptarCache = { mikor: 0, esemenyek: [], hiba: '' };
+let gnaptarUzenet = ''; // az Ajánlat lépés naptár-sorában az utolsó művelet eredménye (HTML)
+const maNap = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const oraPerc = (ms) => new Intl.DateTimeFormat('hu-HU', { hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+
+function gnaptarAllapotFrissites(uzenet = '') {
+  const be = gnaptarBe();
+  $('gnaptar-csatlakozas').disabled = !be;
+  $('gnaptar-csatlakozas').lastChild.textContent = vanToken() ? 'Újracsatlakozás' : 'Csatlakozás';
+  $('gnaptar-kilepes').hidden = !vanToken();
+  kiir('gnaptar-allapot', uzenet || (!be ? 'Add meg a kliensazonosítót.' : vanToken() ? 'Csatlakozva.' : 'Nincs csatlakozva.'));
+}
+
+// Az Ajánlatok oldal naptár kártyája: a következő 7 nap eseményei (az app által felvittek kiemelve, rákoppintva nyílik az ajánlat).
+function megjelenitNaptarKartya() {
+  const kartya = $('naptar-kartya');
+  kartya.hidden = !gnaptarBe();
+  if (kartya.hidden) return;
+  const fej = (gomb) => `<div class="naptar-fej"><h2 class="kartya-fej"><span class="fej-ikon">${ikon('naptar')}</span>Naptár <span class="muted">– következő 7 nap</span></h2>${gomb}</div>`;
+  if (!vanToken()) {
+    kartya.innerHTML = `${fej('')}<p class="muted" style="margin:4px 0 8px">${escape(naptarCache.hiba || 'A Google Naptár eseményeihez csatlakozz (kb. egy óráig érvényes).')}</p>
+      <div class="actions kicsi-gombok"><button type="button" class="kicsi" data-gnaptar="csatlakozas" data-ikon="naptar">Csatlakozás a Google Naptárhoz</button></div>`;
+    ikonozas();
+    return;
+  }
+  const ajanlatIdk = new Set(allapot.ajanlatok.map((r) => r.id));
+  const napok = napokraBontas(naptarCache.esemenyek, maNap(), 7);
+  const napNev = (nap) => {
+    const d = new Date(`${nap}T12:00:00`);
+    const holnap = new Date(); holnap.setDate(holnap.getDate() + 1);
+    const elo = nap === maNap() ? 'Ma, ' : nap === `${holnap.getFullYear()}-${String(holnap.getMonth() + 1).padStart(2, '0')}-${String(holnap.getDate()).padStart(2, '0')}` ? 'Holnap, ' : '';
+    return elo + new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(d);
+  };
+  const sor = (e) => {
+    const { kezd, vege, egesznapos } = esemenyIdo(e);
+    const ido = egesznapos ? 'egész nap' : `${oraPerc(kezd)}–${oraPerc(vege)}`;
+    const sajat = e.extendedProperties?.private?.arajanlatId;
+    const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(e.summary || '(nincs cím)')}${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}</span>`;
+    return sajat && ajanlatIdk.has(sajat)
+      ? `<li><button type="button" class="naptar-esemeny sajat" data-teendo-nyit="${escape(sajat)}" title="Az ajánlat megnyitása">${belso}</button></li>`
+      : `<li><div class="naptar-esemeny">${belso}</div></li>`;
+  };
+  kartya.innerHTML = `${fej('<button type="button" class="kicsi button" data-gnaptar="frissites">Frissítés</button>')}
+    ${naptarCache.hiba ? `<p class="error">${escape(naptarCache.hiba)}</p>` : ''}
+    ${napok.length ? `<div class="naptar-napok">${napok.map((n) => `<div class="naptar-nap${n.nap === maNap() ? ' ma' : ''}"><h3>${escape(napNev(n.nap))}</h3>
+      <ul>${n.esemenyek.map(sor).join('')}</ul></div>`).join('')}</div>`
+      : `<p class="muted" style="margin:4px 0 0">${naptarCache.mikor ? 'A következő 7 napban nincs esemény.' : 'Betöltés…'}</p>`}`;
+}
+
+async function naptarBetoltes(eroltetett = false) {
+  if (!gnaptarBe()) { megjelenitNaptarKartya(); return; }
+  if (!vanToken()) { megjelenitNaptarKartya(); return; }
+  if (!eroltetett && Date.now() - naptarCache.mikor < 120000) { megjelenitNaptarKartya(); return; }
+  megjelenitNaptarKartya();
+  const tol = new Date(`${maNap()}T00:00:00`);
+  const ig = new Date(tol.getFullYear(), tol.getMonth(), tol.getDate() + 7);
+  try {
+    naptarCache = { mikor: Date.now(), esemenyek: await esemenyekLista(gnaptarBeallitas().naptarId, tol.toISOString(), ig.toISOString()), hiba: '' };
+  } catch (err) {
+    naptarCache = { ...naptarCache, mikor: 0, hiba: err instanceof BelepesKell ? 'Lejárt a belépés, csatlakozz újra.' : err.message };
+  }
+  megjelenitNaptarKartya();
+  gnaptarAllapotFrissites();
+}
+
+async function gnaptarCsatlakozas() {
+  try {
+    await csatlakozas(gnaptarBeallitas().clientId.trim());
+    naptarCache.hiba = '';
+    gnaptarAllapotFrissites('Csatlakozva.');
+    await naptarBetoltes(true);
+    naptarFrissites();
+    return true;
+  } catch (err) {
+    naptarCache.hiba = err.message;
+    gnaptarAllapotFrissites(err.message);
+    megjelenitNaptarKartya();
+    return false;
+  }
+}
+
+// Ütközés az Ajánlat lépésnél beírt időponttal (csak ha csatlakozva vagy; nem kér belépést).
+let utkozesIdozito = null;
+let utkozesKulcs = '';
+function utkozesUtemez() {
+  // ha az időpont változott, a régi figyelmeztetés azonnal eltűnik; az új ellenőrzés után jön vissza, ha kell
+  const a = olvasAdatok().ajanlat;
+  const kulcs = `${a.idopontTipus}|${a.idopont}|${a.idotartam}`;
+  if (kulcs !== utkozesKulcs) { utkozesKulcs = kulcs; $('gnaptar-utkozes').hidden = true; }
+  clearTimeout(utkozesIdozito);
+  utkozesIdozito = setTimeout(utkozesEllenorzes, 600);
+}
+async function utkozesekKeres(esemeny, sajatId) {
+  const { kezd, vege } = esemenyIdo(esemeny);
+  const lista = await esemenyekLista(gnaptarBeallitas().naptarId, new Date(kezd).toISOString(), new Date(vege).toISOString());
+  return utkozesek(esemeny, lista, sajatId);
+}
+const utkozesSzoveg = (e) => { const x = esemenyIdo(e); return `${x.egesznapos ? 'egész nap' : `${oraPerc(x.kezd)}–${oraPerc(x.vege)}`}: ${e.summary || '(nincs cím)'}`; };
+async function utkozesEllenorzes() {
+  const hol = $('gnaptar-utkozes');
+  const adatok = olvasAdatok();
+  const esemeny = naptarEsemeny(adatok);
+  if (!gnaptarBe() || !vanToken() || !esemeny) { hol.hidden = true; return; }
+  try {
+    const ut = await utkozesekKeres(esemeny, adatok.ajanlat.naptarEsemeny);
+    hol.hidden = !ut.length;
+    hol.innerHTML = ut.length ? `Ebben az időben már van a naptáradban:<ul>${ut.map((e) => `<li>${escape(utkozesSzoveg(e))}</li>`).join('')}</ul>` : '';
+  } catch { hol.hidden = true; }
+}
+
+async function gnaptarMentes() {
+  const gomb = $('gnaptar-mentes');
+  if (!vanToken() && !(await gnaptarCsatlakozas())) {
+    gnaptarUzenet = `<span class="error">${escape(naptarCache.hiba || 'A belépés nem sikerült.')}</span>`;
+    naptarFrissites();
+    return;
+  }
+  if (!allapot.aktualisId) ajanlatMentese(); // így az esemény az ajánlathoz kötődik, a naptárból megnyitható
+  const adatok = olvasAdatok();
+  const osszeg = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak).vegosszeg : 0;
+  const esemeny = naptarEsemeny(adatok, osszeg, allapot.aktualisId);
+  if (!esemeny) return;
+  const naptarId = gnaptarBeallitas().naptarId;
+  const regiId = adatok.ajanlat.naptarEsemeny;
+  gomb.disabled = true;
+  try {
+    const ut = await utkozesekKeres(esemeny, regiId);
+    if (ut.length) {
+      const v = await kerdes({
+        cim: 'Ütközés a naptárban',
+        szoveg: `Ebben az időben már van: ${ut.map(utkozesSzoveg).join('; ')}. Mégis felviszed?`,
+        gombok: [{ felirat: 'Mégis felviszem', ertek: 'igen', stilus: 'fo' }, { felirat: 'Mégse', ertek: 'nem', stilus: 'masodlagos' }],
+      });
+      if (v !== 'igen') return;
+    }
+    let kesz;
+    if (regiId) {
+      try { kesz = await esemenyFrissit(naptarId, regiId, esemeny); } catch (err) { if (!err.nincsMeg) throw err; kesz = await esemenyLetrehoz(naptarId, esemeny); }
+    } else kesz = await esemenyLetrehoz(naptarId, esemeny);
+    adatokForm.elements['ajanlat.naptarEsemeny'].value = kesz.id;
+    gnaptarUzenet = `<span class="ok-szoveg">${regiId ? 'Frissítve' : 'Bekerült'} a Google Naptárba.</span>${kesz.htmlLink ? ` <a href="${escape(kesz.htmlLink)}" target="_blank" rel="noopener">Megnyitás</a>` : ''}`;
+    naptarCache.mikor = 0;
+    adatokForm.dispatchEvent(new Event('input'));
+  } catch (err) {
+    gnaptarUzenet = `<span class="error">${escape(err instanceof BelepesKell ? 'Lejárt a belépés: nyomd meg újra a gombot.' : err.message)}</span>`;
+    naptarFrissites();
+  } finally {
+    gomb.disabled = false;
+  }
+}
+
+async function gnaptarTorles() {
+  const id = olvasAdatok().ajanlat.naptarEsemeny;
+  if (!id || !(await megerosit('Törlés a naptárból', 'Az esemény törlődik a Google Naptáradból.', 'Törlés'))) return;
+  if (!vanToken() && !(await gnaptarCsatlakozas())) return;
+  try {
+    await esemenyTorol(gnaptarBeallitas().naptarId, id).catch((err) => { if (!err.nincsMeg) throw err; });
+    adatokForm.elements['ajanlat.naptarEsemeny'].value = '';
+    gnaptarUzenet = '<span class="muted">Törölve a Google Naptárból.</span>';
+    naptarCache.mikor = 0;
+    adatokForm.dispatchEvent(new Event('input'));
+  } catch (err) {
+    gnaptarUzenet = `<span class="error">${escape(err.message)}</span>`;
+    naptarFrissites();
+  }
+}
+
+function gnaptarEsemenyek() {
+  const g = gnaptarBeallitas();
+  $('gnaptar-client').value = g.clientId;
+  $('gnaptar-naptar').value = g.naptarId;
+  const mentes = () => {
+    ment(GNAPTAR_KULCS, { clientId: $('gnaptar-client').value.trim(), naptarId: $('gnaptar-naptar').value.trim() });
+    gnaptarAllapotFrissites();
+    naptarCache = { mikor: 0, esemenyek: [], hiba: '' };
+    megjelenitNaptarKartya();
+    naptarFrissites();
+    if (gnaptarBe()) gisElotoltes().catch(() => {});
+  };
+  $('gnaptar-client').addEventListener('change', mentes);
+  $('gnaptar-naptar').addEventListener('change', mentes);
+  $('gnaptar-csatlakozas').addEventListener('click', gnaptarCsatlakozas);
+  $('gnaptar-kilepes').addEventListener('click', () => {
+    kijelentkezes();
+    naptarCache = { mikor: 0, esemenyek: [], hiba: '' };
+    gnaptarAllapotFrissites('Kijelentkezve.');
+    megjelenitNaptarKartya();
+  });
+  $('gnaptar-mentes').addEventListener('click', gnaptarMentes);
+  $('gnaptar-torles').addEventListener('click', gnaptarTorles);
+  $('naptar-kartya').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-gnaptar]');
+    if (!b) return;
+    if (b.dataset.gnaptar === 'csatlakozas') gnaptarCsatlakozas();
+    else naptarBetoltes(true);
+  });
+  gnaptarAllapotFrissites();
+  // a belépő ablakhoz a Google szkriptnek előre betöltve kell lennie (különben a böngésző letiltja a felugró ablakot)
+  if (gnaptarBe()) gisElotoltes().catch(() => {});
+  naptarBetoltes();
+}
+
 // ---- Helyszíni fotók az AI anyagjavaslathoz (csak memóriában) ----
 function megjelenitAiKepek(uzenet = '') {
   const n = allapot.aiKepek.length;
@@ -2193,7 +2401,19 @@ function naptarFrissites() {
   const a = $('naptar-link');
   a.href = link ?? '#';
   a.setAttribute('aria-disabled', String(!link));
-  kiir('naptar-tipp', link ? `${kivitelezes ? 'Egész napos esemény' : 'Időpont'}, címmel és az ajánlat adataival.` : 'Adj meg kezdést, és egy koppintással bekerül a naptáradba.');
+  // Google Naptár összekötéssel: közvetlen mentés / frissítés / törlés a link helyett
+  const be = gnaptarBe();
+  const esemenyId = adatok.ajanlat.naptarEsemeny;
+  a.hidden = be;
+  $('gnaptar-mentes').hidden = !be;
+  $('gnaptar-mentes').disabled = !link;
+  $('gnaptar-mentes').lastChild.textContent = esemenyId ? 'Frissítés a Google Naptárban' : 'Mentés a Google Naptárba';
+  $('gnaptar-torles').hidden = !be || !esemenyId;
+  if (be && gnaptarUzenet) $('naptar-tipp').innerHTML = gnaptarUzenet;
+  else kiir('naptar-tipp', !link ? 'Adj meg kezdést, és egy koppintással bekerül a naptáradba.'
+    : be && esemenyId ? 'Benne van a Google Naptáradban; ha módosítod az időpontot vagy az adatokat, frissítsd.'
+      : `${kivitelezes ? 'Egész napos esemény' : 'Időpont'}, címmel és az ajánlat adataival.`);
+  if (be) utkozesUtemez(); else $('gnaptar-utkozes').hidden = true;
   const hibas = foglalasiLinkHibas(adatok.vallalkozo.foglalas);
   const tipp = $('foglalas-tipp');
   tipp.classList.toggle('warn', hibas);
@@ -2630,7 +2850,8 @@ function munkaBetoltes(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', ...adat?.adatok?.ajanlat };
+  gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   $('bolt-valasz').value = '';
   $('eredmeny-bolti').innerHTML = feltoltesAllapotHtml('bolti');
@@ -3746,6 +3967,7 @@ async function indit() {
   allapot.aktualisId = betoltMentett(AKTUALIS_KULCS);
   if (!allapot.ajanlatok.some((a) => a.id === allapot.aktualisId)) allapot.aktualisId = null;
   ajanlatEsemenyek();
+  gnaptarEsemenyek();
   ugyfelSzerkesztesEsemenyek();
   // Ármemória: ha még üres, a mentett ajánlatok áraiból (régebbitől az újabb felé) és a mostaniakból.
   allapot.armemoria = betoltMentett(ARMEMORIA_KULCS) ?? {};

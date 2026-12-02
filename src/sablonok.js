@@ -473,6 +473,47 @@ export function naptarLink(adatok, vegosszeg = 0) {
   return `https://calendar.google.com/calendar/render?${p.toString()}`;
 }
 
+// Ugyanez az esemény a Google Naptár API-hoz (events.insert / patch). Felmérés: időpontra, órában, budapesti időben;
+// kivitelezés: egész napos, napokban (a vége kizárólagos). ajanlatId: a saját jelölés, ebből tudja az app, melyik ajánlathoz tartozik.
+export function naptarEsemeny(adatok, vegosszeg = 0, ajanlatId = '') {
+  const { ugyfel: u = {}, ajanlat: aj = {} } = adatok;
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(aj.idopont ?? '');
+  if (!m) return null;
+  const kivitelezes = aj.idopontTipus === 'kivitelezes';
+  const hossz = Number(aj.idotartam) > 0 ? Number(aj.idotartam) : 1;
+  const k = (n) => String(n).padStart(2, '0');
+  const napStr = (d) => `${d.getUTCFullYear()}-${k(d.getUTCMonth() + 1)}-${k(d.getUTCDate())}`;
+  let start; let end;
+  if (kivitelezes) {
+    const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    start = { date: napStr(kezd) };
+    end = { date: napStr(new Date(kezd.getTime() + Math.ceil(hossz) * 86400000)) };
+  } else {
+    // a "fali óra" szerinti idő + időzóna: a Google számolja át, nincs nyári/téli időszámítási hiba
+    const kezd = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 8), +(m[5] ?? 0)));
+    const vege = new Date(kezd.getTime() + hossz * 3600000);
+    const ido = (d) => `${napStr(d)}T${k(d.getUTCHours())}:${k(d.getUTCMinutes())}:00`;
+    start = { dateTime: ido(kezd), timeZone: 'Europe/Budapest' };
+    end = { dateTime: ido(vege), timeZone: 'Europe/Budapest' };
+  }
+  const hely = u.munkaHelye || u.cim || '';
+  return {
+    summary: `${kivitelezes ? 'Kivitelezés' : 'Felmérés'} – ${u.nev || 'ügyfél'}`,
+    location: hely,
+    description: [
+      u.nev && `Ügyfél: ${u.nev}`,
+      u.email && `E-mail: ${u.email}`,
+      hely && `Cím: ${hely}`,
+      aj.szam && `Ajánlat: ${aj.szam}`,
+      vegosszeg > 0 && `Végösszeg: ${ft.format(Math.round(vegosszeg))} Ft`,
+      aj.megjegyzes && `\n${aj.megjegyzes}`,
+    ].filter(Boolean).join('\n'),
+    start,
+    end,
+    ...(ajanlatId ? { extendedProperties: { private: { arajanlatId: String(ajanlatId) } } } : {}),
+  };
+}
+
 // Rövid üzenet az ügyfélnek a foglalási linkkel (SMS, Viber, e-mail).
 export function foglalasUzenet(vallalkozo = {}, ugyfelNev = '') {
   const v = vallalkozo;
