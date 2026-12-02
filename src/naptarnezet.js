@@ -66,3 +66,24 @@ export function osszefesul(sajat, google = []) {
   const idk = new Set(sajat.map((e) => e.arajanlatId));
   return [...sajat, ...google.filter((e) => !idk.has(e.extendedProperties?.private?.arajanlatId)).map((e) => ({ ...e, forras: 'google' }))];
 }
+
+// Két nap között hány nap van, mindkettőt beleszámolva ('2027-02-01', '2027-02-03' -> 3). Fordított sorrendnél is.
+export function napokKozott(a, b) {
+  const t = (x) => Date.parse(`${x}T12:00:00Z`);
+  return Math.round(Math.abs(t(b) - t(a)) / 86400000) + 1;
+}
+
+// Az időszak utolsó napja a kezdésből és a napok számából.
+export function utolsoNap(kezd, napok) {
+  const d = new Date(`${kezd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + Math.max(1, Number(napok) || 1) - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+// Időszak kiválasztása két koppintással: az első a kezdő nap, a második a befejező (ha korábbi, az lesz az új kezdés).
+// Ha már kész időszak van, a következő koppintás újat kezd. Visszaad: { kezd, veg } (veg lehet null).
+export function idoszakKoppintas({ kezd = null, veg = null } = {}, nap) {
+  if (!kezd || veg) return { kezd: nap, veg: null };
+  if (nap < kezd) return { kezd: nap, veg: null };
+  return { kezd, veg: nap };
+}

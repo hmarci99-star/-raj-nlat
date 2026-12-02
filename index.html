@@ -402,6 +402,23 @@
     .nn-jel.kivitelezes { background: var(--accent); }
     .nn-jel.felmeres { background: #c27c00; }
     .nn-jel.google { background: var(--muted); opacity: .55; }
+    .idoszak-valaszto { max-width: 420px; }
+    .idoszak-valaszto > h2 { margin: 0 0 6px; }
+    .iv-racs { gap: 2px; }
+    .iv-nap { position: relative; aspect-ratio: 1; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text);
+      font: inherit; font-size: .95rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+    .iv-nap.kivul { opacity: .4; }
+    .iv-nap.ma { font-weight: 800; color: var(--accent); }
+    .iv-nap.kozte { background: var(--accent-soft); border-radius: 0; }
+    .iv-nap.iv-kezd { border-radius: 8px 0 0 8px; }
+    .iv-nap.iv-veg { border-radius: 0 8px 8px 0; }
+    .iv-nap.iv-kezd.iv-veg { border-radius: 8px; }
+    .iv-nap.iv-kezd, .iv-nap.iv-veg { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+    .iv-nap.foglalt::after, .iv-pont { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #c27c00; }
+    .iv-nap.foglalt::after { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); }
+    .iv-allapot { margin: 8px 0 2px; font-weight: 600; min-height: 1.4em; }
+    .iv-jel { margin: 0 0 4px; font-size: .78rem; display: flex; align-items: center; gap: 6px; }
+    .iv-gomb { width: 100%; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .naptar-nap-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
     .nn-tobb { font-size: .62rem; color: var(--muted); text-align: center; line-height: 1; }
     .nn-jelmagyarazat { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: .78rem; color: var(--muted); }
@@ -1052,6 +1069,7 @@
             <label class="mezo idopont-kezdes"><span id="kezdes-cimke">Kezdés</span><input type="datetime-local" name="ajanlat.idopont"></label>
             <label class="mezo"><span id="idotartam-cimke">Hány óra?</span><input type="number" min="0" step="0.5" name="ajanlat.idotartam" placeholder="1"></label>
           </div>
+          <button type="button" class="kicsi button" id="idoszak-gomb" data-ikon="naptar" hidden>Időszak kiválasztása a naptárban</button>
           <p class="muted idopont-vege" id="idopont-vege" hidden></p>
           <input type="hidden" name="ajanlat.naptarEsemeny">
           <div class="actions kicsi-gombok"><a id="naptar-link" class="button kicsi" href="#" target="_blank" rel="noopener" data-ikon="naptar" aria-disabled="true">Google Naptárba</a>
@@ -1233,6 +1251,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=dabccba4e2"></script>
+<script type="module" src="dist/app.js?v=e173ef7ea7"></script>
 </body>
 </html>

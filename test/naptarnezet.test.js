@@ -34,3 +34,19 @@ test('ajánlatok a naptárban: kivitelezés napokra, felmérés órára, elutas�
   const napok = napokraBontas(minden, '2026-12-07', 7);
   assert.deepEqual(napok.map((n) => [n.nap, n.esemenyek.length]), [['2026-12-07', 1], ['2026-12-08', 3], ['2026-12-09', 1]]);
 });
+
+test('időszakválasztó: két koppintás, napok száma, hónapváltáson át', async () => {
+  const { napokKozott, utolsoNap, idoszakKoppintas } = await import('../src/naptarnezet.js');
+  assert.equal(napokKozott('2027-02-01', '2027-02-03'), 3);
+  assert.equal(napokKozott('2027-02-03', '2027-02-01'), 3);
+  assert.equal(napokKozott('2027-02-26', '2027-03-02'), 5);
+  assert.equal(napokKozott('2027-03-27', '2027-03-29'), 3); // óraátállítás hétvégéje
+  assert.equal(utolsoNap('2027-02-26', 5), '2027-03-02');
+  let a = idoszakKoppintas({}, '2027-02-01');
+  assert.deepEqual(a, { kezd: '2027-02-01', veg: null });
+  a = idoszakKoppintas(a, '2027-02-03');
+  assert.deepEqual(a, { kezd: '2027-02-01', veg: '2027-02-03' });
+  assert.deepEqual(idoszakKoppintas(a, '2027-02-10'), { kezd: '2027-02-10', veg: null }); // új időszak
+  assert.deepEqual(idoszakKoppintas({ kezd: '2027-02-05', veg: null }, '2027-02-02'), { kezd: '2027-02-02', veg: null }); // korábbi nap: új kezdés
+  assert.deepEqual(idoszakKoppintas({ kezd: '2027-02-05', veg: null }, '2027-02-05'), { kezd: '2027-02-05', veg: '2027-02-05' }); // 1 napos
+});
