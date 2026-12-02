@@ -178,6 +178,8 @@ function nezetValtas(nev, gorget = true) {
   if (nev === 'naptar') naptarNezetFrissites(true);
   if (nev === 'kezdolap') megjelenitKezdolap();
   $('haz-gomb').hidden = nev === 'kezdolap'; // a fejlécben a házikó: vissza a Kezdőlapra
+  // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
+  document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'arak', 'ajanlat'].includes(nev));
   if (gorget) window.scrollTo({ top: 0 });
 }
 

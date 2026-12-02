@@ -242,6 +242,8 @@
     .haz-gomb svg { stroke-linejoin: round; }
 
     /* ---- Alsó sáv: az aktuális ajánlat összegei ---- */
+    body.osszegek-nelkul .also-osszeg { display: none; }
+    body.osszegek-nelkul { --nav-h: 0px; }
     .also-osszeg { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--card); border-top: 1px solid var(--line);
       padding: 0 max(16px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(16px, env(safe-area-inset-left, 0px)); }
     .osszegek { display: flex; justify-content: space-between; align-items: center; gap: 10px; max-width: 760px; height: var(--nav-h);
@@ -1295,6 +1297,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1a85e3cc11"></script>
+<script type="module" src="dist/app.js?v=51b142e15a"></script>
 </body>
 </html>
