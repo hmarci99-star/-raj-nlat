@@ -3800,9 +3800,14 @@ function megjelenitKezdolap() {
   const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, ma.slice(0, 4), ma, tarsBeallitas());
   const h = b.honapok.find((x) => x.honap === ma.slice(0, 7)) ?? { bevetel: 0, profit: 0, varhato: 0 };
   const honapNev = new Intl.DateTimeFormat('hu-HU', { month: 'long' }).format(new Date());
+  // a Bevétel oldalon beállított cél(ok) ugyanúgy, csíkkal; rákoppintva szerkeszthető
+  const celHtml = celokHtml();
   $('kezdo-honap').innerHTML = `<h3>${escape(honapNev)}</h3>
     <div class="kezdo-szam"><b>${penz(h.bevetel)}</b><span class="muted">bevétel, teljesült munkák</span></div>
-    <div class="muted">profit ${penz(h.profit)}${h.varhato ? ` · várható még ${penz(h.varhato)}` : ''}</div>`;
+    <div class="muted">profit ${penz(h.profit)}${h.varhato ? ` · várható még ${penz(h.varhato)}` : ''}</div>
+    ${celHtml}
+    <div class="kezdo-honap-lab">${celHtml ? '<span></span>' : '<button type="button" class="kicsi button" data-cel-uj data-ikon="plusz">Cél beállítása</button>'}
+      <button type="button" class="link-gomb" data-kezdo-ugras="bevetel">Részletek a Bevétel oldalon ›</button></div>`;
   // csempék
   const o = osszesites(allapot.ajanlatok);
   const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
@@ -3827,6 +3832,7 @@ function megjelenitKezdolap() {
     csempe('bevetel', 'vegosszeg', 'Bevétel', `${honapNev}: profit ${penz(h.profit)}`),
     csempe('beallitasok', 'csavarkulcs', 'Beállítások', mentesNapja === null ? 'biztonsági mentés még nem készült' : mentesNapja === 0 ? 'mentés: ma' : `mentés: ${mentesNapja} napja`, { kiemelt: mentesNapja === null || mentesNapja > 7 }),
   ].join('');
+  ikonozas();
 }
 
 function kezdolapEsemenyek() {
@@ -3834,7 +3840,6 @@ function kezdolapEsemenyek() {
     const u = ev.target.closest('[data-kezdo-ugras]');
     if (u) nezetValtas(u.dataset.kezdoUgras);
   });
-  $('kezdo-honap').addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); nezetValtas('bevetel'); } });
 }
 
 function megjelenitBevetel() {

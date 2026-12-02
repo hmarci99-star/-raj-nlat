@@ -374,7 +374,8 @@
     .kezdo-chip { flex: none; font-size: .7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
     .kezdo-chip.halvany { background: var(--bg); color: var(--muted); }
     .kezdo-tobb { display: block; margin-top: 6px; font-size: .85rem; }
-    .kezdo-honap { cursor: pointer; }
+    .kezdo-honap .celok { margin-top: 10px; }
+    .kezdo-honap-lab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .kezdo-honap .kezdo-szam { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
     .kezdo-honap .kezdo-szam b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
     .kezdo-honap .muted { font-size: .86rem; }
@@ -888,7 +889,7 @@
   <div class="nezet" id="nezet-kezdolap" hidden>
     <p class="kezdo-datum" id="kezdo-datum"></p>
     <section class="kartya kezdo-kartya" id="kezdo-ma"></section>
-    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" role="button" tabindex="0" data-kezdo-ugras="bevetel"></section>
+    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap"></section>
     <div class="kezdo-racs" id="kezdo-racs"></div>
   </div>
 
@@ -1290,6 +1291,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=b7e964303a"></script>
+<script type="module" src="dist/app.js?v=c7678c684d"></script>
 </body>
 </html>
