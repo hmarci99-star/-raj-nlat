@@ -362,6 +362,33 @@
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
     .link-gomb { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; min-height: 0; }
     .beallitas-lista { display: grid; gap: 6px; }
+    /* ---- Kezdőlap ---- */
+    .kezdo-datum { margin: 0 2px; color: var(--muted); font-size: .9rem; }
+    .kezdo-kartya h3 { margin: 0 0 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .kezdo-lista { list-style: none; margin: 0; padding: 0; }
+    .kezdo-sor { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 9px 0; border: 0;
+      border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 0; border-radius: 0; }
+    .kezdo-lista li:last-child .kezdo-sor { border-bottom: 0; }
+    .kezdo-sor > span:first-child { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+    .kezdo-sor .muted { font-size: .84rem; }
+    .kezdo-chip { flex: none; font-size: .7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+    .kezdo-chip.halvany { background: var(--bg); color: var(--muted); }
+    .kezdo-tobb { display: block; margin-top: 6px; font-size: .85rem; }
+    .kezdo-honap { cursor: pointer; }
+    .kezdo-honap .kezdo-szam { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .kezdo-honap .kezdo-szam b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+    .kezdo-honap .muted { font-size: .86rem; }
+    .kezdo-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kezdo-csempe { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 104px; padding: 12px; text-align: left;
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+    .kezdo-csempe:active { transform: scale(.98); }
+    .kezdo-csempe .fej-ikon { margin: 0; }
+    .kezdo-csempe b { font-size: 1.02rem; }
+    .kezdo-csempe .muted { margin-top: auto; font-size: .84rem; overflow-wrap: anywhere; }
+    .kezdo-csempe .kiemelt { margin-top: auto; font-size: .84rem; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+    .kezdo-csempe.fo { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .kezdo-csempe.fo .fej-ikon { background: var(--on-accent); color: var(--accent); }
+    .kezdo-csempe.fo .muted { color: inherit; opacity: .8; }
     .beallitas-sor { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%;
       padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
     .beallitas-sor:hover { border-color: var(--accent); }
@@ -819,6 +846,9 @@
   <div class="fulek-belso">
     <div class="menu-fej"><strong>Árajánlat</strong>
       <button type="button" class="menu-bezar" id="menu-bezar" aria-label="Menü bezárása">×</button></div>
+    <button type="button" class="ful" data-nezet="kezdolap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>
+      Kezdőlap</button>
     <p class="menu-csoport">Az aktuális ajánlat</p>
     <button type="button" class="ful" data-nezet="projekt">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>
@@ -854,6 +884,14 @@
     <span class="mentes-sav-gombok"><button type="button" class="kicsi" id="mentes-most">Mentés most</button>
       <button type="button" class="kicsi button" id="mentes-kesobb">Később</button></span>
   </div>
+  <!-- Kezdőlap -->
+  <div class="nezet" id="nezet-kezdolap" hidden>
+    <p class="kezdo-datum" id="kezdo-datum"></p>
+    <section class="kartya kezdo-kartya" id="kezdo-ma"></section>
+    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" role="button" tabindex="0" data-kezdo-ugras="bevetel"></section>
+    <div class="kezdo-racs" id="kezdo-racs"></div>
+  </div>
+
   <!-- 1. Projekt -->
   <div class="nezet" id="nezet-projekt">
     <div class="nezet-fej">
@@ -1252,6 +1290,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=39e6441dc4"></script>
+<script type="module" src="dist/app.js?v=b7e964303a"></script>
 </body>
 </html>
