@@ -68,7 +68,7 @@
     html[data-tema="sarga"] h2 { text-transform: uppercase; letter-spacing: .04em; }
     html[data-tema="sarga"] button, html[data-tema="sarga"] .button, html[data-tema="sarga"] input,
     html[data-tema="sarga"] select, html[data-tema="sarga"] textarea { border-radius: 4px; }
-    html[data-tema="sarga"] .hangos-fab, html[data-tema="sarga"] .jelveny { border-radius: 999px; }
+    html[data-tema="sarga"] .jelveny { border-radius: 999px; }
     html[data-tema="smaragd"] button, html[data-tema="smaragd"] .button { border-radius: 999px; }
     html[data-tema="smaragd"] .tema-gomb { border-radius: 12px; }
     html[data-tema="letisztult"] .kartya { border-color: transparent; box-shadow: none; }
@@ -206,8 +206,6 @@
     .ai-foto-racs .ai-foto-torles { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%;
       border: 0; background: rgba(0, 0, 0, .6); color: #fff; font-size: 1rem; line-height: 1; display: grid; place-items: center; cursor: pointer; }
     #ai-foto-gomb[aria-disabled="true"] { opacity: .5; pointer-events: none; }
-    #ai-diktal[aria-pressed="true"] { background: var(--error); border-color: var(--error); color: #fff; }
-    #ai-diktal-allapot { margin: 4px 0 0; font-size: .82rem; }
     .ai-cimke.ai-talan { background: var(--warn-bg); color: var(--warn); }
     .nev-javaslat { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; padding: 8px 10px;
       border-radius: var(--radius); background: var(--accent-soft); font-size: .82rem; }
@@ -527,49 +525,7 @@
     #plusz h3:first-child { margin-top: 0; }
     .ikonos-cim { display: flex; align-items: center; gap: 8px; }
     .ikonos-cim .ikon { width: 18px; height: 18px; color: var(--accent); }
-    .diktalas { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
-    .diktalas button { display: inline-flex; align-items: center; gap: 6px; }
-    .diktalas .ikon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-    .diktalas button.fut { animation: hallgat 1.2s ease-in-out infinite; }
-    .diktalas #diktal-allapot { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
-    @keyframes hallgat { 50% { opacity: .65; } }
-    @media (prefers-reduced-motion: reduce) { .diktalas button.fut { animation: none; } }
-    /* ---- Hangos árajánlat ---- */
-    /* a fejléc jobb szélén, kompakt ikon-gombként – így sehol nem takar ki tartalmat */
-    .hangos-fab { margin-left: auto; flex: none; display: grid; place-items: center; width: 38px; height: 38px;
-      border-radius: 50%; padding: 0; min-height: 0; }
-    .hangos-fab svg, .hangos-mic svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-    .hangos { position: fixed; z-index: 30; left: 0; right: 0; margin: 0 auto; max-width: 760px;
-      bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); max-height: 58vh; overflow: auto;
-      background: var(--card); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
-      box-shadow: 0 -8px 24px rgba(16, 40, 80, .18);
-      padding: 12px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); }
-    .hangos-fej { display: flex; align-items: center; gap: 8px; }
-    .hangos-lepes { flex: 1; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 700; }
-    .hangos-bezar { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: transparent; color: var(--muted);
-      border: 1px solid var(--line); font-size: 1.3rem; line-height: 1; }
-    .hangos-kerdes { font-size: 1.15rem; font-weight: 600; margin: 10px 0 6px; text-wrap: balance; }
-    .hangos-hallott { margin: 0; color: var(--muted); min-height: 1.4em; overflow-wrap: anywhere; }
-    .hangos-visszajelzes { margin: 6px 0 0; font-size: .88rem; color: var(--ok); min-height: 1.2em; overflow-wrap: anywhere; }
-    .hangos-also { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0; }
-    .hangos-mic { width: 64px; height: 64px; padding: 0; border-radius: 50%; display: grid; place-items: center; flex: none; }
-    .hangos-mic svg { width: 28px; height: 28px; }
-    .hangos-mic.hallgat { animation: hallgatMic 1.4s ease-out infinite; }
-    @keyframes hallgatMic { 0% { box-shadow: 0 0 0 0 rgba(31, 95, 191, .45); } 100% { box-shadow: 0 0 0 16px rgba(31, 95, 191, 0); } }
-    .hangos-irott { display: flex; gap: 8px; }
-    .hangos-irott input { flex: 1; min-width: 0; }
-    .hangos-tipp { margin: 8px 0 0; font-size: .78rem; color: var(--muted); }
-    .hangos-kesz-gombok { display: none; gap: 10px; justify-content: flex-end; margin-top: 12px; }
-    .hangos.kesz .hangos-kesz-gombok { display: flex; }
-    .hangos.kesz .hangos-also, .hangos.kesz .hangos-irott, .hangos.kesz .hangos-tipp { display: none; }
-    body.hangos-nyitva { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 60vh); }
-    .hangos-kiemelt { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; background: var(--accent-soft); }
-    @media (prefers-reduced-motion: reduce) { .hangos-mic.hallgat { animation: none; outline: 3px solid var(--accent); } }
 
-    .diktalt { padding: 10px; border-radius: 10px; background: var(--accent-soft); margin-bottom: 10px; }
-    .diktalt .jeloltek li { background: var(--card); flex-wrap: wrap; }
-    .diktalt .jeloltek li > span:first-child { flex: 1 1 100%; }
-    .diktalt .jeloltek li > span.nowrap { display: flex; gap: 8px; }
 
     /* ---- Árak ---- */
     .feltoltesek { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
@@ -696,7 +652,7 @@
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
-      body > main, body > .felso, body > .fulek, body > .also-osszeg, .menu-hatter, .hangos-fab, .hangos { display: none !important; }
+      body > main, body > .felso, body > .fulek, body > .also-osszeg, .menu-hatter { display: none !important; }
       body { padding: 0 !important; }
       #nyomtat { display: block; }
       #nyomtat .ny2 { font-size: 10pt; }
@@ -890,9 +846,7 @@
       <h2 data-ikon="szikra">AI anyagjavaslat</h2>
       <p class="megj" style="margin-top:0">Az AI átnézi a kiállásokat, a munkákat és az anyaglistát (és ha csatolsz, a helyszíni fotókat), és javasolja,
         mi hiányzik vagy miből kevés. Az ügyfél neve, címe és elérhetősége nem megy ki.</p>
-      <div class="ai-leiras-fej"><label for="ai-leiras">A munka rövid leírása (nem kötelező)</label>
-        <button type="button" class="kicsi button" id="ai-diktal" aria-pressed="false" hidden data-ikon="mikrofon">Diktálás</button></div>
-      <p id="ai-diktal-allapot" class="muted" aria-live="polite" hidden></p>
+      <div class="ai-leiras-fej"><label for="ai-leiras">A munka rövid leírása (nem kötelező)</label></div>
       <label class="mezo"><span class="vh">A munka rövid leírása</span>
         <textarea id="ai-leiras" rows="3" placeholder="Pl. panel fürdőszoba, kád helyett zuhanykabin, a gerincet is cseréljük, a mosógép a konyhába kerül"></textarea></label>
       <div class="ai-fotok">
@@ -1134,6 +1088,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=9842269293"></script>
+<script type="module" src="dist/app.js?v=db94559ca3"></script>
 </body>
 </html>

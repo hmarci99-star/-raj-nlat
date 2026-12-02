@@ -11,7 +11,6 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 3. **Árak a boltból:** a bolt két PDF-jét feltöltöd a „Bolti árak PDF” és a „Kedvezményes árak PDF” gombbal, mindegyik csak a saját oszlopát tölti ki. Ha mindkét ár egy levélben jön, a szövegét bemásolhatod, és a program tételenként kiolvassa a bolti és a kedvezményes egységárat. Amit nem tud tételhez kötni, kilistázza, és a hiányzó árat kézzel beírhatod.
 3a. **Rossz PDF eltávolítása:** mindkét feltöltő alatt van egy „PDF eltávolítása” gomb. Visszavonja, amit az a PDF beírt: az árakat a saját oszlopában, a PDF szerinti mennyiségeket és a csak abban szereplő új tételeket. Ami a másik PDF-ben is szerepel, megmarad. Ha ugyanoda új PDF-et töltesz fel, az előzőt automatikusan visszavonja.
 3b. **A bolt PDF-je az irányadó:** a PDF minden tétele bekerül az ajánlatba. A listán nem szereplő tételek automatikusan felkerülnek plusz tételként, „bolt” jelöléssel, a PDF szerinti mennyiséggel és mindkét árral, így a haszon is kiszámolódik rájuk. Ha egy tétel mennyisége a PDF-ben eltér a listától (pl. a levélben kiegészítetted), a PDF szerintivel számol, és ezt jelzi („PDF szerint; lista: 2”). Így az anyagköltség pontosan a PDF-ek összegével egyezik. Plusz tételt kézzel is hozzá lehet adni.
-3b+. **Diktálás:** a plusz tételeknél a „Diktálás” gombbal bemondhatók a tételek, pl. „teflonszalag két darab, golyóscsap fél col három darab”. A program tételekre bontja (megnevezés, mennyiség, egység; a „fél col” 1/2 col lesz), és egy ellenőrző listába teszi, ahonnan egyenként vagy egyszerre vehetők fel, vagy javíthatók. A böngésző beszédfelismerőjét használja (Chrome-ban a Google, Safariban az Apple szolgáltatását), ezért internet kell hozzá.
 3c. **Kiállás-könyvtár bővítése:** egy plusz tétel a „Könyvtárba…” gombbal elmenthető egy kiállás csomagjába, így a következő ajánlatnál már magától benne van. A bővítés azon az eszközön tárolódik, ahol felvetted. A „Könyvtár letöltése (CSV)” gombbal a teljes könyvtár letölthető; ezt kell a `data/kiallas-konyvtar.csv` helyére tenni, hogy minden eszközön meglegyen. A már bekerült tételek nem duplázódnak.
 4. **Ügyfélajánlat:** munkadíj tételesen, anyag bolti áron, végösszeg. **Belső összesítő:** beszerzési ár és haszon tételenként, illetve összesen.
 5. **PDF:** mindkét kimenet külön sablonnal, A4-es lapra. A gomb a böngésző nyomtatási ablakát nyitja meg, ott a „Mentés PDF-ként” lehetőséget kell választani. A fájlnév javaslata például `Arajanlat_Kovács_Anna_2026-11-25`. A fejlécbe a vállalkozó adatai, a megrendelő, az ajánlat száma, a kelte és az érvényessége kerül. A saját adataidat a böngésző megjegyzi.
@@ -24,7 +23,6 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 - `src/arak.js`: a bolt válaszának beolvasása és az ajánlat összesítése.
 - `src/sablonok.js`: az ügyfélajánlat és a belső összesítő nyomtatható sablonja.
 - `src/ikonok.js`: a saját vonalas piktogramok (kiállások, szerelvények, fűtés, csövek, műveletek).
-- `src/diktalas.js`: a diktált mondat tételekre bontása és a beszédfelismerés.
 - `src/konyvtar.js`: a kiállás-könyvtár bővítése és CSV-exportja.
 - `src/pdfszoveg.js`: a bolt PDF-jének szövegét soronként kinyeri, és a cellán belül tördelt megnevezéseket visszailleszti a sorukba.
 - `vendor/pdfjs-4.10.38-legacy/`: a Mozilla pdf.js (régebbi telefonokon is működő változat) PDF-olvasója (Apache 2.0 licenc). Csak PDF feltöltésekor töltődik be. A PDF a telefonon dolgozódik fel, nem kerül fel sehova.
@@ -76,18 +74,6 @@ Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal az ajánlat
 - Biztonsági mentés: „Mentés fájlba” / „Betöltés fájlból” (JSON), az ajánlatokkal, a saját adatokkal és a könyvtár bővítéseivel; így másik eszközre is átvihető.
 - A logika a `src/ajanlatok.js`-ben van.
 
-## Hangos árajánlat
-
-A jobb alsó „Hangos árajánlat” gombbal az alkalmazás végigkérdez a négy lépésen: felolvassa a kérdést, meghallgatja a választ, és beírja a mezőbe, ahogy kézzel is kitöltenéd.
-
-- Csak a releváns kérdéseket teszi fel. Kád nélkül nem kérdez kádtípust. A szerelvényeknél a kiállásokból javasol, pl. „Hány WC-t szerelünk fel? Ha 2 darabot, mondd: jó.”
-- Egy mondatban több adat is bemondható („két WC, egy mosógép, hat radiátor”). Amit így megkapott, azt nem kérdezi újra.
-- Parancsok: vissza, kihagyás, ismételd, mennyi a végösszeg, befejezés.
-- Az Anyag lépésnél plusz tételek mondhatók be, az Ajánlat lépésnél a megrendelő neve és címe. A végén felolvassa az összegeket.
-- PDF-feltöltéshez és e-mail küldéséhez a telefon érintést kér, ezeknél csak szól, melyik gombot kell megnyomni.
-- A válasz be is gépelhető. Ha a böngésző nem ismeri fel a beszédet, így is végig lehet menni.
-- A logika (kérdések, válaszok értelmezése) a `src/hangos.js`-ben van, a panel és a beszéd a `src/hangosfelulet.js`-ben.
-
 ## Futtatás
 
 ```
@@ -122,7 +108,7 @@ Az Ajánlatok lépés alján a „Kinézet” kártyán választható: Kék (ala
 A Projekt lépésben a kiállások, szerelvények és munkák nagy ikonos csempék: koppintás = +1, a sarokban a − elvesz egyet, hosszan nyomva nyílik a tétel szerkesztője. A folyóméteres tételeknél (gerinc, külső szerelés) a hossz a csempén írható be. A hőtermelő és a kapcsolók a kártyákon maradnak. Az ajánlatkártyák bal szélén színes csík jelzi az állapotot.
 
 
-Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, külső szerelés) eltávolítható a listából: hosszan nyomva a csempét megnyílik a szerkesztője, ott „Törlés a listából”. A kártya alján megjelenik az „Eltávolított tételek (n)” gomb, ahol bepipálva bármelyik visszaállítható. Az eltávolított tételre a hangos mód sem kérdez rá; ha egy régebbi ajánlatban mégis van mennyisége, a csempe megjelenik. A saját (új) tételeknél a szerkesztőben a „Törlés” végleg törli őket. Az eltávolítások a biztonsági mentésbe is bekerülnek.
+Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, külső szerelés) eltávolítható a listából: hosszan nyomva a csempét megnyílik a szerkesztője, ott „Törlés a listából”. A kártya alján megjelenik az „Eltávolított tételek (n)” gomb, ahol bepipálva bármelyik visszaállítható. Ha egy régebbi ajánlatban mégis van mennyisége, a csempe megjelenik. A saját (új) tételeknél a szerkesztőben a „Törlés” végleg törli őket. Az eltávolítások a biztonsági mentésbe is bekerülnek.
 
 ## Anyaglista a boltnak
 
@@ -156,7 +142,7 @@ A Projekt lépés tetején a „Foglalási link” gombbal az ügyfélnek már a
 
 Az Anyag lépésben az „AI anyagjavaslat” kártya a kiállások, munkák, a mostani anyaglista és (ha megadod) a munka rövid leírása alapján javasolja, mi hiányzik vagy miből kevés. A javaslatok bepipálva jönnek, a mennyiség átírható, a „Kijelöltek felvétele” a plusz tételek közé teszi őket. Ismert tételnél a pontos meglévő nevet használja, így összeadódik a listán lévővel. Az ügyfél neve, címe, elérhetősége nem megy ki. Minden kérés alján látszik a becsült ára.
 
-Pontosság: az AI megkapja a kiállások anyagcsomagjait (ezeket teljesnek kell tekintenie), a munkák és a gerinc anyagát, a használt rendszereket és márkákat (pl. Rehau PX, Pipelife KAEM) és az ismert tételneveket; csak ezeket a rendszereket használhatja. Minden javaslatnál jelzi, hogy „biztosan kell” vagy „talán”; a „talán” javaslatok alapból nincsenek bepipálva. A hasonló nevű javaslatot az app a meglévő pontos névre és egységre írja át. Ami bepipálatlan marad, azt megjegyzi, és legközelebb nem javasolja (a Beállításnál elfelejthető). A szakmai utasítás az appban van, így finomításához a Workert nem kell cserélni. Egy javaslat a sarkában lévő ×-szel egy koppintással elvethető (legközelebb sem jön). Az AI-ból felvett tételek a plusz tételek között „AI” jelölést kapnak, és az „AI által felvett tételek törlése” gombbal egyszerre törölhetők. Új ajánlatnál vagy egy másik ajánlat megnyitásakor az előző munka AI-javaslatai és leírása eltűnnek (a könyvtárba mentett tételek természetesen maradnak). A munka leírása a „Diktálás” gombbal be is mondható (folyamatosan hallgat, a „Leállítás” zárja le; a szöveg a meglévő után kerül, utána átírható).
+Pontosság: az AI megkapja a kiállások anyagcsomagjait (ezeket teljesnek kell tekintenie), a munkák és a gerinc anyagát, a használt rendszereket és márkákat (pl. Rehau PX, Pipelife KAEM) és az ismert tételneveket; csak ezeket a rendszereket használhatja. Minden javaslatnál jelzi, hogy „biztosan kell” vagy „talán”; a „talán” javaslatok alapból nincsenek bepipálva. A hasonló nevű javaslatot az app a meglévő pontos névre és egységre írja át. Ami bepipálatlan marad, azt megjegyzi, és legközelebb nem javasolja (a Beállításnál elfelejthető). A szakmai utasítás az appban van, így finomításához a Workert nem kell cserélni. Egy javaslat a sarkában lévő ×-szel egy koppintással elvethető (legközelebb sem jön). Az AI-ból felvett tételek a plusz tételek között „AI” jelölést kapnak, és az „AI által felvett tételek törlése” gombbal egyszerre törölhetők. Új ajánlatnál vagy egy másik ajánlat megnyitásakor az előző munka AI-javaslatai és leírása eltűnnek (a könyvtárba mentett tételek természetesen maradnak).
 
 A kérés a saját Cloudflare Workereden megy át (`worker/ai-javaslat.js`), az Anthropic API-kulcs csak ott van titkosan tárolva; az appban csak a Worker címe és egy jelszó van (csak a telefonon, a biztonsági mentésbe nem kerül). A Worker csak az app oldaláról és a helyes jelszóval fogad kérést, és csak a Claude Opus 5.5 vagy Sonnet 5.5 modellt hívja.
 

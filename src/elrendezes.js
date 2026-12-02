@@ -1,5 +1,5 @@
 // Csempés megadás a Projekt lépésben. A csempék ugyanazokat a (rejtett) űrlapmezőket
-// állítják, így a számítás, a mentés és a hangos mód változatlan.
+// állítják, így a számítás és a mentés változatlan.
 //   koppintás = +1, a sarokban a − elvesz, hosszan nyomva a tétel szerkesztője nyílik;
 //   a folyóméteres tételeknél (lépésköz ≠ 1) a hossz a csempén írható be.
 

@@ -5,8 +5,6 @@ import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyag
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
 import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
-import { diktaltTetelek, vanDiktalas, diktalas } from './diktalas.js';
-import { hangosModInit } from './hangosfelulet.js';
 import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
@@ -95,9 +93,6 @@ const allapot = {
   ajanlatEv: 'mind',
   projekt: null,
   konyvtarbaNyitva: null,
-  diktalt: [], // diktálással felismert, még fel nem vett tételek
-  diktalasLeallit: null, // fut-e a diktálás (leállító függvény)
-  diktalasUzenet: '',
   munkadij: null,
   anyag: { sorok: [], figyelmeztetesek: [] },
   arak: {},
@@ -227,12 +222,6 @@ function listaAllitas(id, csukva) {
 
 function listakCsukasa() {
   for (const id of ['kiallasok', 'futes-lista', 'gerinc-lista', 'szerelvenyek', 'egyeb']) listaAllitas(id, true);
-}
-
-// Egy (esetleg rejtett) mező megjelenítése, pl. a hangos kitöltésnél.
-function mezoMutatasa(el) {
-  const lista = el?.closest('.osszecsukhato.csukva');
-  if (lista && !el.closest('label')?.classList.contains('marad')) listaAllitas(lista.id, false);
 }
 
 // ---- Egyéb (saját) munkák ----
@@ -1707,7 +1696,6 @@ function megjelenitPlusz() {
       <select id="plusz-uj-egyseg" aria-label="Egység">${EGYSEG_VALASZTEK.map((e) => `<option>${e}</option>`).join('')}</select>
       <button type="submit" class="kicsi">Hozzáadás</button>
     </form>
-    ${diktalasHtml()}
     <details class="bovitesek"${allapot.bovitesek.length ? '' : ' hidden'}>
       <summary>A könyvtárhoz hozzáadott tételek (${allapot.bovitesek.length})</summary>
       <p class="muted">Ezek csak ezen az eszközön vannak meg. Töltsd le a teljes könyvtárat, és küldd el, hogy bekerüljön az alkalmazásba, és minden eszközön meglegyen.</p>
@@ -1715,61 +1703,6 @@ function megjelenitPlusz() {
       <button type="button" class="kicsi" id="konyvtar-letoltes">Könyvtár letöltése (CSV)</button>
     </details>
     <p id="plusz-uzenet" class="muted" aria-live="polite"></p>`;
-}
-
-const MIKROFON = `<svg viewBox="0 0 24 24" aria-hidden="true" class="ikon"><rect x="9" y="3" width="6" height="11" rx="3"/>
-  <path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
-
-function diktalasHtml() {
-  const fut = Boolean(allapot.diktalasLeallit);
-  const gomb = vanDiktalas()
-    ? `<div class="diktalas">
-        <button type="button" id="diktal" class="kicsi${fut ? ' fut' : ' button'}" aria-pressed="${fut}">
-          ${MIKROFON}<span>${fut ? 'Leállítás' : 'Diktálás'}</span></button>
-        <span id="diktal-allapot" class="muted" aria-live="polite">${escape(fut ? 'Hallgatlak… mondd a tételeket, pl. „teflonszalag két darab, golyóscsap fél col három darab”.' : allapot.diktalasUzenet)}</span>
-      </div>`
-    : '<p class="megj">Tipp: a telefon billentyűzetének mikrofon gombjával is diktálhatod a megnevezést.</p>';
-  if (!allapot.diktalt.length) return gomb;
-  const sorok = allapot.diktalt.map((t, i) => `<li>
-      <span><strong>${escape(t.cikk)}</strong><br><span class="muted">${ft.format(t.mennyiseg)} ${escape(t.egyseg)}</span></span>
-      <span class="nowrap">
-        <button type="button" class="kicsi diktalt-hozzaad" data-i="${i}">+ Hozzáadás</button>
-        <button type="button" class="kicsi button diktalt-javit" data-i="${i}" aria-label="Javítás: ${escape(t.cikk)}">Javítás</button>
-      </span>
-    </li>`).join('');
-  return `${gomb}
-    <div class="diktalt">
-      <p class="muted">Felismert tételek. Nézd át, és vedd fel őket; a „Javítás” a fenti mezőkbe teszi, ott átírhatod.</p>
-      <ul class="jeloltek">${sorok}</ul>
-      <div class="actions kicsi-gombok">
-        <button type="button" class="kicsi" id="diktalt-mind">Mind hozzáadása</button>
-        <button type="button" class="kicsi button" id="diktalt-elvet">Elvetés</button>
-      </div>
-    </div>`;
-}
-
-function diktalasInditas() {
-  if (allapot.diktalasLeallit) {
-    allapot.diktalasLeallit();
-    return;
-  }
-  allapot.diktalasUzenet = '';
-  try {
-    allapot.diktalasLeallit = diktalas({
-      kozben: (szoveg) => { const el = $('diktal-allapot'); if (el) el.textContent = `„${szoveg}”`; },
-      kesz: (szoveg) => {
-        const uj = diktaltTetelek(szoveg);
-        allapot.diktalt.push(...uj);
-        allapot.diktalasUzenet = uj.length ? `Felismerve: „${szoveg}”` : `Nem találtam benne tételt: „${szoveg}”`;
-      },
-      hiba: (uzenet) => { allapot.diktalasUzenet = uzenet; },
-      vege: () => { allapot.diktalasLeallit = null; megjelenitPlusz(); },
-    });
-  } catch (err) {
-    allapot.diktalasLeallit = null;
-    allapot.diktalasUzenet = `A diktálás nem indult el: ${err.message}`;
-  }
-  megjelenitPlusz();
 }
 
 function konyvtarFrissites() {
@@ -1850,27 +1783,6 @@ function pluszEsemenyek() {
       frissit();
       megjelenitPlusz();
       $('plusz').querySelector('details.bovitesek')?.setAttribute('open', '');
-    } else if (b.id === 'diktal') {
-      diktalasInditas();
-    } else if (b.classList.contains('diktalt-hozzaad') || b.id === 'diktalt-mind') {
-      const felvenni = b.id === 'diktalt-mind' ? allapot.diktalt.splice(0) : allapot.diktalt.splice(i, 1);
-      for (const t of felvenni) pluszHozzaad(t);
-      allapot.diktalasUzenet = `${felvenni.length} tétel hozzáadva.`;
-      frissit();
-      megjelenitPlusz();
-      megjelenitArTabla(true);
-    } else if (b.classList.contains('diktalt-javit')) {
-      const [t] = allapot.diktalt.splice(i, 1);
-      megjelenitPlusz();
-      $('plusz-uj-cikk').value = t.cikk;
-      $('plusz-uj-menny').value = t.mennyiseg;
-      if (!EGYSEG_VALASZTEK.includes(t.egyseg)) $('plusz-uj-egyseg').append(new Option(t.egyseg));
-      $('plusz-uj-egyseg').value = t.egyseg;
-      $('plusz-uj-cikk').focus();
-    } else if (b.id === 'diktalt-elvet') {
-      allapot.diktalt = [];
-      allapot.diktalasUzenet = '';
-      megjelenitPlusz();
     } else if (b.id === 'konyvtar-letoltes') {
       const blob = new Blob(['\uFEFF', konyvtarCsv(allapot.konyvtar)], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
@@ -2092,40 +2004,6 @@ function megjelenitAiJavaslat(megjegyzes, koltseg) {
     ${allapot.aiRegiWorker ? '<p class="warn" style="font-size:.82rem">A Cloudflare Worker még a régi kódot futtatja, ezért a javaslatok pontatlanabbak. Cseréld le a Worker kódját az új változatra.</p>' : ''}`;
 }
 
-// A munka leírásának diktálása: a felismert szöveg a meglévő után kerül; a Leállítás gomb zárja le.
-function aiDiktalasBekotes() {
-  const gomb = $('ai-diktal');
-  const mezo = $('ai-leiras');
-  const allapotEl = $('ai-diktal-allapot');
-  if (!vanDiktalas()) return; // a billentyűzet mikrofonja továbbra is használható
-  gomb.hidden = false;
-  let leallit = null;
-  const felirat = (fut) => {
-    gomb.setAttribute('aria-pressed', String(fut));
-    gomb.lastChild.textContent = fut ? 'Leállítás' : 'Diktálás';
-  };
-  gomb.addEventListener('click', () => {
-    if (leallit) { leallit(); return; }
-    const elotte = mezo.value.trim();
-    const nagy = (s) => (s ? s[0].toLocaleUpperCase('hu') + s.slice(1) : s);
-    const osszefuz = (s) => [elotte, nagy(s)].filter(Boolean).join(elotte && !/[.!?]$/.test(elotte) ? '. ' : ' ');
-    allapotEl.hidden = false;
-    allapotEl.textContent = 'Hallgatlak… mondd el a munkát, pl. „panel fürdőszoba, kád helyett zuhanykabin, a gerincet is cseréljük”. A végén nyomd meg a Leállítás gombot.';
-    try {
-      leallit = diktalas({
-        kozben: (s) => { mezo.value = osszefuz(s); },
-        kesz: (s) => { mezo.value = osszefuz(s); allapotEl.textContent = 'Kész. Átírhatod, vagy kérheted a javaslatot.'; },
-        hiba: (u) => { allapotEl.textContent = u; },
-        vege: () => { leallit = null; felirat(false); if (/Hallgatlak/.test(allapotEl.textContent)) allapotEl.hidden = true; },
-      }, { folyamatos: true });
-      felirat(true);
-    } catch (err) {
-      leallit = null;
-      allapotEl.textContent = `A diktálás nem indult el: ${err.message}`;
-    }
-  });
-}
-
 // ---- Helyszíni fotók az AI anyagjavaslathoz (csak memóriában) ----
 function megjelenitAiKepek(uzenet = '') {
   const n = allapot.aiKepek.length;
@@ -2167,7 +2045,6 @@ function aiFotoEsemenyek() {
 
 function aiEsemenyek() {
   aiFotoEsemenyek();
-  aiDiktalasBekotes();
   $('ai-keres').addEventListener('click', aiJavaslatKeres);
   $('ai-beallitas').addEventListener('click', () => aiBeallitasAblak());
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-ai-beallitas]')) aiBeallitasAblak(); });
@@ -2750,7 +2627,6 @@ function munkaBetoltes(adat, id) {
   megjelenitAiKepek();
   $('ai-eredmeny').innerHTML = '';
   $('ai-leiras').value = '';
-  allapot.diktalt = [];
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
@@ -4032,37 +3908,6 @@ async function indit() {
     if (g) listaAllitas(g.dataset.lista, g.getAttribute('aria-expanded') === 'true');
   });
 
-  // Hangos árajánlat: végigkérdez, és a válaszokat ugyanúgy írja be, mintha kézzel töltenéd ki.
-  const mezoBeallit = (urlap, nev, ertek) => {
-    const el = urlap.elements[nev];
-    if (!el) return;
-    if (el.type === 'checkbox') el.checked = Boolean(ertek);
-    else if (el.type === 'number') el.value = ertek ? String(ertek) : '';
-    else el.value = ertek ?? '';
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-  };
-  hangosModInit({
-    projekt: () => ({ ...olvas(), rejtett: allapot.rejtett }),
-    mezoBeallit: (nev, ertek) => mezoBeallit(form, nev, ertek),
-    adatBeallit: (nev, ertek) => mezoBeallit(adatokForm, nev, ertek),
-    pluszFelvesz: (tetelek) => {
-      for (const t of tetelek) pluszHozzaad(t);
-      frissit();
-      megjelenitPlusz();
-      megjelenitArTabla(true);
-    },
-    osszegek: () => {
-      if (!allapot.munkadij) return { munkadij: 0, anyag: 0, vegosszeg: 0 };
-      const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak);
-      return { munkadij: a.munkadij.osszesen, anyag: a.anyagBolti, vegosszeg: a.vegosszeg };
-    },
-    nezet: (nev) => nezetValtas(nev, false),
-    mezoElem: (nev) => {
-      const el = form.elements[nev] ?? adatokForm.elements[nev] ?? null;
-      mezoMutatasa(el);
-      return el;
-    },
-  });
 }
 
 indit();
