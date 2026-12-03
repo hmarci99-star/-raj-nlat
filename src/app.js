@@ -4174,8 +4174,6 @@ function megjelenitKezdolap() {
   const het = new Date(`${ma}T12:00:00`); het.setDate(het.getDate() + 7);
   const hetNap = `${het.getFullYear()}-${String(het.getMonth() + 1).padStart(2, '0')}-${String(het.getDate()).padStart(2, '0')}`;
   const hetiMunkak = new Set(ajanlatNaptarEsemenyek(allapot.ajanlatok).filter((e) => e.tipus === 'kivitelezes' && e.munkanapok?.some((d) => d >= ma && d < hetNap)).map((e) => e.arajanlatId)).size;
-  const mentesIdo = szamKulcs(MENTES_IDO_KULCS);
-  const mentesNapja = mentesIdo ? Math.floor((Date.now() - mentesIdo) / 86400000) : null;
   const csempe = (ugras, ik, cim, al, { fo = false, kiemelt = false, attr = '' } = {}) => `<button type="button" class="kezdo-csempe${fo ? ' fo' : ''}" ${attr || `data-kezdo-ugras="${ugras}"`}${ugras && !fo ? ` data-nezet="${ugras}"` : ''}>
       <span class="fej-ikon">${ikon(ik)}</span><b>${escape(cim)}</b><span class="${kiemelt ? 'kiemelt' : 'muted'}">${escape(al)}</span></button>`;
   $('kezdo-racs').innerHTML = [
@@ -4183,8 +4181,6 @@ function megjelenitKezdolap() {
     vanMunka ? csempe(lepes, 'ceruza', 'Folytatás', `${nev || 'Új ajánlat'} · ${lepesNev}`, { kiemelt: true }) : csempe('projekt', 'ceruza', 'Folytatás', 'nincs folyamatban lévő ajánlat'),
     csempe('ajanlatok', 'aktataska', 'Ajánlatok', o.fuggoDb ? `${o.fuggoDb} döntésre vár` : `${allapot.ajanlatok.length} ajánlat`, { kiemelt: o.fuggoDb > 0 }),
     csempe('naptar', 'naptar', 'Naptár', hetiMunkak ? `${hetiMunkak} munka a következő 7 napban` : 'a héten nincs munka'),
-    csempe('bevetel', 'vegosszeg', 'Bevétel', `${honapNev}: profit ${penz(h.profit)}`),
-    csempe('beallitasok', 'csavarkulcs', 'Beállítások', mentesNapja === null ? 'biztonsági mentés még nem készült' : mentesNapja === 0 ? 'mentés: ma' : `mentés: ${mentesNapja} napja`, { kiemelt: mentesNapja === null || mentesNapja > 7 }),
   ].join('');
   ikonozas();
 }
