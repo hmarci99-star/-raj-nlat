@@ -3429,7 +3429,7 @@ function szakaszOsszegzes() {
     } else if (kod === 'gnaptar') {
       szoveg = vanToken() ? 'Csatlakozva' : gnaptarBe() ? 'Beállítva, nincs csatlakozva' : '';
     } else if (kod === 'kapcsolatok') {
-      szoveg = 'Munkasablonok, foglalás, AI, társ';
+      szoveg = 'Munkasablonok, foglalás, társ';
     } else if (kod === 'mentes') {
       const t = szamKulcs(MENTES_IDO_KULCS);
       szoveg = t ? `Utolsó: ${datumRovid(new Date(t).toISOString().slice(0, 10))}` : '';
@@ -3439,6 +3439,7 @@ function szakaszOsszegzes() {
       const n = allapot.anyag?.sorok?.length ?? 0;
       const arazott = n ? allapot.anyag.sorok.filter(boltiArVan).length : 0;
       if (n) szoveg = `${n} tétel${arazott ? ` · ${arazott} bolti árral` : ''}`;
+      if (allapot.plusz.length) szoveg = `${szoveg || 'Nincs listatétel'} · ${allapot.plusz.length} plusz`;
     } else if (kod === 'ai') {
       const j = allapot.aiJavaslatok?.length ?? 0;
       const f = allapot.aiKepek?.length ?? 0;

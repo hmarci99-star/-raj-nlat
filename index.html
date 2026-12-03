@@ -417,6 +417,9 @@
     .kartya > h3:first-of-type { margin-top: 0; }
     .tovabb { display: flex; justify-content: flex-end; }
     .kuldes-tipp { margin: 10px 0 4px; }
+    #ai-kartya { display: none !important; }
+    .anyag-alcim { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 1rem; }
+    .anyag-alcim .ikon { width: 20px; height: 20px; stroke: var(--szin, var(--accent)); fill: none; stroke-width: 2; }
     .ures-utmutato p { margin: 0 0 8px; }
     /* Projekt fejléc: ügyfél neve, címe nagyobban */
     .projekt-ugyfel { display: flex; flex-direction: column; gap: 2px; }
@@ -1192,11 +1195,11 @@
     <h2 class="nezet-cim">Anyaglista</h2>
     <p class="nezet-leiras">Ezt küldöd el a boltnak árajánlatkérésre.</p>
     <div class="info-doboz ures-utmutato" id="anyag-ures" hidden>
-      <p><strong>Az anyaglista még üres.</strong> Magától elkészül a Projekt alapján: add meg a kiállásokat, szerelvényeket, fűtést. Ha csak egy-két tétel kell, vedd fel plusz tételként, vagy kérj AI-javaslatot.</p>
+      <p><strong>Az anyaglista még üres.</strong> Magától elkészül a Projekt alapján: add meg a kiállásokat, szerelvényeket, fűtést. Ha csak egy-két tétel kell, lent vedd fel plusz tételként.</p>
       <button type="button" class="kicsi" data-ugras="projekt">Projekt megadása ›</button>
     </div>
     <div class="szakasz-racs">
-    <section class="kartya szakasz" data-szakasz="anyaglista">
+    <section class="kartya szakasz racs-szeles" data-szakasz="anyaglista">
       <h2 data-ikon="dokumentum">Anyaglista</h2>
       <div class="actions anyag-gombok" id="anyag-gombok">
         <a id="email" class="button fo-gomb" href="#" data-ikon="level">E-mail a boltnak</a>
@@ -1206,8 +1209,11 @@
       </div>
       <p id="anyag-becsles" class="anyag-becsles" hidden></p>
       <div id="anyaglista"><p class="muted">Betöltés…</p></div>
+      <h3 class="anyag-alcim" data-ikon="plusz">Plusz tételek</h3>
+      <div id="plusz"></div>
     </section>
-    <section class="kartya szakasz" data-szakasz="ai" id="ai-kartya">
+    <!-- Az AI anyagjavaslat ki van kapcsolva (a kód megmaradt, a felületen nem látszik). -->
+    <section class="kartya" id="ai-kartya" hidden>
       <h2 data-ikon="szikra">AI anyagjavaslat</h2>
       <p class="megj" style="margin-top:0">Az AI átnézi a kiállásokat, a munkákat és az anyaglistát (és ha csatolsz, a helyszíni fotókat), és javasolja,
         mi hiányzik vagy miből kevés. Az ügyfél neve, címe és elérhetősége nem megy ki.</p>
@@ -1223,10 +1229,6 @@
       <div class="actions"><button type="button" id="ai-keres" data-ikon="szikra">Javaslat kérése</button>
         <button type="button" class="kicsi button" id="ai-beallitas">Beállítás</button></div>
       <div id="ai-eredmeny" aria-live="polite"></div>
-    </section>
-    <section class="kartya szakasz" data-szakasz="plusz">
-      <h2 data-ikon="plusz">Plusz tételek</h2>
-      <div id="plusz"></div>
     </section>
     </div>
   </div>
@@ -1467,7 +1469,6 @@
       <div class="beallitas-lista">
         <button type="button" class="beallitas-sor" data-sablonok><strong>Munkasablonok</strong><span class="muted">Gyakori munkák mentett kiállásai, egy koppintással betölthetők</span></button>
         <button type="button" class="beallitas-sor" data-foglalas-kuldes><strong>Foglalási link és üzenet</strong><span class="muted">Az ügyfélnek küldött időpontfoglaló üzenet szövege</span></button>
-        <button type="button" class="beallitas-sor" data-ai-beallitas><strong>AI anyagjavaslat</strong><span class="muted">A Worker címe és jelszava, modell</span></button>
         <button type="button" class="beallitas-sor" data-tars-beallitas><strong>Társ / profitmegosztás</strong><span class="muted">Nevek és a társ része a munkadíjból</span></button>
       </div>
     </section>
@@ -1546,6 +1547,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=d2fab3b656"></script>
+<script type="module" src="dist/app.js?v=bb58d149e8"></script>
 </body>
 </html>
