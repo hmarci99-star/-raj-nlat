@@ -4059,6 +4059,11 @@ function feladatAblak(id = null) {
         <label class="mezo"><span>Időpont (nem kötelező)</span><input name="ido" type="time" value="${escape(f.ido ?? '')}"></label>
       </div>
       <label class="mezo"><span>Megjegyzés (nem kötelező)</span><input name="megjegyzes" value="${escape(f.megjegyzes ?? '')}" placeholder="Pl. hely, telefonszám"></label>
+      <div class="harmas">
+        <label class="mezo"><span>Bevétel, ha elkészül (Ft, nem kötelező)</span><input name="bevetel" ${FT_MEZO} placeholder="Pl. 25 000" value="${ezres(f.bevetel ?? '')}"></label>
+        ${tarsBeallitas() ? `<label class="mezo"><span>Kié?</span><select name="kie">${[['kozos', 'Közös'], ['en', tarsBeallitas().sajatNev], ['tars', tarsBeallitas().tarsNev]].map(([k, n]) => `<option value="${k}"${(f.kie ?? 'kozos') === k ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>` : ''}
+      </div>
+      <p class="megj" style="margin:0">Ha megadsz összeget, a feladat kipipálásakor (a pipálás napjával) bekerül a bevételek közé.</p>
       ${id ? `<label class="check"><input type="checkbox" name="kesz"${f.kesz ? ' checked' : ''}><span>Kész</span></label>` : ''}`,
     torles: id ? { felirat: 'Feladat törlése', kerdes: 'Törlöd ezt a feladatot?', vegrehajt: () => {
       feladatokMentese(feladatok().filter((x) => x.id !== id));
@@ -4068,11 +4073,16 @@ function feladatAblak(id = null) {
     mentes: (urlap) => {
       const lista = feladatok();
       const uj = { ...f, id: f.id ?? `f${ujAzonosito()}`, nev: urlap.elements.nev.value.trim(), datum: urlap.elements.datum.value || maISO(),
-        ido: urlap.elements.ido.value, megjegyzes: urlap.elements.megjegyzes.value.trim(), kesz: urlap.elements.kesz?.checked ?? false };
+        ido: urlap.elements.ido.value, megjegyzes: urlap.elements.megjegyzes.value.trim(), kesz: urlap.elements.kesz?.checked ?? false,
+        bevetel: urlap.elements.bevetel.value.trim() === '' ? '' : Math.round(ftSzam(urlap.elements.bevetel.value)), kie: urlap.elements.kie?.value ?? f.kie ?? 'kozos' };
+      // a kész-dátum: amikor kipipálták (szerkesztéskor megmarad, visszavéve törlődik)
+      if (uj.kesz && !uj.keszDatum) uj.keszDatum = maISO();
+      if (!uj.kesz) delete uj.keszDatum;
       if (!uj.nev) return false;
       const i = lista.findIndex((x) => x.id === uj.id);
       if (i >= 0) lista[i] = uj; else lista.push(uj);
       feladatokMentese(lista);
+      feladatBevetel(uj);
       feladatFrissites();
       feladatGoogle(uj).then((hiba) => { if (hiba) kerdes({ cim: 'Google Naptár', szoveg: hiba, gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] }); feladatFrissites(); });
       return true;
@@ -4080,12 +4090,25 @@ function feladatAblak(id = null) {
   });
 }
 
+// A kész feladat bevétele a kézi bevételek közé kerül (a pipálás napjával), saját azonosítóval, így ha a feladatot
+// visszaveszik vagy az összeg változik, a bevétel is követi. Ha a kész feladatot törlik, a bevétel megmarad.
+function feladatBevetel(f) {
+  const id = `feladat-${f.id}`;
+  const elotte = allapot.bevetelek.length;
+  allapot.bevetelek = allapot.bevetelek.filter((b) => b.id !== id);
+  const kell = f.kesz && Number(f.bevetel) > 0;
+  if (kell) allapot.bevetelek.push({ id, datum: f.keszDatum || maISO(), nev: f.nev, osszeg: Number(f.bevetel), kie: f.kie || 'kozos', feladatId: f.id });
+  if (kell || allapot.bevetelek.length !== elotte) { ment(BEVETEL_KULCS, allapot.bevetelek); megjelenitAjanlatok(); }
+}
+
 function feladatKesz(id) {
   const lista = feladatok();
   const f = lista.find((x) => x.id === id);
   if (!f) return;
   f.kesz = true;
+  f.keszDatum = maISO();
   feladatokMentese(lista);
+  feladatBevetel(f);
   feladatFrissites();
   if (f.naptarEsemeny && vanToken()) feladatGoogle(f); // a Google-ben „✓” kerül a cím elé
 }
@@ -4119,7 +4142,7 @@ function megjelenitKezdolap() {
   const sajatFeladatok = kozeliFeladatok(feladatok(), ma);
   const feladatChip = { lejart: '<span class="kezdo-chip lejart">LEJÁRT</span>', ma: '<span class="kezdo-chip">MA</span>', holnap: '<span class="kezdo-chip halvany">HOLNAP</span>' };
   const feladatSor = (f) => `<li class="kezdo-feladat"><button type="button" class="feladat-pipa" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>
-      <button type="button" class="kezdo-sor" data-feladat-szerk="${f.id}"><span><b>${escape(f.nev)}</b><span class="muted">Feladat${f.ido ? ` · ${escape(f.ido)}` : ''}${f.mikor === 'lejart' ? ` · ${escape(datumRovid(f.datum))}` : ''}${f.megjegyzes ? ` · ${escape(f.megjegyzes)}` : ''}</span></span>${feladatChip[f.mikor]}</button></li>`;
+      <button type="button" class="kezdo-sor" data-feladat-szerk="${f.id}"><span><b>${escape(f.nev)}</b><span class="muted">Feladat${f.ido ? ` · ${escape(f.ido)}` : ''}${Number(f.bevetel) > 0 ? ` · <span class="feladat-bevetel">+${escape(penz(Number(f.bevetel)))}</span>` : ''}${f.mikor === 'lejart' ? ` · ${escape(datumRovid(f.datum))}` : ''}${f.megjegyzes ? ` · ${escape(f.megjegyzes)}` : ''}</span></span>${feladatChip[f.mikor]}</button></li>`;
   $('kezdo-ma').innerHTML = `<div class="kezdo-ma-fej"><h3>Ma és holnap</h3><button type="button" class="kicsi button" data-feladat-uj data-ikon="plusz">Feladat</button></div>
     ${kozeli.length || google.length || sajatFeladatok.length ? `<ul class="kezdo-lista">
       ${sajatFeladatok.filter((f) => f.mikor !== 'holnap').map(feladatSor).join('')}

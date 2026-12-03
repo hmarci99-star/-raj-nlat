@@ -175,7 +175,7 @@ A Beállítások → **Google Naptár** kártyán egy OAuth kliensazonosítóval
 
 ### Saját feladatok
 
-A Kezdőlap „Ma és holnap” kártyáján a **+ Feladat** gombbal saját feladat vehető fel (pl. anyagot elhozni, visszahívni valakit): megnevezés, nap, időpont (nem kötelező), megjegyzés. A lejárt, mai és holnapi feladatok a Kezdőlapon látszanak (LEJÁRT / MA / HOLNAP), a kör alakú pipával késznek jelölhetők, rákoppintva szerkeszthetők / törölhetők. Az app naptárában lila sávval jelennek meg; ha a Google Naptár be van állítva, oda is felkerülnek (időponttal 1 órás, anélkül egész napos esemény; késznél „✓” kerül a cím elé, törléskor onnan is törlődik). A feladatok a biztonsági mentésbe is bekerülnek.
+A Kezdőlap „Ma és holnap” kártyáján a **+ Feladat** gombbal saját feladat vehető fel (pl. anyagot elhozni, visszahívni valakit): megnevezés, nap, időpont (nem kötelező), megjegyzés. A lejárt, mai és holnapi feladatok a Kezdőlapon látszanak (LEJÁRT / MA / HOLNAP), a kör alakú pipával késznek jelölhetők, rákoppintva szerkeszthetők / törölhetők. Az app naptárában lila sávval jelennek meg; ha a Google Naptár be van állítva, oda is felkerülnek (időponttal 1 órás, anélkül egész napos esemény; késznél „✓” kerül a cím elé, törléskor onnan is törlődik). A feladatnál megadható egy **bevétel** is (pl. egy kisebb javítás díja; társ esetén, hogy kié): kipipáláskor a pipálás napjával bekerül a kézi bevételek közé (bevétel, profit, cél), a sorban „+25 000 Ft” látszik. Ha a kész jelölést visszaveszed vagy az összeget átírod, a bevétel is követi; kész feladat törlésekor a bevétel megmarad. A feladatok a biztonsági mentésbe is bekerülnek.
 
 ### Naptár nézet
 
