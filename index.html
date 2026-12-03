@@ -269,11 +269,32 @@
     .ful { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 10px;
       background: none; color: var(--text); cursor: pointer; position: relative; font-size: .98rem; text-align: left;
       -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-    .ful svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.8; flex: none;
-      stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+    /* Színjelölés: minden menüpontnak saját színe van (ikon-négyzet), a kijelölt pont a saját színével világít;
+       ugyanez a szín látszik a fejléc alján és a Kezdőlap csempéin. */
+    [data-nezet="kezdolap"] { --szin: var(--accent); }
+    [data-nezet="projekt"] { --szin: #3b82f6; }
+    [data-nezet="anyag"] { --szin: #14b8a6; }
+    [data-nezet="arak"] { --szin: #f97316; }
+    [data-nezet="ajanlat"] { --szin: #8b5cf6; }
+    [data-nezet="ajanlatok"] { --szin: #22c55e; }
+    [data-nezet="naptar"] { --szin: #ef4444; }
+    [data-nezet="bevetel"] { --szin: #eab308; }
+    [data-nezet="beallitasok"] { --szin: #94a3b8; }
+    .ful svg { width: 34px; height: 34px; padding: 7px; border-radius: 10px; stroke: currentColor; fill: none; stroke-width: 1.9; flex: none;
+      stroke-linecap: round; stroke-linejoin: round; color: var(--szin, var(--muted)); background: color-mix(in srgb, var(--szin, var(--muted)) 16%, transparent); }
     .ful:hover { background: var(--bg); }
-    .ful[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-    .ful[aria-current="page"] svg { color: var(--accent); }
+    .ful[aria-current="page"] { background: color-mix(in srgb, var(--szin, var(--accent)) 15%, transparent); color: var(--text); font-weight: 700;
+      box-shadow: inset 3px 0 0 var(--szin, var(--accent)); }
+    .ful[aria-current="page"] svg { color: #fff; background: var(--szin, var(--accent)); }
+    /* a fejléc alján az aktuális oldal színe */
+    .felso { box-shadow: inset 0 -3px 0 var(--szin, transparent); }
+    .kezdo-csempe[data-nezet] .fej-ikon { background: var(--szin); color: #fff; }
+    /* csúsztatásos lapozás: rövid beúszás */
+    @keyframes beJobbrol { from { transform: translateX(28px); opacity: .4; } to { transform: none; opacity: 1; } }
+    @keyframes beBalrol { from { transform: translateX(-28px); opacity: .4; } to { transform: none; opacity: 1; } }
+    .nezet.be-jobbrol { animation: beJobbrol .18s ease-out; }
+    .nezet.be-balrol { animation: beBalrol .18s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .nezet.be-jobbrol, .nezet.be-balrol { animation: none; } }
     .ful:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .jelveny { position: absolute; min-width: 18px; padding: 0 5px; border-radius: 999px;
       background: var(--accent); color: var(--on-accent); font-size: .68rem; font-weight: 700; line-height: 18px;
@@ -1297,6 +1318,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=51b142e15a"></script>
+<script type="module" src="dist/app.js?v=cedf0a1542"></script>
 </body>
 </html>

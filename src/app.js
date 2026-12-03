@@ -178,6 +178,7 @@ function nezetValtas(nev, gorget = true) {
   if (nev === 'naptar') naptarNezetFrissites(true);
   if (nev === 'kezdolap') megjelenitKezdolap();
   $('haz-gomb').hidden = nev === 'kezdolap'; // a fejlécben a házikó: vissza a Kezdőlapra
+  document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
   document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'arak', 'ajanlat'].includes(nev));
   if (gorget) window.scrollTo({ top: 0 });
@@ -204,6 +205,7 @@ function nezetek() {
   $('menu-gomb').addEventListener('click', () => (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()));
   $('menu-bezar').addEventListener('click', menuZaras);
   $('haz-gomb').addEventListener('click', () => nezetValtas('kezdolap'));
+  huzasLapozas();
   $('menu-hatter').addEventListener('click', menuZaras);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menuZaras(); });
   new MutationObserver(menuJelveny).observe($('jelveny-ajanlatok'), { childList: true, characterData: true, subtree: true });
@@ -213,6 +215,48 @@ function nezetek() {
 }
 
 const kiir = (id, szoveg) => { const el = $(id); if (el) el.textContent = szoveg; };
+
+// ---- Lapozás csúsztatással: balra húzva a következő, jobbra húzva az előző menüpont (a menü sorrendjében) ----
+// Nem lapoz, ha a húzás egy beviteli mezőn, oldalra görgethető elemen (szűrősáv, táblázat, előnézet), nyitott ablakban
+// vagy menüben indul, illetve a képernyő szélén (ott az iPhone saját vissza-mozdulata van).
+function huzasLapozas() {
+  let kezd = null;
+  const tiltott = (el) => {
+    if (document.body.classList.contains('menu-nyitva') || document.querySelector('.parbeszed-hatter')) return true;
+    if (el.closest('input, textarea, select, [contenteditable], .parbeszed-hatter, .fulek, .szurok, .ny2-papir, .lenyilo-tartalom table')) return true;
+    for (let e = el; e && e !== document.body; e = e.parentElement) {
+      const st = getComputedStyle(e);
+      if (/(auto|scroll)/.test(st.overflowX) && e.scrollWidth > e.clientWidth + 4) return true;
+    }
+    return false;
+  };
+  document.addEventListener('touchstart', (ev) => {
+    const t = ev.touches[0];
+    kezd = ev.touches.length !== 1 || t.clientX < 24 || t.clientX > window.innerWidth - 24 || tiltott(ev.target)
+      ? null : { x: t.clientX, y: t.clientY, ido: Date.now(), naptar: Boolean(ev.target.closest('#naptar-nezet')) };
+  }, { passive: true });
+  document.addEventListener('touchend', (ev) => {
+    if (!kezd) return;
+    const t = ev.changedTouches[0];
+    const dx = t.clientX - kezd.x;
+    const dy = t.clientY - kezd.y;
+    const ido = Date.now() - kezd.ido;
+    const naptarRacs = kezd.naptar;
+    kezd = null;
+    // határozott, főleg vízszintes húzás
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5 || ido > 700) return;
+    // a Naptár rácsán a hónapot lapozza
+    if (naptarRacs) { document.querySelector(`#naptar-nezet [data-nn-lep="${dx < 0 ? 1 : -1}"]`)?.click(); return; }
+    const aktualis = NEZETEK.find((n) => !$(`nezet-${n}`).hidden) ?? 'kezdolap';
+    const i = NEZETEK.indexOf(aktualis) + (dx < 0 ? 1 : -1);
+    if (i < 0 || i >= NEZETEK.length) return;
+    nezetValtas(NEZETEK[i]);
+    const nezet = $(`nezet-${NEZETEK[i]}`);
+    nezet.classList.remove('be-jobbrol', 'be-balrol');
+    void nezet.offsetWidth; // az animáció újraindításához
+    nezet.classList.add(dx < 0 ? 'be-jobbrol' : 'be-balrol');
+  }, { passive: true });
+}
 
 // ---- Összecsukható mezőlisták ----
 
@@ -3826,7 +3870,7 @@ function megjelenitKezdolap() {
   const hetiMunkak = new Set(ajanlatNaptarEsemenyek(allapot.ajanlatok).filter((e) => e.tipus === 'kivitelezes' && e.munkanapok?.some((d) => d >= ma && d < hetNap)).map((e) => e.arajanlatId)).size;
   const mentesIdo = szamKulcs(MENTES_IDO_KULCS);
   const mentesNapja = mentesIdo ? Math.floor((Date.now() - mentesIdo) / 86400000) : null;
-  const csempe = (ugras, ik, cim, al, { fo = false, kiemelt = false, attr = '' } = {}) => `<button type="button" class="kezdo-csempe${fo ? ' fo' : ''}" ${attr || `data-kezdo-ugras="${ugras}"`}>
+  const csempe = (ugras, ik, cim, al, { fo = false, kiemelt = false, attr = '' } = {}) => `<button type="button" class="kezdo-csempe${fo ? ' fo' : ''}" ${attr || `data-kezdo-ugras="${ugras}"`}${ugras && !fo ? ` data-nezet="${ugras}"` : ''}>
       <span class="fej-ikon">${ikon(ik)}</span><b>${escape(cim)}</b><span class="${kiemelt ? 'kiemelt' : 'muted'}">${escape(al)}</span></button>`;
   $('kezdo-racs').innerHTML = [
     csempe('', 'plusz', 'Új ajánlat', 'felmérésből, sablonból', { fo: true, attr: 'data-ajanlat-muvelet="uj"' }),
