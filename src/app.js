@@ -1308,11 +1308,15 @@ const dragJelHtml = (k, mezo, ar) => {
 // Csak akkor rajzolja újra, ha a tételek változtak, hogy gépelés közben ne vesszen el a fókusz.
 function megjelenitArTabla(kenyszer = false) {
   const sorok = allapot.anyag.sorok;
+  // Anyaglista nélkül is feltölthető a bolt PDF-je: a tételei új tételként kerülnek be az ajánlatba.
+  const ures = sorok.length === 0;
+  $('ar-ures').hidden = !ures;
+  for (const k of ['boltok', 'egysegarak']) { const sz = document.querySelector(`.szakasz[data-szakasz="${k}"]`); if (sz) sz.hidden = ures; }
+  const pdfSzakasz = document.querySelector('.szakasz[data-szakasz="bolt-pdf"]');
+  if (ures && pdfSzakasz && !pdfSzakasz.classList.contains('nyitva')) szakaszAllit(pdfSzakasz, true);
   const alairas = sorok.map((s) => `${tetelKulcs(s)}=${s.mennyiseg}`).join('\n');
   if (!kenyszer && alairas === allapot.arTablaAlairas) return;
   allapot.arTablaAlairas = alairas;
-  $('ar-szakasz').hidden = sorok.length === 0;
-  $('ar-ures').hidden = sorok.length > 0;
   const arazott = sorok.filter((s) => Number.isFinite(allapot.arak[tetelKulcs(s)]?.bolti)).length;
   $('ar-tabla').innerHTML = lenyilo('artabla', `Tételek (${sorok.length})`, `${arazott}/${sorok.length} bolti ár`, `
     <table class="ar-tabla">
@@ -1337,9 +1341,7 @@ function arakAtvetele(szoveg, mezo, fajl = '') {
   const forras = mezo ?? 'szoveg';
   // Ugyanabba a helyre új feltöltés: az előző hatását előbb visszavonjuk.
   if (allapot.feltoltesek[forras]) { visszavon(forras); frissit(); }
-  if (allapot.anyag.sorok.length === 0) {
-    return '<p class="warn">Még nincs anyaglista. Előbb add meg a kiállásokat, utána töltsd fel az árakat.</p>';
-  }
+  // Üres anyaglistánál is: a PDF minden tétele új tételként kerül be (a bolt listája lesz az anyaglista).
   // A bolt válasza az irányadó: az árak mellett az eltérő mennyiségek és a
   // listán nem szereplő tételek is bekerülnek az ajánlatba.
   // A mennyiséget az eredeti listához hasonlítjuk (nem a másik PDF által már átírthoz),

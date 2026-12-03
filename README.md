@@ -128,6 +128,10 @@ Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, 
 
 Az e-mailben (és a Másolás / Megosztás gombbal) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
 
+## Bolti PDF anyaglista nélkül
+
+Az Árak oldalon üres anyaglistánál is feltölthető a bolt PDF-je (bolti vagy kedvezményes): a tételei árral együtt új tételként kerülnek be az ajánlatba (az Anyag oldalon a plusz tételek közé), így a bolt listájából is indulhat egy ajánlat. A „PDF eltávolítása” ezeket is visszavonja.
+
 ## Boltok összevetése
 
 Az Árak lépésben a „Másik bolt PDF” gombbal más boltok árajánlata is feltölthető (bruttó beszerzési ár). Boltonként látszik az összeg és hogy hány tételre adott árat, a közös tételekre vetített összeg (tisztességes összevetés), tételenként pedig zölddel a legolcsóbb. „Ezt használom”: az adott bolt árai lesznek a beszerzési árak; „Legolcsóbb árak átvétele”: tételenként a legolcsóbb. Az eredeti beszerzési árak ilyenkor külön oszlopban megmaradnak, így vissza lehet állni rájuk. A boltok az ajánlattal együtt mentődnek.
