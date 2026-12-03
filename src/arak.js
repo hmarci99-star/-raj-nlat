@@ -301,3 +301,31 @@ export function ajanlat(munkadij, anyagSorok, arak) {
     hianyzoKedvezmenyes: anyag.filter((s) => s.kedvezmenyes === null).length,
   };
 }
+
+// Két bolti PDF (szöveg) közül melyik az olcsóbb: a mindkettőben szereplő tételek összege alapján
+// (ha nincs közös tétel, a teljes összegek alapján). Visszaad: { olcsobb: 0 | 1, osszegek: [a, b], kozos, arany }
+// – az arany a drágábbhoz viszonyított megtakarítás (0,12 = 12%-kal olcsóbb).
+export function pdfOsszevetes(szovegek, sorok) {
+  const tetelArak = (szoveg) => {
+    const { arak, jeloltek } = boltValaszBeolvasas(szoveg, sorok, 'bolti');
+    const m = new Map();
+    const ertek = (ar) => (Number.isFinite(ar?.bolti) ? ar.bolti : Number.isFinite(ar?.kedvezmenyes) ? ar.kedvezmenyes : null);
+    for (const [k, ar] of arak) {
+      const s = sorok.find((x) => tetelKulcs(x) === k);
+      const v = ertek(ar);
+      if (v !== null) m.set(k, v * (Number(s?.mennyiseg) || 1));
+    }
+    for (const j of jeloltek) {
+      const v = ertek(j.ar);
+      if (v !== null) m.set(tetelKulcs(j), v * (Number(j.mennyiseg) || 1));
+    }
+    return m;
+  };
+  const [a, b] = szovegek.map(tetelArak);
+  const kozos = [...a.keys()].filter((k) => b.has(k));
+  const osszeg = (m, kulcsok) => kulcsok.reduce((t, k) => t + m.get(k), 0);
+  const osszegek = kozos.length ? [osszeg(a, kozos), osszeg(b, kozos)] : [osszeg(a, [...a.keys()]), osszeg(b, [...b.keys()])];
+  const olcsobb = osszegek[1] < osszegek[0] ? 1 : 0;
+  const dragabb = Math.max(...osszegek);
+  return { olcsobb, osszegek, kozos: kozos.length, arany: dragabb ? (dragabb - Math.min(...osszegek)) / dragabb : 0 };
+}

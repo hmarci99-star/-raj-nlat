@@ -1,7 +1,7 @@
 import { parseMunkadijTabla } from './csv.js';
 import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProjekt } from './munkadij.js';
 import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
-import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas } from './arak.js';
+import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas, pdfOsszevetes } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
 import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
@@ -1734,14 +1734,45 @@ function beolvas() {
   $('beolvasas-eredmeny').innerHTML = arakAtvetele($('bolt-valasz').value, null);
 }
 
-async function pdfFeltoltes(mezo, fajl) {
+const pdfKiolvasas = (fajl) => Promise.race([
+  pdfSzoveg(fajl),
+  new Promise((_, elutasit) => setTimeout(() => elutasit(new Error('40 másodperc alatt sem sikerült (lassú kapcsolat vagy túl nagy fájl).')), 40000)),
+]);
+
+// Két PDF egyszerre: összeveti őket, az olcsóbb lesz a kedvezményes, a drágább a bolti.
+async function pdfEgyuttFeltoltes(fajlok) {
+  const el = $('eredmeny-egyutt');
+  const lista = [...fajlok].filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+  if (!lista.length) { el.innerHTML = '<p class="warn">Ez nem PDF.</p>'; return; }
+  if (lista.length > 2) { el.innerHTML = '<p class="warn">Legfeljebb 2 PDF-et jelölj ki (bolti és kedvezményes).</p>'; return; }
+  if (lista.length === 1) { el.innerHTML = '<p class="muted">Egy PDF: bolti árként olvasom be.</p>'; await pdfFeltoltes('bolti', lista[0]); return; }
+  el.innerHTML = '<p class="muted">A két PDF beolvasása és összevetése…</p>';
+  let szovegek;
+  try { szovegek = await Promise.all(lista.map(pdfKiolvasas)); } catch (err) { el.innerHTML = `<p class="error">A PDF nem olvasható be: ${escape(err.message)}</p>`; return; }
+  if (szovegek.some((x) => !x.trim())) { el.innerHTML = '<p class="warn">Az egyik PDF-ben nincs kiolvasható szöveg (valószínűleg szkennelt kép). Töltsd fel külön, vagy írd be az árakat kézzel.</p>'; return; }
+  const listaSorok = allapot.anyag.sorok.map((s) => (s.listaMennyiseg !== undefined ? { ...s, mennyiseg: s.listaMennyiseg } : s));
+  const e = pdfOsszevetes(szovegek, listaSorok);
+  const kedvI = e.olcsobb;
+  const boltiI = 1 - kedvI;
+  await pdfFeltoltes('bolti', lista[boltiI], szovegek[boltiI]);
+  await pdfFeltoltes('kedvezmenyes', lista[kedvI], szovegek[kedvI]);
+  el.innerHTML = `<p class="ok">Kedvezményes: <strong>${escape(lista[kedvI].name)}</strong>${e.arany > 0 ? ` (${Math.round(e.arany * 100)}%-kal olcsóbb${e.kozos ? `, ${e.kozos} közös tétel alapján` : ''})` : ''}<br>
+    Bolti: <strong>${escape(lista[boltiI].name)}</strong></p>
+    ${e.arany === 0 ? '<p class="warn">A két PDF ugyanannyiba kerül – ellenőrizd, jó fájlokat jelöltél-e ki.</p>' : ''}
+    <button type="button" class="link-gomb" id="pdf-csere">Fordítva van? Csere</button>`;
+  $('pdf-csere').addEventListener('click', async () => {
+    el.innerHTML = '<p class="muted">Csere…</p>';
+    await pdfFeltoltes('bolti', lista[kedvI], szovegek[kedvI]);
+    await pdfFeltoltes('kedvezmenyes', lista[boltiI], szovegek[boltiI]);
+    el.innerHTML = `<p class="ok">Felcserélve. Kedvezményes: <strong>${escape(lista[boltiI].name)}</strong>, bolti: <strong>${escape(lista[kedvI].name)}</strong></p>`;
+  });
+}
+
+async function pdfFeltoltes(mezo, fajl, kesz = null) {
   const el = $(`eredmeny-${mezo}`);
   el.innerHTML = `<p class="muted">${escape(fajl.name)} beolvasása…</p>`;
   try {
-    const szoveg = await Promise.race([
-      pdfSzoveg(fajl),
-      new Promise((_, elutasit) => setTimeout(() => elutasit(new Error('40 másodperc alatt sem sikerült (lassú kapcsolat vagy túl nagy fájl).')), 40000)),
-    ]);
+    const szoveg = kesz ?? await pdfKiolvasas(fajl);
     if (!szoveg.trim()) {
       el.innerHTML = '<p class="warn">Ebben a PDF-ben nincs kiolvasható szöveg (valószínűleg szkennelt kép). Írd be az árakat kézzel.</p>';
       return;
@@ -5101,6 +5132,11 @@ async function indit() {
     }
   });
   $('beolvas').addEventListener('click', beolvas);
+  $('pdf-egyutt').addEventListener('change', (ev) => {
+    const fajlok = [...(ev.target.files ?? [])];
+    ev.target.value = '';
+    if (fajlok.length) pdfEgyuttFeltoltes(fajlok);
+  });
   for (const mezo of ['bolti', 'kedvezmenyes']) {
     $(`pdf-${mezo}`).addEventListener('change', (ev) => {
       const fajl = ev.target.files?.[0];

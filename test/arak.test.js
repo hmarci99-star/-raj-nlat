@@ -274,3 +274,16 @@ test('nettó és bruttó sorösszeges táblázat: a bruttó egységár a bruttó
     ]);
   }
 });
+
+import { pdfOsszevetes } from '../src/arak.js';
+
+test('két PDF: a közös tételek alapján az olcsóbb (kedvezményes) felismerése', () => {
+  const sorok = [{ cikk: 'Rehau PX 20-16-20 T-idom', egyseg: 'db', mennyiseg: 4 }, { cikk: 'Geberit Duofix szerelőelem', egyseg: 'db', mennyiseg: 1 }];
+  const bolti = 'Rehau PX 20-16-20 T-idom 4 db 2 450\nGeberit Duofix szerelőelem 1 db 98 000';
+  const kedv = 'Rehau PX 20-16-20 T-idom 4 db 1 890\nGeberit Duofix szerelőelem 1 db 76 500';
+  const e = pdfOsszevetes([bolti, kedv], sorok);
+  assert.equal(e.olcsobb, 1);
+  assert.equal(e.kozos, 2);
+  assert.ok(e.arany > 0.2 && e.arany < 0.25);
+  assert.equal(pdfOsszevetes([kedv, bolti], sorok).olcsobb, 0);
+});

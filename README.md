@@ -61,6 +61,8 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Anyag és árak egy oldalon:** fent az Anyaglista (küldés a boltnak, tételek, alján a plusz tételek), alatta az „Árak a boltból” rész: Bolti árajánlat (PDF feltöltése), Boltok összevetése, Egységárak. Az ajánlat így 3 lépés; a régi „Árak” hivatkozások ide visznek.
 
+**Két PDF egyszerre:** a Bolti árajánlat csempén a „Bolti PDF-ek feltöltése” gombbal egyszerre kijelölhető a bolt két PDF-je. Az app mindkettőt beolvassa, a közös tételek összege alapján összeveti őket: az **olcsóbb lesz a kedvezményes**, a drágább a bolti ár (kiírja, hány %-kal olcsóbb és hány közös tétel alapján). Ha mégis fordítva van, a „Fordítva van? Csere” egy koppintással megcseréli. Egy PDF kijelölésekor az a bolti. A „Csak bolti PDF” / „Csak kedvezményes PDF” gombokkal külön is feltölthető, mint eddig.
+
 **Beszédes csempék:** a kitöltött csempe a lényeget mutatja (pl. „2 WC-tartály, 1 zuhanyzó, 1 bojler +1”), az üres csempe kisebb és háttér nélküli. Az üres Anyag oldal elmondja, honnan jön a lista, és egy gombbal a Projektre visz.
 
 **Világosság (Napfény mód):** a fejléc gombjával (◐ / ☀ / ☾) vagy a Beállítások → Kinézet alatt: automatikus (a telefon beállítása szerint), **Napfény** (világos, erősebb kontraszt – kint, napon is olvasható) vagy sötét. Minden színtémával működik, és megmarad.

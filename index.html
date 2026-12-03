@@ -417,6 +417,10 @@
     .kartya > h3:first-of-type { margin-top: 0; }
     .tovabb { display: flex; justify-content: flex-end; }
     .kuldes-tipp { margin: 10px 0 4px; }
+    .feltoltes-egyutt { display: grid; gap: 6px; margin-bottom: 12px; }
+    .feltoltes-egyutt .fo-feltoltes { justify-content: center; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .feltoltes-egyutt .megj { margin: 0; }
+    #eredmeny-egyutt:empty { display: none; }
     #ar-ures.rejtve { display: none !important; }
     .nezet-alcim { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 2px 0; font-size: 1rem; }
     .nezet-alcim .ikon { width: 20px; height: 20px; stroke: var(--szin, var(--accent)); fill: none; stroke-width: 2; }
@@ -1236,14 +1240,20 @@
     <div id="ar-szakasz" class="szakasz-racs">
       <section class="kartya szakasz" data-szakasz="bolt-pdf">
         <h2 data-ikon="feltolt">Bolti árajánlat</h2>
+        <div class="feltoltes-egyutt">
+          <label class="button fajl-gomb fo-feltoltes" for="pdf-egyutt" data-ikon="feltolt">Bolti PDF-ek feltöltése</label>
+          <input type="file" id="pdf-egyutt" accept="application/pdf,.pdf" multiple class="rejtett-fajl">
+          <p class="megj">Jelöld ki egyszerre a bolt két PDF-jét: az app összeveti őket, az <strong>olcsóbb lesz a kedvezményes</strong>, a drágább a bolti ár. Egy PDF is jó (az a bolti).</p>
+          <div id="eredmeny-egyutt" aria-live="polite"></div>
+        </div>
         <div class="feltoltesek">
           <div class="feltoltes">
-            <label class="button fajl-gomb" for="pdf-bolti" data-ikon="feltolt">Bolti árak PDF</label>
+            <label class="button fajl-gomb kicsi" for="pdf-bolti" data-ikon="feltolt">Csak bolti PDF</label>
             <input type="file" id="pdf-bolti" accept="application/pdf,.pdf" class="rejtett-fajl">
             <div id="eredmeny-bolti" class="feltoltes-eredmeny" aria-live="polite"></div>
           </div>
           <div class="feltoltes">
-            <label class="button fajl-gomb" for="pdf-kedvezmenyes" data-ikon="feltolt">Kedvezményes árak PDF</label>
+            <label class="button fajl-gomb kicsi" for="pdf-kedvezmenyes" data-ikon="feltolt">Csak kedvezményes PDF</label>
             <input type="file" id="pdf-kedvezmenyes" accept="application/pdf,.pdf" class="rejtett-fajl">
             <div id="eredmeny-kedvezmenyes" class="feltoltes-eredmeny" aria-live="polite"></div>
           </div>
@@ -1542,6 +1552,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=03b3634ff8"></script>
+<script type="module" src="dist/app.js?v=9cffac90c2"></script>
 </body>
 </html>
