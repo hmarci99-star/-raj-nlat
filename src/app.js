@@ -4145,8 +4145,8 @@ function megjelenitAjanlatok() {
         <span class="ak-bal"><span class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>${r.regi ? ' <span class="cimke">régi</span>' : ''}</span>
           <span class="ak-mikor${elf && !ido ? ' ak-hiany' : ''}">${escape(mikor)}</span>
           ${r.cim ? `<span class="ak-hely">${escape(r.cim)}</span>` : ''}</span>
-        <span class="ak-jobb"><span class="ak-osszeg">${penz(r.osszeg?.vegosszeg ?? 0)}</span>
-          <span class="ak-profit">profit ${penz(profit(r.osszeg))}</span>${allapotCimke(r.allapot)}</span>
+        <span class="ak-jobb"><span class="ak-osszeg ak-profit-fo" title="Profit">${penz(profit(r.osszeg))}</span>
+          <span class="ak-vegosszeg">végösszeg ${penz(r.osszeg?.vegosszeg ?? 0)}</span>${allapotCimke(r.allapot)}</span>
       </button>
       ${nyitva && elf ? `<div class="ak-ido">
         <div class="mezo"><span>Időszak</span><input type="hidden" data-ak-kezd="${r.id}" value="${escape(ido?.kezd ?? '')}">
@@ -4166,10 +4166,10 @@ function megjelenitAjanlatok() {
   const csoportok = listaCsoportok(szurt, maISO());
   $('ajanlat-lista').innerHTML = szurt.length ? csoportok.map((c) => {
     const csukva = allapot.ajanlatCsoportAllapot?.[c.kod] ?? (c.csukva && !kereses);
-    const ossz = c.tetelek.reduce((t, a) => t + (a.osszeg?.vegosszeg ?? 0), 0);
+    const ossz = c.tetelek.reduce((t, a) => t + profit(a.osszeg), 0); // a csoport fején a profit összege
     return `<li class="ak-csoport">
       <button type="button" class="ak-csoport-fej" data-ak-csoport="${c.kod}" aria-expanded="${!csukva}">
-        <span class="nyil" aria-hidden="true"></span><span>${escape(c.cim)}</span><span class="ak-csoport-db">${c.tetelek.length} db · ${penz(ossz)}</span></button>
+        <span class="nyil" aria-hidden="true"></span><span>${escape(c.cim)}</span><span class="ak-csoport-db">${c.tetelek.length} db · profit <b>${penz(ossz)}</b></span></button>
       ${csukva ? '' : `<ul class="ajanlat-lista">${c.tetelek.map(sor).join('')}</ul>`}
     </li>`;
   }).join('')
