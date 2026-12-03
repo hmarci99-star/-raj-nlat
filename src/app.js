@@ -3,7 +3,7 @@ import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProj
 import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas, pdfOsszevetes } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
-import { ugyfelAjanlatHtml, ny2StilusCsere, PDF_STILUSOK, PDF_FELEPITESEK, PDF_SZINEK, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
+import { ugyfelAjanlatHtml, ny2StilusCsere, PDF_FELEPITESEK, PDF_SZINEK, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
 import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
@@ -227,17 +227,14 @@ function gyakoriFrissites() {
   }
 }
 
-// Az ügyfélajánlat kinézete: stílus (gombok), felépítés (lista), szín (minták). A vállalkozó adataival mentődik.
+// Az ügyfélajánlat kinézete (mindig Modern): felépítés (lista), szín (minták). A vállalkozó adataival mentődik.
 function kinezetInit() {
-  $('stilus-gombok').innerHTML = PDF_STILUSOK.map((x) => `<button type="button" class="stilus-gomb" data-pdf-stilus="${x.kod}"><b>${escape(x.nev)}</b><span>${escape(x.leiras)}</span></button>`).join('');
   $('pdf-felepites').innerHTML = PDF_FELEPITESEK.map((x) => `<option value="${x.kod}">${escape(x.nev)}</option>`).join('');
   $('szin-gombok').innerHTML = PDF_SZINEK.map((x) => `<button type="button" class="szin-minta-gomb" data-pdf-szin="${x.kod}" style="background:${x.kod}" aria-label="${escape(x.nev)}" title="${escape(x.nev)}"></button>`).join('');
   $('kinezet-reszlet').addEventListener('click', (ev) => {
-    const st = ev.target.closest('[data-pdf-stilus]');
     const sz = ev.target.closest('[data-pdf-szin]');
-    if (st) $('pdf-stilus').value = st.dataset.pdfStilus;
-    else if (sz) $('pdf-szin').value = sz.dataset.pdfSzin;
-    else return;
+    if (!sz) return;
+    $('pdf-szin').value = sz.dataset.pdfSzin;
     kinezetValtozas();
   });
   $('pdf-felepites').addEventListener('change', kinezetValtozas);
@@ -248,14 +245,12 @@ function kinezetValtozas() {
   megjelenitKimenetek();
 }
 function kinezetFrissites() {
-  if (!$('pdf-stilus')) return;
+  if (!$('pdf-szin')) return;
   const v = olvasAdatok().vallalkozo;
-  const stilus = PDF_STILUSOK.find((x) => x.kod === v.pdfStilus) ?? PDF_STILUSOK[0];
   const szin = PDF_SZINEK.find((x) => x.kod === v.pdfSzin) ?? PDF_SZINEK[0];
   if (!$('pdf-felepites').value) $('pdf-felepites').value = 'reszletes';
-  for (const b of document.querySelectorAll('[data-pdf-stilus]')) b.setAttribute('aria-pressed', String(b.dataset.pdfStilus === stilus.kod));
   for (const b of document.querySelectorAll('[data-pdf-szin]')) b.setAttribute('aria-pressed', String(b.dataset.pdfSzin === szin.kod));
-  kiir('kinezet-osszegzes', `· ${stilus.nev}, ${szin.nev.toLowerCase()}${v.pdfFelepites === 'osszeg-elol' ? ', végösszeg elöl' : ''}`);
+  kiir('kinezet-osszegzes', `· ${szin.nev.toLowerCase()}${v.pdfFelepites === 'osszeg-elol' ? ', végösszeg elöl' : ''}`);
 }
 
 // A fejléc alatti lépésjelző: a kész lépések pipát kapnak, az aktuális kiemelve, bármelyikre koppintva oda ugrik.

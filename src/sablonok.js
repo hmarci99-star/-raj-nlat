@@ -321,13 +321,9 @@ const bekezdesek = (szoveg) => String(szoveg ?? '').trim().split(/\n{2,}/).filte
   .map((b) => `<p>${escape(b).replace(/\n/g, '<br>')}</p>`).join('');
 
 // opciok: { szakaszok: { munkakód: szakasz }, kiallasok: [{ nev, db }] } – az appból
-// Az ügyfélajánlat kinézete (Ajánlat → Ügyfélajánlat → Kinézet): stílus, felépítés, szín. Minden ajánlatra érvényes.
-export const PDF_STILUSOK = [
-  { kod: 'klasszikus', nev: 'Klasszikus', leiras: 'színes vonalak, számozott részek' },
-  { kod: 'modern', nev: 'Modern', leiras: 'színes fejléc-sáv, kártyák' },
-  { kod: 'elegans', nev: 'Elegáns', leiras: 'talpas betű, finom vonalak, kitöltés nélkül' },
-  { kod: 'tomor', nev: 'Tömör', leiras: 'kisebb betű, sűrűbb, kevesebb oldal' },
-];
+// Az ügyfélajánlat kinézete (Ajánlat → Ügyfélajánlat → Kinézet): felépítés és szín. Minden ajánlatra érvényes.
+// Egy stílus van: a Modern (színes fejléc-sáv, kártyák, színes összesítő). A szín és a felépítés választható.
+export const PDF_STILUSOK = [{ kod: 'modern', nev: 'Modern' }];
 export const PDF_FELEPITESEK = [
   { kod: 'reszletes', nev: 'Munka → anyag → összesítő → feltételek' },
   { kod: 'osszeg-elol', nev: 'Végösszeg elöl (a bevezető után), utána a részletek' },
@@ -336,9 +332,9 @@ export const PDF_SZINEK = [
   { kod: '#1f4f8f', nev: 'Kék' }, { kod: '#1f7a55', nev: 'Zöld' }, { kod: '#c2560c', nev: 'Narancs' },
   { kod: '#8f1f3a', nev: 'Bordó' }, { kod: '#2f3a48', nev: 'Grafit' },
 ];
-// A nyitó <article> a kinézettel (a kézzel átírt ajánlatnál is ezt cseréljük, így a stílus és a szín ott is vált).
+// A nyitó <article> a kinézettel (a kézzel átírt ajánlatnál is ezt cseréljük, így a szín ott is vált).
 export function ny2Nyito(v = {}) {
-  const stilus = PDF_STILUSOK.some((x) => x.kod === v.pdfStilus) ? v.pdfStilus : 'klasszikus';
+  const stilus = 'modern';
   const szin = PDF_SZINEK.some((x) => x.kod === v.pdfSzin) ? v.pdfSzin : PDF_SZINEK[0].kod;
   return `<article class="ny2 ny2-${stilus}" style="--ny-kek: ${szin}">`;
 }

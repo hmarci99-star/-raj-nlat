@@ -970,41 +970,8 @@
     .ny2-modern .ny2-osszesito { background: var(--ny-kek); color: #fff; }
     .ny2-modern .ny2-vegosszeg { color: #fff; border-top-color: rgba(255,255,255,.6); }
     .ny2-modern .ny2-osszesito p { color: rgba(255,255,255,.8); }
-    /* Elegáns: talpas betű, finom vonalak, kitöltés nélkül */
-    .ny2-elegans { font-family: Georgia, "Times New Roman", serif; }
-    .ny2-elegans .ny2-fej { border-bottom: 1px solid #1c2430; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
-    .ny2-elegans .ny2-cegnev { color: #1c2430; font-size: 17pt; letter-spacing: .08em; text-transform: uppercase; font-weight: 400; }
-    .ny2-elegans .ny2-cim { text-align: center; } .ny2-elegans .ny2-cim dl div { justify-content: center; }
-    .ny2-elegans .ny2-cim h1 { font-weight: 400; font-size: 14pt; letter-spacing: .3em; color: var(--ny-kek); }
-    .ny2-elegans .ny2-felek > div { background: none; border-top: 1px solid var(--ny-vonal); border-radius: 0; padding: 6px 0; }
-    .ny2-elegans h2 { font-weight: 400; text-transform: uppercase; letter-spacing: .12em; font-size: 10.5pt; color: #1c2430; border-bottom-color: #1c2430; }
-    .ny2-elegans h2 span { background: none; color: var(--ny-kek); width: auto; font-size: 10.5pt; }
-    .ny2-elegans h2 span::after { content: "."; }
-    .ny2-elegans .ny2-fotetelek { background: none; border-left: 2px solid var(--ny-kek); border-radius: 0; }
-    .ny2-elegans .ny2-osszesito { background: none; border: 1px solid #1c2430; border-radius: 0; }
-    .ny2-elegans .ny2-vegosszeg { color: #1c2430; border-top: 1px solid #1c2430; }
-    .ny2-elegans .ny2-marka { color: #1c2430; }
-    /* Tömör: kisebb betű, sűrűbb sorok, feltételek két oszlopban */
-    .ny2-tomor { font-size: .9em; line-height: 1.3; }
-    .ny2-tomor .ny2-fej { padding-bottom: 6px; border-bottom-width: 2px; }
-    .ny2-tomor .ny2-cegnev { font-size: 13pt; } .ny2-tomor .ny2-cim h1 { font-size: 15pt; }
-    .ny2-tomor .ny2-szakasz, .ny2-tomor .ny2-bevezeto { margin-top: 8px; }
-    .ny2-tomor h2 { font-size: 10.5pt; margin-bottom: 3px; }
-    .ny2-tomor h2 span { width: 17px; height: 17px; font-size: 8pt; }
-    .ny2-tomor .ny2-utem { margin: 3px 0 5px; }
-    .ny2-tomor ul { columns: 2; column-gap: 18px; }
-    .ny2-tomor .ny2-rendszerek { columns: 1; }
-    .ny2-tomor .ny2-feltetelek dl { grid-template-columns: 1fr 1fr; column-gap: 16px; }
-    .ny2-tomor .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; }
-    @media (max-width: 520px) { .ny2-papir .ny2-tomor ul { columns: 1; } .ny2-papir .ny2-tomor .ny2-feltetelek dl { grid-template-columns: 1fr; } }
-    #nyomtat .ny2-tomor { font-size: 9pt; }
     /* kinézet-választó az Ajánlat oldalon */
     .kinezet-valaszto { display: grid; gap: 8px; margin: 4px 0 10px; }
-    .stilus-gombok { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-    .stilus-gomb { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px 10px; min-height: 0; text-align: left;
-      border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
-    .stilus-gomb b { font-size: .92rem; } .stilus-gomb span { font-size: .76rem; color: var(--muted); }
-    .stilus-gomb[aria-pressed="true"] { border: 2px solid var(--accent); padding: 7px 9px; background: var(--accent-soft); }
     .szin-gombok { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .szin-minta-gomb { width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
     .szin-minta-gomb[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
@@ -1401,9 +1368,7 @@
       <details class="reszlet kinezet-reszlet" id="kinezet-reszlet">
         <summary>Kinézet és felépítés <span class="muted" id="kinezet-osszegzes"></span></summary>
         <div class="kinezet-valaszto">
-          <input type="hidden" form="adatok" name="vallalkozo.pdfStilus" id="pdf-stilus">
           <input type="hidden" form="adatok" name="vallalkozo.pdfSzin" id="pdf-szin">
-          <div class="stilus-gombok" id="stilus-gombok"></div>
           <label class="mezo"><span>Felépítés</span><select form="adatok" name="vallalkozo.pdfFelepites" id="pdf-felepites"></select></label>
           <div><span class="muted" style="font-size:.85rem">Szín</span><div class="szin-gombok" id="szin-gombok"></div></div>
           <p class="megj" style="margin:0">Minden ajánlatra érvényes. Az előnézet és a PDF azonnal követi.</p>
@@ -1614,6 +1579,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=8967b0eec4"></script>
+<script type="module" src="dist/app.js?v=626383b98c"></script>
 </body>
 </html>
