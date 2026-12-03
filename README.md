@@ -128,6 +128,14 @@ Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, 
 
 Az e-mailben (és a Másolás / Megosztás gombbal) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
 
+## Utókalkuláció és profit/munkanap
+
+Az Ajánlatok listában egy elfogadott munkát lenyitva az **Utókalkuláció** gombbal a munka után beírható a tényleges anyagköltség (a boltnak fizetett), a pótmunka (amit az ügyfél pluszban fizet) és az egyéb költség (fuvar, gépbérlés, segítő), plusz megjegyzés; az ablak élőben mutatja a valós profitot, az eltérést az ajánlotthoz képest és a profit/munkanapot. Ami üres, ott az ajánlat szerinti érték marad. Mentés után a listában „VALÓS” jelöléssel a valós profit látszik, és ezzel számol a bevétel, a profit, a társ része, a cél és a statisztika is (a pótmunka a munkadíjhoz és a végösszeghez adódik). A Bevétel oldalon új mutató: **Profit / munkanap** – az elvégzett munkák átlaga a kezdéssel és napokkal megadott munkákból.
+
+## Hívás és útvonal
+
+Az Ajánlat adatainál megadható a megrendelő telefonszáma. A Kezdőlap „Ma és holnap” sorainál, a naptár napi listájában és a lenyitott ajánlatnál kis gombok: **hívás** (telefonon azonnal tárcsáz) és **útvonal** (a munka helye a Google Térképen, útvonaltervezéssel). A telefonszám nem kerül az ügyfélajánlatba és az AI-hoz.
+
 ## Bolti PDF anyaglista nélkül
 
 Az Árak oldalon üres anyaglistánál is feltölthető a bolt PDF-je (bolti vagy kedvezményes): a tételei árral együtt új tételként kerülnek be az ajánlatba (az Anyag oldalon a plusz tételek közé), így a bolt listájából is indulhat egy ajánlat. A „PDF eltávolítása” ezeket is visszavonja.

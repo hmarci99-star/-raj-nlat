@@ -38,10 +38,10 @@ export function osszesites(lista, ev = 'mind') {
   const sum = (l, f) => l.reduce((t, a) => t + (f(a) || 0), 0);
   return {
     elfogadottDb: elf.length,
-    bevetel: sum(elf, (a) => a.osszeg?.vegosszeg),
-    profit: sum(elf, (a) => profit(a.osszeg)),
-    munkadij: sum(elf, (a) => a.osszeg?.munkadij),
-    anyagHaszon: sum(elf, (a) => a.osszeg?.anyagHaszon),
+    bevetel: sum(elf, (a) => valosOsszeg(a).vegosszeg),
+    profit: sum(elf, (a) => profit(valosOsszeg(a))),
+    munkadij: sum(elf, (a) => valosOsszeg(a).munkadij),
+    anyagHaszon: sum(elf, (a) => valosOsszeg(a).anyagHaszon),
     fuggoDb: fuggo.length,
     fuggoErtek: sum(fuggo, (a) => a.osszeg?.vegosszeg),
     osszesDb: evben.length,
@@ -127,6 +127,46 @@ export function listaCsoportok(lista, ma) {
   }
   const rend = (k) => (k === 'most' ? 0 : k.startsWith('ho-') ? 1 : k === 'nincs-kezdes' ? 2 : k === 'dontes' ? 3 : k === 'folyamatban' ? 4 : k === 'befejezett' ? 5 : 6);
   return [...csoportok.values()].sort((x, y) => rend(x.kod) - rend(y.kod) || x.kod.localeCompare(y.kod));
+}
+
+// ---- Utókalkuláció: a munka után a valós számok ----
+// r.utokalk: { anyag: tényleges anyagköltség (beszerzés, üres = az ajánlat szerinti), potmunka: plusz munkadíj, amit az
+// ügyfél fizet, egyeb: egyéb költség (fuvar, gépbérlés, segítő), megjegyzes }. A valós összeg ugyanolyan formájú, mint
+// az ajánlaté, így a bevétel, a profit, a társ része és a cél is ezzel számol.
+export function valosOsszeg(r) {
+  const o = r?.osszeg ?? {};
+  const u = r?.utokalk;
+  if (!u) return o;
+  const szam = (x) => (x === '' || x === null || x === undefined || !Number.isFinite(Number(x)) ? null : Number(x));
+  const anyagKoltseg = szam(u.anyag) ?? o.anyagKedvezmenyes ?? o.anyagBolti ?? 0;
+  const potmunka = szam(u.potmunka) ?? 0;
+  const egyeb = szam(u.egyeb) ?? 0;
+  return {
+    ...o,
+    munkadij: (o.munkadij ?? 0) + potmunka,
+    vegosszeg: (o.vegosszeg ?? 0) + potmunka,
+    anyagKedvezmenyes: anyagKoltseg,
+    anyagHaszon: (o.anyagBolti ?? 0) - anyagKoltseg - egyeb,
+    valos: true,
+  };
+}
+
+// Profit egy munkanapra (a kivitelezés munkanapjaiból), vagy null, ha nincs megadva a kivitelezés ideje.
+export function profitMunkanapra(r) {
+  const ido = kivitelezesIdo(r);
+  return ido ? Math.round(profit(valosOsszeg(r)) / ido.napok) : null;
+}
+
+// Az elvégzett (teljesült) munkák átlagos profitja munkanaponként: { munkanap, profit, atlag } vagy null.
+export function atlagosNapiProfit(ajanlatok, kesz) {
+  let munkanap = 0; let p = 0;
+  for (const r of ajanlatok) {
+    const ido = kivitelezesIdo(r);
+    if (!ido || !kesz(r)) continue;
+    munkanap += ido.napok;
+    p += profit(valosOsszeg(r));
+  }
+  return munkanap ? { munkanap, profit: p, atlag: Math.round(p / munkanap) } : null;
 }
 
 // Keresés névben, címben, ajánlatszámban (kis- és nagybetű, ékezet nélkül is).

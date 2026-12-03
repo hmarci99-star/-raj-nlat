@@ -9,7 +9,7 @@ import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
-import { bevetelOsszesites, teljesitesNapja, profitOsztas, celAllas } from './bevetel.js';
+import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, celAllas } from './bevetel.js';
 import { teendok, munkaSablon } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
@@ -19,7 +19,7 @@ import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemen
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, elfogadott, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
-  kivitelezesIdo, listaCsoportok, keres,
+  kivitelezesIdo, listaCsoportok, keres, valosOsszeg, profitMunkanapra, atlagosNapiProfit,
 } from './ajanlatok.js';
 
 const MENTES_KULCS = 'arajanlat.projekt';
@@ -3870,6 +3870,51 @@ function celAblak(id = null) {
 const HONAPNEV = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
 const honapSzoveg = (k) => `${k.slice(0, 4)}. ${HONAPNEV[Number(k.slice(5, 7)) - 1] ?? ''}`;
 
+// ---- Utókalkuláció: a munka után a tényleges anyagköltség, a pótmunka és az egyéb költség ----
+function utokalkAblak(id) {
+  const r = allapot.ajanlatok.find((x) => x.id === id);
+  if (!r) return;
+  const o = r.osszeg ?? {};
+  const u = r.utokalk ?? {};
+  const ido = kivitelezesIdo(r);
+  szerkesztoAblak({
+    cim: `Utókalkuláció – ${r.ugyfel || 'ajánlat'}`,
+    leiras: 'A munka után a valós számok: ezekkel számol a bevétel, a profit, a társ része és a cél is. Ami üres, ott az ajánlat szerinti érték marad.',
+    torzs: `<table class="uk-tabla"><tbody>
+        <tr><td>Munkadíj az ajánlatban</td><td class="num">${penz(o.munkadij ?? 0)}</td></tr>
+        <tr><td>Anyag (az ügyfél fizeti)</td><td class="num">${penz(o.anyagBolti ?? 0)}</td></tr>
+        <tr><td>Anyag beszerzése az ajánlat szerint</td><td class="num">${penz(o.anyagKedvezmenyes ?? o.anyagBolti ?? 0)}</td></tr>
+        <tr class="uk-fo"><td>Profit az ajánlat szerint</td><td class="num">${penz(profit(o))}</td></tr></tbody></table>
+      <label class="mezo"><span>Tényleges anyagköltség (a boltnak fizetett, bruttó)</span>
+        <input name="anyag" ${FT_MEZO} placeholder="${ezres(o.anyagKedvezmenyes ?? o.anyagBolti ?? 0)}" value="${ezres(u.anyag ?? '')}"></label>
+      <label class="mezo"><span>Pótmunka (amit az ügyfél pluszban fizet)</span><input name="potmunka" ${FT_MEZO} placeholder="0" value="${ezres(u.potmunka ?? '')}"></label>
+      <label class="mezo"><span>Egyéb költség (fuvar, gépbérlés, segítő…)</span><input name="egyeb" ${FT_MEZO} placeholder="0" value="${ezres(u.egyeb ?? '')}"></label>
+      <label class="mezo"><span>Megjegyzés</span><input name="megjegyzes" value="${escape(u.megjegyzes ?? '')}" placeholder="Pl. +1 radiátor, a csempe miatt több idom kellett"></label>
+      <p class="uk-eredmeny" aria-live="polite"></p>`,
+    torles: r.utokalk ? { felirat: 'Utókalkuláció törlése', kerdes: 'Visszaáll az ajánlat szerinti profit.', vegrehajt: () => {
+      delete r.utokalk; r.modositva = mostISO(); ajanlatokMentese(); megjelenitAjanlatok();
+    } } : null,
+    mentes: (urlap) => {
+      const ertek = (n) => (urlap.elements[n].value.trim() === '' ? '' : Math.round(ftSzam(urlap.elements[n].value)));
+      r.utokalk = { anyag: ertek('anyag'), potmunka: ertek('potmunka'), egyeb: ertek('egyeb'), megjegyzes: urlap.elements.megjegyzes.value.trim() };
+      r.modositva = mostISO();
+      ajanlatokMentese();
+      megjelenitAjanlatok();
+      return true;
+    },
+  });
+  // élő számolás: valós profit, eltérés, profit/munkanap
+  const urlap = [...document.querySelectorAll('.parbeszed-hatter')].at(-1).querySelector('form');
+  const szamol = () => {
+    const ertek = (n) => (urlap.elements[n].value.trim() === '' ? '' : ftSzam(urlap.elements[n].value));
+    const v = profit(valosOsszeg({ ...r, utokalk: { anyag: ertek('anyag'), potmunka: ertek('potmunka'), egyeb: ertek('egyeb') } }));
+    const kul = v - profit(o);
+    urlap.querySelector('.uk-eredmeny').innerHTML = `Valós profit: <b>${penz(v)}</b> <span class="${kul >= 0 ? 'ok-szoveg' : 'cel-lemarad'}">(${kul >= 0 ? '+' : ''}${penz(kul)})</span>${ido ? `<br>${ido.napok} munkanap → <b>${penz(Math.round(v / ido.napok))}</b> / munkanap` : ''}`;
+  };
+  urlap.addEventListener('input', szamol);
+  szamol();
+}
+
 // ---- Hívás és útvonal: egy koppintással hívható az ügyfél, és a munka helye megnyílik a térképen ----
 function ugyfelAdatai(id) {
   // a megnyitott ajánlatnál a mezők a frissebbek
@@ -4141,6 +4186,14 @@ function megjelenitAjanlatok() {
         <span class="kpi-al">${o.elfogadasiArany === null ? 'még nincs lezárt ajánlat' : `elfogadási arány ${Math.round(o.elfogadasiArany * 100)}%`}</span></div>
       <div class="kpi"><span class="kpi-cim">Elfogadott érték</span><span class="kpi-ertek">${penz(o.bevetel)}</span><span class="kpi-al">az elfogadott ajánlatok összesen</span></div>
       <div class="kpi"><span class="kpi-cim">Döntésre vár</span><span class="kpi-ertek">${o.fuggoDb} db</span><span class="kpi-al">${penz(o.fuggoErtek)} értékben</span></div>
+      ${(() => {
+        // az elvégzett munkák átlagos profitja munkanaponként (utókalkulációval a valós számokból)
+        const ma = maISO();
+        const evben = (r) => allapot.ajanlatEv === 'mind' || String(teljesitesNapja(r)).slice(0, 4) === allapot.ajanlatEv;
+        const n = atlagosNapiProfit(lista.filter(evben), (r) => teljesult(r, ma));
+        return `<div class="kpi"><span class="kpi-cim">Profit / munkanap</span><span class="kpi-ertek">${n ? penz(n.atlag) : '–'}</span>
+          <span class="kpi-al">${n ? `${n.munkanap} munkanap átlaga, elvégzett munkák` : 'a kezdéssel és napokkal megadott, elvégzett munkákból'}</span></div>`;
+      })()}
     </div>`;
   // Szűrők darabszámmal; a lista csoportokra bontva, kompakt sorokkal (koppintásra nyílnak a gombok).
   const kereses = allapot.ajanlatKereses ?? '';
@@ -4166,8 +4219,8 @@ function megjelenitAjanlatok() {
         <span class="ak-bal"><span class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>${r.regi ? ' <span class="cimke">régi</span>' : ''}</span>
           <span class="ak-mikor${elf && !ido ? ' ak-hiany' : ''}">${escape(mikor)}</span>
           ${r.cim ? `<span class="ak-hely">${escape(r.cim)}</span>` : ''}</span>
-        <span class="ak-jobb"><span class="ak-osszeg ak-profit-fo" title="Profit">${penz(profit(r.osszeg))}</span>
-          <span class="ak-vegosszeg">végösszeg ${penz(r.osszeg?.vegosszeg ?? 0)}</span>${allapotCimke(r.allapot)}</span>
+        <span class="ak-jobb"><span class="ak-osszeg ak-profit-fo" title="${r.utokalk ? 'Valós profit (utókalkuláció)' : 'Profit'}">${r.utokalk ? '<span class="valos-cimke">valós</span> ' : ''}${penz(profit(valosOsszeg(r)))}</span>
+          <span class="ak-vegosszeg">végösszeg ${penz(valosOsszeg(r).vegosszeg ?? 0)}</span>${allapotCimke(r.allapot)}</span>
       </button>
       ${nyitva && elf ? `<div class="ak-ido">
         <div class="mezo"><span>Időszak</span><input type="hidden" data-ak-kezd="${r.id}" value="${escape(ido?.kezd ?? '')}">
@@ -4176,6 +4229,10 @@ function megjelenitAjanlatok() {
         <label class="mezo"><span>Hány munkanap?</span><input type="number" min="1" step="1" inputmode="numeric" data-ak-napok="${r.id}" value="${ido?.napok ?? ''}" placeholder="pl. 3"></label>
         <button type="button" class="kicsi" data-ak-ido-ment="${r.id}">Mentés</button>
       </div>` : ''}
+      ${nyitva && elf ? `<div class="ak-utokalk"><span>${r.utokalk
+        ? `Ajánlott profit ${penz(profit(r.osszeg))} → <b>valós ${penz(profit(valosOsszeg(r)))}</b>${profitMunkanapra(r) !== null ? ` · ${penz(profitMunkanapra(r))}/munkanap` : ''}`
+        : `${profitMunkanapra(r) !== null ? `${penz(profitMunkanapra(r))}/munkanap (ajánlat szerint) · ` : ''}A munka után írd be a valós számokat.`}</span>
+        <button type="button" class="kicsi button" data-ak-utokalk="${r.id}" data-ikon="vegosszeg">Utókalkuláció</button></div>` : ''}
       ${nyitva ? `<div class="ak-muveletek">
         ${kapcsolatGombok(r.id)}
         ${allapotValasztoHtml(r)}
@@ -4189,7 +4246,7 @@ function megjelenitAjanlatok() {
   const csoportok = listaCsoportok(szurt, maISO());
   $('ajanlat-lista').innerHTML = szurt.length ? csoportok.map((c) => {
     const csukva = allapot.ajanlatCsoportAllapot?.[c.kod] ?? (c.csukva && !kereses);
-    const ossz = c.tetelek.reduce((t, a) => t + profit(a.osszeg), 0); // a csoport fején a profit összege
+    const ossz = c.tetelek.reduce((t, a) => t + profit(valosOsszeg(a)), 0); // a csoport fején a (valós) profit összege
     return `<li class="ak-csoport">
       <button type="button" class="ak-csoport-fej" data-ak-csoport="${c.kod}" aria-expanded="${!csukva}">
         <span class="nyil" aria-hidden="true"></span><span>${escape(c.cim)}</span><span class="ak-csoport-db">${c.tetelek.length} db · profit <b>${penz(ossz)}</b></span></button>
@@ -4283,6 +4340,8 @@ function ajanlatEsemenyek() {
       await ajanlatIdoMentes(id); // kiválasztás után azonnal mentődik
       return;
     }
+    const uk = ev.target.closest('[data-ak-utokalk]');
+    if (uk) { utokalkAblak(uk.dataset.akUtokalk); return; }
     const idoMent = ev.target.closest('[data-ak-ido-ment]');
     if (idoMent) { await ajanlatIdoMentes(idoMent.dataset.akIdoMent); return; }
     const ny = ev.target.closest('[data-ak-nyit]');

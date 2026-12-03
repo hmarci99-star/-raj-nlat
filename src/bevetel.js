@@ -3,7 +3,7 @@
 // Addig "várható". A kézi tételek (ajánlat nélküli munka, korrekció) a saját dátumukon számítanak.
 // Tiszta függvények (a "ma" kívülről jön).
 
-import { elfogadott, profit, munkanapok } from './ajanlatok.js';
+import { elfogadott, profit, munkanapok, valosOsszeg } from './ajanlatok.js';
 
 const nap = (iso) => String(iso || '').slice(0, 10);
 const honap = (iso) => String(iso || '').slice(0, 7);
@@ -58,9 +58,10 @@ export function bevetelOsszesites(ajanlatok, kezi, ev = 'mind', ma = new Date().
   const reszek = { en: 0, tars: 0, varhatoEn: 0, varhatoTars: 0 };
   for (const a of ajanlatok) {
     if (!elfogadott(a.allapot)) continue;
-    const osszeg = a.osszeg?.vegosszeg || 0;
-    const p = profit(a.osszeg);
-    const oszt = profitOsztas(a.osszeg, tars, a.adat?.adatok?.ajanlat?.tarsArany ?? '');
+    const vo = valosOsszeg(a); // utókalkuláció után a valós számok
+    const osszeg = vo.vegosszeg || 0;
+    const p = profit(vo);
+    const oszt = profitOsztas(vo, tars, a.adat?.adatok?.ajanlat?.tarsArany ?? '');
     let d = teljesitesNapja(a);
     if (a.allapot === 'kesz' && d > ma) d = nap(a.allapotValtozas || a.modositva) || d; // előbb lett kész
     if (teljesult(a, ma)) {
@@ -126,8 +127,9 @@ export function celAllas(cel, ajanlatok, kezi, ma, tars = null) {
   let tenyleges = 0; let varhato = 0;
   for (const a of ajanlatok) {
     if (!elfogadott(a.allapot)) continue;
-    const oszt = profitOsztas(a.osszeg, tars, a.adat?.adatok?.ajanlat?.tarsArany ?? '');
-    const e = ertek(a.osszeg?.vegosszeg || 0, oszt);
+    const vo = valosOsszeg(a);
+    const oszt = profitOsztas(vo, tars, a.adat?.adatok?.ajanlat?.tarsArany ?? '');
+    const e = ertek(vo.vegosszeg || 0, oszt);
     let d = teljesitesNapja(a);
     if (a.allapot === 'kesz' && d > ma) d = nap(a.allapotValtozas || a.modositva) || d;
     if (teljesult(a, ma)) { if (d >= tol && d <= ig) tenyleges += e; }

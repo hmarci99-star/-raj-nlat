@@ -91,3 +91,21 @@ test('lista csoportokra: most zajlik, következő munkák hónaponként, kezdés
   assert.deepEqual(keres(lista, 'torony').map((a) => a.id), ['nincs']);
   assert.deepEqual(keres(lista, 'ELKULD').map((a) => a.id), ['kuldve']);
 });
+
+test('utókalkuláció: valós profit (pótmunka, tényleges anyag, egyéb költség), profit/munkanap, átlag', async () => {
+  const { valosOsszeg, profitMunkanapra, atlagosNapiProfit, profit } = await import('../src/ajanlatok.js');
+  const r = { allapot: 'kesz', osszeg: { munkadij: 300000, anyagBolti: 500000, anyagKedvezmenyes: 420000, anyagHaszon: 80000, vegosszeg: 800000 },
+    adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont: '2026-12-03', idotartam: 3 } } } }; // csüt, pén, hétfő
+  assert.equal(profit(valosOsszeg(r)), 380000); // utókalkuláció nélkül az ajánlat szerinti
+  r.utokalk = { anyag: 450000, potmunka: 40000, egyeb: 10000 };
+  const v = valosOsszeg(r);
+  assert.equal(v.vegosszeg, 840000);
+  assert.equal(v.munkadij, 340000);
+  assert.equal(v.anyagHaszon, 500000 - 450000 - 10000);
+  assert.equal(profit(v), 380000); // 340 000 + 40 000
+  assert.equal(profitMunkanapra(r), Math.round(380000 / 3));
+  // üres tényleges anyag: az ajánlat szerinti beszerzés marad
+  assert.equal(valosOsszeg({ ...r, utokalk: { anyag: '', potmunka: '', egyeb: 5000 } }).anyagHaszon, 75000);
+  const atl = atlagosNapiProfit([r, { ...r, utokalk: null, adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont: '2026-12-07', idotartam: 1 } } } }], () => true);
+  assert.deepEqual(atl, { munkanap: 4, profit: 380000 + 380000, atlag: 190000 });
+});
