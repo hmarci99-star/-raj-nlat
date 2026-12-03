@@ -186,3 +186,33 @@ test('főbb tételek: berendezések, szaniterek és a drága tételek névvel, m
   ]);
   assert.deepEqual(r.map((x) => `${x.marka} ${x.nev}`), ['Geberit Duofix AP116 WC-tartály', 'Hajdu Z80 ERP villanybojler 80 l', 'Grundfos Alpha2 25-60 keringető szivattyú', 'Alföldi Bázis fali WC-csésze']);
 });
+
+test('munkaleírás az anyaglistából: javaslatok, választás, beillesztés az ütemekbe és a bevezetőbe', async () => {
+  const { munkaJavaslatok, utemekJavaslattal } = await import('../src/sablonok.js');
+  const t = (cikk, mennyiseg = 1) => ({ cikk, mennyiseg, egyseg: 'db', bolti: 1000, boltiOsszeg: 1000 * mennyiseg });
+  const anyag = [t('Rehau Rautitan Stabil cső 20x2,9 mm'), t('Rehau RX+ 16-os falikorong (1/2 col)', 4), t('Pipelife KAEM lefolyócső 50/1 m'),
+    t('Grohe Rapid SL WC-tartály (nyomólap nélkül)'), t('Alföldi Bázis fali WC-csésze'), t('Mofém Junior Evo mosdó csaptelep', 2), t('Hajdu Z80 villanybojler')];
+  const j = munkaJavaslatok(anyag);
+  assert.deepEqual(j.map((x) => x.kod), ['viz', 'alap', 'szer']);
+  const alap = j.find((x) => x.kod === 'alap').pontok.join(' | ');
+  assert.match(alap, /Rehau ötrétegű csőrendszerrel/);
+  assert.match(alap, /4 csatlakozási pont/);
+  assert.match(alap, /Falba épített WC-tartály/);
+  const szer = j.find((x) => x.kod === 'szer').pontok.join(' | ');
+  assert.match(szer, /WC-csésze felszerelése/);
+  assert.match(szer, /Csaptelepek felszerelése \(2 db\)/);
+  assert.match(szer, /Bojler felszerelése/);
+  assert.doesNotMatch(szer, /Mosdó felszerelése/); // a mosdó csaptelep nem mosdó
+  // ütembe illesztés: van "alap" ütem a munkadíjból -> oda kerül (a záró pont marad a végén), a "szer" külön blokk összeg nélkül
+  const utemek = [{ kod: 'alap', cim: 'Alapszerelés – a burkolás előtt', zaro: 'Nyomáspróba a burkolás előtt', sorok: [{}], osszeg: 300000, pontok: ['Új vízkiállások kiépítése', 'Nyomáspróba a burkolás előtt'] }];
+  const u = utemekJavaslattal(utemek, j, ['alap', 'szer']);
+  assert.deepEqual(u.map((x) => [x.kod, x.osszeg]), [['alap', 300000], ['szer', null]]);
+  assert.equal(u[0].pontok.at(-1), 'Nyomáspróba a burkolás előtt');
+  assert.equal(u[0].pontok.filter((p) => /Nyomáspróba/.test(p)).length, 1);
+  assert.deepEqual(utemekJavaslattal(utemek, j, []), utemek);
+  // a sablonban: bevezető és a munka tartalma
+  const html = ugyfelAjanlatHtml({ ...a, anyag }, { ...adatok, ajanlat: { ...adatok.ajanlat, munkaLeiras: 'alap,szer' } });
+  assert.match(html, /a következő munkákat tartalmazza: alapszerelés és szerelvényezés\./);
+  assert.match(html, /Szerelvényezés – a burkolás után/);
+  assert.match(html, /WC-csésze felszerelése/);
+});

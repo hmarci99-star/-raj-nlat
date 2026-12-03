@@ -84,7 +84,7 @@ function utemKod(sor, szakaszok = {}) {
   return 'alap';
 }
 
-const mennySzoveg = (m, e) => (e === 'db' && m === 1 ? '' : ` (${ft.format(m)} ${e})`);
+const mennySzoveg = (m, e) => ((e === 'db' || e === 'tétel') && m === 1 ? '' : ` (${ft.format(m)} ${e})`);
 
 // A munkadíj sorai ütemekbe rendezve; a vízszerelés alapszerelés helyett a kiállások felsorolása.
 export function munkaUtemek(munkadij, { szakaszok = {}, kiallasok = [] } = {}) {
@@ -98,6 +98,8 @@ export function munkaUtemek(munkadij, { szakaszok = {}, kiallasok = [] } = {}) {
     }
     for (const s of sorok) {
       if (String(s.kod).startsWith('korrekcio:')) continue; // az összegben benne van, pontként nem
+      // kézi munkadíj, amelynek a neve maga az ütem (pl. "Alapszerelés"): pontként fölösleges ismétlés
+      if (String(s.kod).startsWith('kezi:') && kisbetu(u.cim).startsWith(kisbetu(String(s.tetel).trim()))) continue;
       if (alapszereles.includes(s) && kiallasok.length) continue;
       pontok.push(`${s.tetel}${mennySzoveg(s.mennyiseg, s.egyseg)}`);
     }
@@ -217,6 +219,83 @@ function reszletesAnyaglista(anyag) {
   </div>`;
 }
 
+// ---- A munka leírása az anyaglistából: javaslatok, amelyekből egyet vagy többet választhatsz ----
+// Az anyaglista tételeiből kiolvassa, milyen munka készül (vízvezeték, lefolyó, falba épülő tartály, szaniterek,
+// fűtés, kerti csap), és ebből ajánl munkaleírást pontokba szedve. A kiválasztottak az ügyfélajánlat „A munka
+// tartalma” részébe kerülnek (a megfelelő ütembe, ha a munkadíjból már van ilyen), és a bevezetőbe.
+export const MUNKA_JAVASLAT_UTEM = { viz: 'alap', alap: 'alap', szer: 'szer', futes: 'futes', kulteri: 'egyeb' };
+export function munkaJavaslatok(anyag) {
+  const sorok = anyag.map((s) => ({ ...s, n: kisbetu(s.cikk).replace(/\([^)]*\)/g, ' ') }));
+  const van = (re) => sorok.filter((s) => re.test(s.n));
+  const db = (re) => van(re).reduce((t, s) => t + (s.egyseg === 'db' ? Number(s.mennyiseg) || 0 : 0), 0);
+  const csoportok = anyagKozerthetoen(anyag);
+  const gyarto = (cim) => csoportok.find((c) => c.cim === cim)?.gyartok?.[0] ?? '';
+  const ennyi = (n) => (n > 1 ? ` (${n} db)` : '');
+  const viz = van(/rautitan|stabil|\bpx\b|\brx\+?\b|pex|otretegu|falikorong|toldo|t-idom|presidom/);
+  const otretegu = viz.some((s) => /rautitan|stabil|otretegu|pex/.test(s.n));
+  const lefolyo = van(/lefolyo|\bka[ebr][a-z]?\b|\bkg\b|\bht\b|osszefolyo|rdst/);
+  const alap = [
+    viz.length && `Hideg- és melegvíz-vezeték kiépítése ${gyarto('Vízvezeték') ? `${gyarto('Vízvezeték')} ` : ''}${otretegu ? 'ötrétegű csőrendszerrel, préselt kötésekkel' : 'csőrendszerrel'}`,
+    db(/falikorong/) && `Vízkiállások kiépítése falban, aljzatban (${db(/falikorong/)} csatlakozási pont)`,
+    lefolyo.length && `Szennyvíz-elvezetés kiépítése tokos lefolyócsövekkel${gyarto('Lefolyó (szennyvíz)') ? ` (${gyarto('Lefolyó (szennyvíz)')})` : ''}`,
+    van(/csohej|kaiflex|tubolit/).length && 'A vízcsövek hőszigetelése',
+    van(/wc[- ]?(tartaly|szereloelem)|rapid sl|beepitheto tartaly/).length && `Falba épített WC-tartály beépítése${ennyi(db(/wc[- ]?(tartaly|szereloelem)|rapid sl|beepitheto tartaly/))}`,
+    van(/mosogep[- ]?csatlakoz|hl ?4/).length && 'Falba épített mosógép-csatlakozó (bűzzáras) beépítése',
+    van(/folyoka|osszefolyo/).length && 'Zuhanyfolyóka / padlóösszefolyó beépítése',
+  ].filter(Boolean);
+  const szer = [
+    van(/wc[- ]?csesze|\bcsesze/).length && `WC-csésze felszerelése${ennyi(db(/wc[- ]?csesze|\bcsesze/))}`,
+    van(/nyomolap/).length && 'Nyomólap felszerelése',
+    van(/^(?!.*(szifon|csaptelep|szelep|tukor|szekreny)).*(\bmosdo|kezmoso)/).length && `Mosdó felszerelése${ennyi(db(/^(?!.*(szifon|csaptelep|szelep|tukor|szekreny)).*(\bmosdo|kezmoso)/))}`,
+    van(/csaptelep/).length && `Csaptelepek felszerelése${ennyi(db(/csaptelep/))}`,
+    van(/zuhanyszett|zuhanyrendszer|zuhanykabin|zuhanyfal|zuhanyajto/).length && 'Zuhanyrendszer / zuhanykabin felszerelése',
+    van(/bojler|vizmelegito/).length && 'Bojler felszerelése és bekötése',
+    van(/sarokszelep|flexibilis|bekotocso/).length && 'Sarokszelepek és bekötőcsövek felszerelése',
+    van(/szifon/).length && 'Szifonok bekötése',
+    van(/mosogatotalca/).length && 'Mosogatótálca bekötése',
+  ].filter(Boolean);
+  const futes = [
+    van(/radiator/).length && `Radiátorok felszerelése és bekötése${ennyi(db(/radiator/))}`,
+    van(/padlofut/).length && 'Padlófűtés-körök kiépítése',
+    van(/oszto[- ]?gyujto/).length && 'Osztó-gyűjtő beépítése',
+    van(/termosztat|termofej/).length && 'Termosztatikus szelepek, fejek felszerelése',
+    van(/kazan|hoszivattyu|puffer/).length && 'A hőtermelő bekötése',
+    van(/tagulasi|keringeto/).length && 'Tágulási tartály, keringető szivattyú beépítése',
+  ].filter(Boolean);
+  const kulteri = [van(/fagybiztos|kifolyoszelep|kerti ?csap/).length && 'Fagybiztos kültéri (kerti) csap kiépítése'].filter(Boolean);
+  const lista = [];
+  if (alap.length || szer.length) lista.push({ kod: 'viz', cim: 'Vízszerelés', leiras: 'egyben, ütemek nélkül', pontok: [...alap, ...szer, 'Nyomáspróba, beüzemelés, tömörség-ellenőrzés'] });
+  if (alap.length) lista.push({ kod: 'alap', cim: 'Alapszerelés – a burkolás előtt', leiras: 'csövek, lefolyók, falba épülő elemek', pontok: [...alap, 'Nyomáspróba a burkolás előtt'] });
+  if (szer.length) lista.push({ kod: 'szer', cim: 'Szerelvényezés – a burkolás után', leiras: 'szaniterek, csaptelepek, bekötések', pontok: [...szer, 'Beüzemelés, tömörség-ellenőrzés'] });
+  if (futes.length) lista.push({ kod: 'futes', cim: 'Fűtésszerelés', leiras: 'radiátorok, padlófűtés, hőtermelő', pontok: [...futes, 'A rendszer feltöltése, légtelenítése, nyomáspróba'] });
+  if (kulteri.length) lista.push({ kod: 'kulteri', cim: 'Kültéri munkák', leiras: 'kerti csap', pontok: kulteri });
+  return lista;
+}
+
+// A kiválasztott javaslatok beépítése a munkadíj ütemeibe: ha van ilyen ütem, a pontjai közé (ismétlés nélkül,
+// a záró pont elé); ha nincs, külön blokk összeg nélkül. valasztott: ['alap', 'szer'] stb.
+export function utemekJavaslattal(utemek, javaslatok, valasztott) {
+  const ki = javaslatok.filter((j) => valasztott.includes(j.kod));
+  if (!ki.length) return utemek;
+  const lista = utemek.map((u) => ({ ...u, pontok: [...u.pontok] }));
+  const sorrend = ['alap', 'szer', 'futes', 'egyeb'];
+  for (const j of ki) {
+    const cel = lista.find((u) => u.kod === MUNKA_JAVASLAT_UTEM[j.kod]);
+    if (cel) {
+      const zaro = cel.zaro && cel.pontok.at(-1) === cel.zaro ? cel.pontok.pop() : null;
+      for (const pt of j.pontok) {
+        if (/^(nyomasproba|beuzemeles)/i.test(kisbetu(pt)) && zaro) continue; // az ütemnek már van záró pontja
+        if (!cel.pontok.some((x) => kisbetu(x) === kisbetu(pt))) cel.pontok.push(pt);
+      }
+      if (zaro) cel.pontok.push(zaro);
+    } else {
+      lista.push({ kod: j.kod === 'viz' ? 'viz' : MUNKA_JAVASLAT_UTEM[j.kod], cim: j.cim, pontok: [...j.pontok], sorok: [], osszeg: null, javaslat: true });
+    }
+  }
+  const hely = (u) => { const i = sorrend.indexOf(u.kod === 'viz' ? 'alap' : u.kod); return i < 0 ? 9 : i; };
+  return lista.sort((x, y) => hely(x) - hely(y));
+}
+
 // "Kiss Ádám" -> tegezve "Szia Ádám!", magázva "Tisztelt Kiss Ádám!"
 export function megszolitas(nev, mod = 'magazo') {
   const n = String(nev ?? '').trim();
@@ -237,7 +316,10 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const tegez = aj.megszolitas === 'tegezo';
   const ervenyes = hozzaadNap(aj.datum, aj.ervenyesNap);
   const hely = u.munkaHelye || u.cim;
-  const utemek = munkaUtemek(a.munkadij, opciok);
+  const javaslatok = munkaJavaslatok(a.anyag);
+  const valasztottMunkak = String(aj.munkaLeiras ?? '').split(',').filter(Boolean);
+  const utemek = utemekJavaslattal(munkaUtemek(a.munkadij, opciok), javaslatok, valasztottMunkak);
+  const munkaNevek = javaslatok.filter((j) => valasztottMunkak.includes(j.kod)).map((j) => j.cim.split(' – ')[0].toLowerCase());
   const tetelesMunka = aj.munkadijTetelesen === 'igen';
   // 'igen': kompakt részletes lista (tételek, mennyiség) az anyag részben; 'arakkal': tételes melléklet árakkal, külön oldalon
   const reszletesAnyag = aj.anyagTetelesen === 'igen';
@@ -250,7 +332,8 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     : 'Az ajánlat elfogadása és a munkaterület átadása után, előre egyeztetett időpontban.';
   const idotartam = aj.kivitelezesiIdo || (napok ? `${napok} munkanap` : '');
   const bevezeto = aj.bevezeto?.trim()
-    || `Köszönöm a megkeresést. A helyszíni felmérés és a megbeszéltek alapján ${tegez ? 'elküldöm' : 'az alábbiakban küldöm'} az ajánlatot${hely ? ` a(z) ${hely} címen végzendő munkára` : ''}.`;
+    || `Köszönöm a megkeresést. A helyszíni felmérés és a megbeszéltek alapján ${tegez ? 'elküldöm' : 'az alábbiakban küldöm'} az ajánlatot${hely ? ` a(z) ${hely} címen végzendő munkára` : ''}.${munkaNevek.length
+      ? ` Az ajánlat a következő munkákat tartalmazza: ${munkaNevek.length > 1 ? `${munkaNevek.slice(0, -1).join(', ')} és ${munkaNevek.at(-1)}` : munkaNevek[0]}.` : ''}`;
   const zaras = tegez
     ? 'Kérlek, nézd át az ajánlatot. Ha a tartalom és az ütemezés megfelel, jelezz vissza, és egyeztetjük a kezdés időpontját.'
     : 'Kérem, tekintse át az ajánlatot. Ha a tartalom és az ütemezés megfelel, jelezzen vissza, és egyeztetjük a kezdés időpontját.';
@@ -297,8 +380,8 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${utemek.length ? `<section class="ny2-szakasz">
       <h2><span>1</span>A munka tartalma</h2>
       ${utemek.map((x) => `<div class="ny2-utem">
-        <div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3><span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>
-        ${tetelesMunka ? munkaTabla(x) : `<ul>${x.pontok.map((pt) => `<li>${escape(pt)}</li>`).join('')}</ul>`}
+        <div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3>${x.osszeg === null ? '' : `<span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span>`}</div>
+        ${tetelesMunka && x.sorok.length ? munkaTabla(x) : `<ul>${x.pontok.map((pt) => `<li>${escape(pt)}</li>`).join('')}</ul>`}
       </div>`).join('')}
       <div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span data-ossz="munkadij">${penz(a.munkadij.osszesen)}</span></div>
     </section>` : ''}
@@ -316,7 +399,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     </section>` : ''}
 
     <section class="ny2-osszesito">
-      ${utemek.map((x) => `<div><span>${escape(x.cim.split(' – ')[0])}</span><span data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>`).join('')}
+      ${utemek.filter((x) => x.osszeg !== null).map((x) => `<div><span>${escape(x.cim.split(' – ')[0])}</span><span data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>`).join('')}
       ${a.anyag.length ? `<div><span>Anyag</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>` : ''}
       <div class="ny2-vegosszeg"><span>Fizetendő végösszeg</span><span data-ossz="vegosszeg">${penz(a.vegosszeg)}</span></div>
       <p>Alanyi adómentes, az árak ÁFA-t nem tartalmaznak.</p>

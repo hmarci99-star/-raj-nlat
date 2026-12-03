@@ -3,7 +3,7 @@ import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProj
 import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
-import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
+import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
 import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
@@ -2657,11 +2657,46 @@ function ugyfelEmailFrissites() {
   $('email-ugyfel').title = level.cimzett ? `Címzett: ${level.cimzett}` : 'Az ügyfél e-mail címét az Ajánlat adatainál adhatod meg';
 }
 
+// Az anyaglista alapján javasolt munkaleírások (Vízszerelés, Alapszerelés, Szerelvényezés…), egy vagy több választható.
+function megjelenitMunkaJavaslat(a) {
+  const hol = $('munka-javaslat');
+  const javaslatok = munkaJavaslatok(a.anyag);
+  if (!javaslatok.length) { hol.innerHTML = ''; return; }
+  const valasztott = String(adatokForm.elements['ajanlat.munkaLeiras'].value || '').split(',').filter(Boolean);
+  hol.innerHTML = `<div class="munka-javaslat"><h3>A munka leírása az anyaglista alapján</h3>
+    <p class="megj">Az anyaglistából ezeket a munkákat ismertem fel. Jelöld be, melyik szerepeljen az ajánlatban (egy vagy több) – a pontjai a „Munka tartalma” részbe és a bevezetőbe kerülnek.</p>
+    <div class="mj-lista">${javaslatok.map((j) => {
+      const be = valasztott.includes(j.kod);
+      return `<label class="mj-opcio${be ? ' valasztva' : ''}"><input type="checkbox" data-mj="${j.kod}"${be ? ' checked' : ''}>
+        <span><b>${escape(j.cim)}</b><span class="muted">${escape(j.leiras)}</span>
+        <span class="mj-elonezet">${escape(j.pontok.slice(0, 3).join(' · '))}${j.pontok.length > 3 ? ` · +${j.pontok.length - 3}` : ''}</span></span></label>`;
+    }).join('')}</div></div>`;
+}
+
+function munkaJavaslatEsemeny() {
+  $('munka-javaslat').addEventListener('change', (ev) => {
+    const cb = ev.target.closest('[data-mj]');
+    if (!cb) return;
+    const mezo = adatokForm.elements['ajanlat.munkaLeiras'];
+    let lista = String(mezo.value || '').split(',').filter(Boolean).filter((k) => k !== cb.dataset.mj);
+    if (cb.checked) {
+      // a „Vízszerelés (egyben)” és az ütemenkénti leírás (alap-, szerelvényezés) kizárja egymást, hogy ne ismétlődjön
+      if (cb.dataset.mj === 'viz') lista = lista.filter((k) => !['alap', 'szer'].includes(k));
+      if (['alap', 'szer'].includes(cb.dataset.mj)) lista = lista.filter((k) => k !== 'viz');
+      lista.push(cb.dataset.mj);
+    }
+    mezo.value = lista.join(',');
+    adatokForm.dispatchEvent(new Event('input'));
+    megjelenitKimenetek();
+  });
+}
+
 function megjelenitKimenetek() {
   megjelenitBecsles();
   megjelenitBoltok();
   if (!allapot.munkadij) return;
   const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak);
+  megjelenitMunkaJavaslat(a);
   ugyfelEmailFrissites();
   // A fülön: hány tételnek van már bolti ára (a teljes listából).
   const n = allapot.anyag.sorok.length;
@@ -3149,7 +3184,7 @@ function munkaBetoltes(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   $('bolt-valasz').value = '';
@@ -4606,6 +4641,7 @@ async function indit() {
   if (!allapot.ajanlatok.some((a) => a.id === allapot.aktualisId)) allapot.aktualisId = null;
   ajanlatEsemenyek();
   gnaptarEsemenyek();
+  munkaJavaslatEsemeny();
   kezdolapEsemenyek();
   feladatEsemenyekBekotes();
   naptarNezetEsemenyek();

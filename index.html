@@ -746,6 +746,16 @@
     .ny2-papir.szerkesztheto { outline: 3px dashed var(--accent); outline-offset: 3px; cursor: text; }
     .ny2-papir.szerkesztheto:focus { outline-style: solid; }
     .szerk-gombok { margin: 8px 0 0; }
+    .munka-javaslat { margin: 4px 0 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--bg); border: 1px solid var(--line); }
+    .munka-javaslat h3 { margin: 0 0 2px; font-size: .92rem; }
+    .munka-javaslat .megj { margin: 0 0 8px; }
+    .mj-lista { display: grid; gap: 6px; }
+    .mj-opcio { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
+    .mj-opcio input { margin-top: 3px; flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+    .mj-opcio > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .mj-opcio .muted { font-size: .8rem; }
+    .mj-elonezet { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .mj-opcio.valasztva { border-color: var(--accent); background: var(--accent-soft); }
     .ny2-papir.szerkesztheto [data-ossz] { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; border-radius: 4px; }
     .ny2-papir.szerkesztheto [data-ossz]:hover { background: #fff3c4; }
     .szerk-tipp { margin: 4px 0 0; }
@@ -1163,6 +1173,8 @@
 
     <section class="kartya szakasz" data-szakasz="ugyfelajanlat">
       <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
+      <input type="hidden" form="adatok" name="ajanlat.munkaLeiras">
+      <div id="munka-javaslat"></div>
       <div id="ugyfel"></div>
       <div id="ugyfel-elonezet"></div>
       <div class="actions">
@@ -1330,6 +1342,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=55c2d7c05c"></script>
+<script type="module" src="dist/app.js?v=7f734ec977"></script>
 </body>
 </html>
