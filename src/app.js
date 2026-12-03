@@ -13,6 +13,7 @@ import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, celAllas }
 import { teendok, munkaSablon } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
+import { frissitesFigyeles, frissites } from './frissites.js';
 import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok } from './feladatok.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
 import { driveMentes, driveMentesek, driveLetoltes } from './gnaptar.js';
@@ -209,6 +210,11 @@ function nezetek() {
   $('menu-gomb').addEventListener('click', () => (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()));
   $('menu-bezar').addEventListener('click', menuZaras);
   $('haz-gomb').addEventListener('click', () => nezetValtas('kezdolap'));
+  // új verzió: sáv a lap tetején, egy koppintással frissít (a mentett adatok megmaradnak)
+  frissitesFigyeles((uj) => {
+    $('frissites-sav').hidden = false;
+    $('frissites-most').onclick = () => frissites(uj);
+  });
   huzasLapozas();
   $('menu-hatter').addEventListener('click', menuZaras);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menuZaras(); });

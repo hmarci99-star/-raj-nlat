@@ -126,6 +126,7 @@
     .mentes-sav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px;
       padding: 10px 14px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); font-weight: 600; }
     .mentes-sav-gombok { display: flex; gap: 6px; }
+    .mentes-sav.frissites-sav { background: var(--accent-soft); color: var(--text); }
     .mentes-sav.mentes-sav-hiba { background: var(--danger-bg, #fde8e8); color: var(--danger, #b42318); }
     .rejtett-lista { display: flex; flex-direction: column; gap: 4px; }
     .regi-urlap { max-width: 720px; }
@@ -954,6 +955,10 @@
 </nav>
 
 <main>
+  <div id="frissites-sav" class="mentes-sav frissites-sav" role="status" hidden>
+    <span>Új verzió érhető el az alkalmazásból.</span>
+    <span class="mentes-sav-gombok"><button type="button" class="kicsi" id="frissites-most">Frissítés</button></span>
+  </div>
   <div id="mentes-emlekezteto" class="mentes-sav" role="status" hidden>
     <span id="mentes-emlekezteto-szoveg"></span>
     <span class="mentes-sav-gombok"><button type="button" class="kicsi" id="mentes-most">Mentés most</button>
@@ -1382,6 +1387,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=00e85d4a12"></script>
+<script type="module" src="dist/app.js?v=1be9389693"></script>
 </body>
 </html>
