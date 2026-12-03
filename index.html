@@ -398,6 +398,15 @@
     .kezdo-sor .muted { font-size: .84rem; }
     .kezdo-chip { flex: none; font-size: .7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
     .kezdo-chip.halvany { background: var(--bg); color: var(--muted); }
+    .kezdo-chip.lejart { background: var(--error-bg); color: var(--error); }
+    .kezdo-ma-fej { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .kezdo-ma-fej h3 { margin: 0; }
+    .kezdo-feladat { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+    .kezdo-lista li.kezdo-feladat:last-child { border-bottom: 0; }
+    .kezdo-feladat .kezdo-sor { border-bottom: 0; flex: 1; min-width: 0; }
+    .feladat-pipa { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--szin-feladat, #a855f7);
+      background: none; cursor: pointer; }
+    .feladat-pipa:active { background: var(--szin-feladat, #a855f7); }
     .kezdo-tobb { display: block; margin-top: 6px; font-size: .85rem; }
     .kezdo-honap .celok { margin-top: 10px; }
     .kezdo-honap-lab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
@@ -454,6 +463,9 @@
     .nn-jel { display: block; height: 5px; border-radius: 3px; background: var(--muted); }
     .nn-jel.kivitelezes { background: var(--accent); }
     .nn-jel.felmeres { background: #c27c00; }
+    .nn-jel.feladat { background: #a855f7; }
+    .naptar-esemeny.feladat { border-left: 3px solid #a855f7; }
+    .naptar-esemeny.feladat.kesz .naptar-cim { text-decoration: line-through; opacity: .6; }
     .nn-jel.google { background: var(--muted); opacity: .55; }
     .idoszak-valaszto { max-width: 420px; }
     .idoszak-valaszto > h2 { margin: 0 0 6px; }
@@ -915,9 +927,9 @@
   <!-- Kezdőlap -->
   <div class="nezet" id="nezet-kezdolap" hidden>
     <p class="kezdo-datum" id="kezdo-datum"></p>
+    <div class="kezdo-racs" id="kezdo-racs"></div>
     <section class="kartya kezdo-kartya" id="kezdo-ma"></section>
     <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap"></section>
-    <div class="kezdo-racs" id="kezdo-racs"></div>
   </div>
 
   <!-- 1. Projekt -->
@@ -1318,6 +1330,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=cedf0a1542"></script>
+<script type="module" src="dist/app.js?v=6909dbba01"></script>
 </body>
 </html>

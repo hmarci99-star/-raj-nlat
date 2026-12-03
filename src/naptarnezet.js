@@ -70,8 +70,10 @@ export function ajanlatEsemenyek(ajanlatok) {
 // Az ajánlatok eseményei + a Google Naptár többi eseménye. Az appból felvitt Google-eseményt (arajanlatId) nem
 // duplázza: az ajánlat saját adata a frissebb.
 export function osszefesul(sajat, google = []) {
-  const idk = new Set(sajat.map((e) => e.arajanlatId));
-  return [...sajat, ...google.filter((e) => !idk.has(e.extendedProperties?.private?.arajanlatId)).map((e) => ({ ...e, forras: 'google' }))];
+  const idk = new Set(sajat.map((e) => e.arajanlatId).filter(Boolean));
+  const feladatIdk = new Set(sajat.map((e) => e.feladatId).filter(Boolean));
+  return [...sajat, ...google.filter((e) => !idk.has(e.extendedProperties?.private?.arajanlatId)
+    && !feladatIdk.has(e.extendedProperties?.private?.arajanlatFeladat)).map((e) => ({ ...e, forras: 'google' }))];
 }
 
 // Két nap között hány munkanap van (mindkettőt beleszámolva, hétvége nélkül): csüt–hétfő -> 3. Fordított sorrendnél is.

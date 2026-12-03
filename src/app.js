@@ -13,6 +13,7 @@ import { bevetelOsszesites, teljesitesNapja, profitOsztas, celAllas } from './be
 import { teendok, munkaSablon } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
+import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok } from './feladatok.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
 import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
@@ -32,6 +33,7 @@ const TARS_KULCS = 'arajanlat.tars'; // { sajatNev, tarsNev, munkaSzazalek, anya
 const PROFIL_KULCS = 'arajanlat.profil'; // 'kozos' | 'en' | 'tars' // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
+const FELADAT_KULCS = 'arajanlat.feladatok'; // saját feladatok: [{ id, nev, datum, ido?, megjegyzes?, kesz?, naptarEsemeny? }]
 const GNAPTAR_KULCS = 'arajanlat.gnaptar'; // { clientId, naptarId } – a Google Naptár összekötés beállítása (nem titkos)
 const AI_KULCS = 'arajanlat.ai'; // { url, jelszo, modell } – csak ezen az eszközön, a mentésbe nem kerül
 const AI_ELUTASITOTT_KULCS = 'arajanlat.ai-elutasitott'; // a be nem pipált javaslatok neve, hogy ne jöjjenek újra
@@ -2115,12 +2117,12 @@ async function naptarNezetFrissites(googleBetoltes = false) {
   const racs = honapRacs(ev, ho);
   const kulcs = `${ev}-${String(ho).padStart(2, '0')}`;
   const google = googleHonapok.get(kulcs)?.esemenyek ?? [];
-  const esemenyek = osszefesul(ajanlatNaptarEsemenyek(allapot.ajanlatok), google);
+  const esemenyek = osszefesul([...ajanlatNaptarEsemenyek(allapot.ajanlatok), ...feladatNaptarEsemenyek(feladatok())], google);
   const napok = new Map(napokraBontas(esemenyek, racs[0].nap, 42).map((n) => [n.nap, n.esemenyek]));
   const ma = maNap();
   const honapNev = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long' }).format(new Date(Date.UTC(ev, ho - 1, 15)));
   const jelek = (lista) => {
-    const tipus = (e) => (e.forras === 'ajanlat' ? e.tipus : 'google');
+    const tipus = (e) => (e.forras === 'ajanlat' ? e.tipus : e.forras === 'feladat' ? 'feladat' : 'google');
     const mutat = lista.slice(0, 3).map((e) => `<span class="nn-jel ${tipus(e)}"></span>`).join('');
     return mutat + (lista.length > 3 ? `<span class="nn-tobb">+${lista.length - 3}</span>` : '');
   };
@@ -2138,7 +2140,7 @@ async function naptarNezetFrissites(googleBetoltes = false) {
         return `<button type="button" class="nn-nap ${osztaly}" data-nn-nap="${d.nap}" aria-label="${d.nap}${l.length ? `, ${l.length} bejegyzés` : ''}">
           <span class="nn-szam">${Number(d.nap.slice(8))}</span>${jelek(l)}</button>`;
       }).join('')}</div>
-    <div class="nn-jelmagyarazat"><span><i class="nn-jel kivitelezes"></i>Kivitelezés</span><span><i class="nn-jel felmeres"></i>Felmérés</span>${be ? '<span><i class="nn-jel google"></i>Google Naptár</span>' : ''}</div>
+    <div class="nn-jelmagyarazat"><span><i class="nn-jel kivitelezes"></i>Kivitelezés</span><span><i class="nn-jel felmeres"></i>Felmérés</span><span><i class="nn-jel feladat"></i>Feladat</span>${be ? '<span><i class="nn-jel google"></i>Google Naptár</span>' : ''}</div>
     ${be && !vanToken() ? `<div class="actions kicsi-gombok"><button type="button" class="kicsi" data-gnaptar="csatlakozas" data-ikon="naptar">Csatlakozás a Google Naptárhoz</button>
       <span class="muted">${escape(naptarCache.hiba || 'a többi eseményed is itt látszik')}</span></div>` : ''}`;
   // a kiválasztott nap
@@ -2152,6 +2154,9 @@ async function naptarNezetFrissites(googleBetoltes = false) {
     }
     const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(e.summary || '(nincs cím)')}
       ${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}${e.forras === 'ajanlat' ? allapotCimke(e.allapot) : ''}</span>`;
+    if (e.forras === 'feladat') {
+      return `<li><button type="button" class="naptar-esemeny feladat${e.kesz ? ' kesz' : ''}" data-feladat-szerk="${escape(e.feladatId)}" title="Feladat szerkesztése">${belso}</button></li>`;
+    }
     return e.forras === 'ajanlat'
       ? `<li><button type="button" class="naptar-esemeny sajat ${e.tipus}" data-teendo-nyit="${escape(e.arajanlatId)}" title="Az ajánlat megnyitása">${belso}</button></li>`
       : `<li><div class="naptar-esemeny">${belso}</div></li>`;
@@ -3823,6 +3828,89 @@ function celAblak(id = null) {
 const HONAPNEV = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
 const honapSzoveg = (k) => `${k.slice(0, 4)}. ${HONAPNEV[Number(k.slice(5, 7)) - 1] ?? ''}`;
 
+// ---- Saját feladatok ----
+const feladatok = () => (betoltMentett(FELADAT_KULCS) ?? []).filter((f) => f?.id && f.nev);
+const feladatokMentese = (lista) => ment(FELADAT_KULCS, lista);
+function feladatFrissites() {
+  if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
+  if (!$('nezet-naptar').hidden) naptarNezetFrissites();
+}
+
+// A Google Naptárba (ha be van állítva): létrehozás / frissítés / törlés. Belépést kérhet (gombnyomásból hívva).
+async function feladatGoogle(f, { torles = false } = {}) {
+  if (!gnaptarBe()) return '';
+  if (!vanToken() && !(await gnaptarCsatlakozas())) return 'A Google Naptárba nem került: nem sikerült csatlakozni.';
+  const naptarId = gnaptarBeallitas().naptarId;
+  try {
+    if (torles) { if (f.naptarEsemeny) await esemenyTorol(naptarId, f.naptarEsemeny).catch((err) => { if (!err.nincsMeg) throw err; }); return ''; }
+    let kesz;
+    if (f.naptarEsemeny) {
+      try { kesz = await esemenyFrissit(naptarId, f.naptarEsemeny, feladatEsemeny(f)); } catch (err) { if (!err.nincsMeg) throw err; kesz = await esemenyLetrehoz(naptarId, feladatEsemeny(f)); }
+    } else kesz = await esemenyLetrehoz(naptarId, feladatEsemeny(f));
+    const lista = feladatok();
+    const x = lista.find((y) => y.id === f.id);
+    if (x) { x.naptarEsemeny = kesz.id; feladatokMentese(lista); }
+    googleHonapok.clear();
+    naptarCache.mikor = 0;
+    return '';
+  } catch (err) {
+    return `A Google Naptárba nem került: ${err instanceof BelepesKell ? 'csatlakozz újra.' : err.message}`;
+  }
+}
+
+function feladatAblak(id = null) {
+  const f = feladatok().find((x) => x.id === id) ?? { nev: '', datum: maISO(), ido: '', megjegyzes: '' };
+  const google = gnaptarBe();
+  szerkesztoAblak({
+    cim: id ? 'Feladat' : 'Új feladat',
+    leiras: google ? 'Megjelenik a Kezdőlapon (ma / holnap), az app naptárában és a Google Naptáradban is.' : 'Megjelenik a Kezdőlapon (ma / holnap) és az app naptárában.',
+    torzs: `<label class="mezo"><span>Mit kell csinálni?</span><input name="nev" required value="${escape(f.nev)}" placeholder="Pl. anyagot elhozni a boltból, visszahívni Kiss Bélát"></label>
+      <div class="harmas">
+        <label class="mezo"><span>Nap</span><input name="datum" type="date" required value="${escape(f.datum)}"></label>
+        <label class="mezo"><span>Időpont (nem kötelező)</span><input name="ido" type="time" value="${escape(f.ido ?? '')}"></label>
+      </div>
+      <label class="mezo"><span>Megjegyzés (nem kötelező)</span><input name="megjegyzes" value="${escape(f.megjegyzes ?? '')}" placeholder="Pl. hely, telefonszám"></label>
+      ${id ? `<label class="check"><input type="checkbox" name="kesz"${f.kesz ? ' checked' : ''}><span>Kész</span></label>` : ''}`,
+    torles: id ? { felirat: 'Feladat törlése', kerdes: 'Törlöd ezt a feladatot?', vegrehajt: () => {
+      feladatokMentese(feladatok().filter((x) => x.id !== id));
+      feladatGoogle(f, { torles: true });
+      feladatFrissites();
+    } } : null,
+    mentes: (urlap) => {
+      const lista = feladatok();
+      const uj = { ...f, id: f.id ?? `f${ujAzonosito()}`, nev: urlap.elements.nev.value.trim(), datum: urlap.elements.datum.value || maISO(),
+        ido: urlap.elements.ido.value, megjegyzes: urlap.elements.megjegyzes.value.trim(), kesz: urlap.elements.kesz?.checked ?? false };
+      if (!uj.nev) return false;
+      const i = lista.findIndex((x) => x.id === uj.id);
+      if (i >= 0) lista[i] = uj; else lista.push(uj);
+      feladatokMentese(lista);
+      feladatFrissites();
+      feladatGoogle(uj).then((hiba) => { if (hiba) kerdes({ cim: 'Google Naptár', szoveg: hiba, gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] }); feladatFrissites(); });
+      return true;
+    },
+  });
+}
+
+function feladatKesz(id) {
+  const lista = feladatok();
+  const f = lista.find((x) => x.id === id);
+  if (!f) return;
+  f.kesz = true;
+  feladatokMentese(lista);
+  feladatFrissites();
+  if (f.naptarEsemeny && vanToken()) feladatGoogle(f); // a Google-ben „✓” kerül a cím elé
+}
+
+function feladatEsemenyekBekotes() {
+  document.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-feladat-uj]')) { feladatAblak(); return; }
+    const k = ev.target.closest('[data-feladat-kesz]');
+    if (k) { feladatKesz(k.dataset.feladatKesz); return; }
+    const sz = ev.target.closest('[data-feladat-szerk]');
+    if (sz) feladatAblak(sz.dataset.feladatSzerk);
+  });
+}
+
 // ---- Kezdőlap: ma és holnap, a hónap bevétele, csempék minden funkcióhoz ----
 function megjelenitKezdolap() {
   if (!$('nezet-kezdolap')) return;
@@ -3839,10 +3927,16 @@ function megjelenitKezdolap() {
     return `<li><div class="kezdo-sor"><span><b>${escape(e.summary || '(nincs cím)')}</b><span class="muted">${escape(egesznapos ? 'egész nap' : oraPerc(kezd))}${e.location ? ` · ${escape(e.location)}` : ''} · Google Naptár</span></span>
       <span class="kezdo-chip${nap === ma ? '' : ' halvany'}">${nap === ma ? 'MA' : 'HOLNAP'}</span></div></li>`;
   };
-  $('kezdo-ma').innerHTML = `<h3>Ma és holnap</h3>
-    ${kozeli.length || google.length ? `<ul class="kezdo-lista">
+  const sajatFeladatok = kozeliFeladatok(feladatok(), ma);
+  const feladatChip = { lejart: '<span class="kezdo-chip lejart">LEJÁRT</span>', ma: '<span class="kezdo-chip">MA</span>', holnap: '<span class="kezdo-chip halvany">HOLNAP</span>' };
+  const feladatSor = (f) => `<li class="kezdo-feladat"><button type="button" class="feladat-pipa" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>
+      <button type="button" class="kezdo-sor" data-feladat-szerk="${f.id}"><span><b>${escape(f.nev)}</b><span class="muted">Feladat${f.ido ? ` · ${escape(f.ido)}` : ''}${f.mikor === 'lejart' ? ` · ${escape(datumRovid(f.datum))}` : ''}${f.megjegyzes ? ` · ${escape(f.megjegyzes)}` : ''}</span></span>${feladatChip[f.mikor]}</button></li>`;
+  $('kezdo-ma').innerHTML = `<div class="kezdo-ma-fej"><h3>Ma és holnap</h3><button type="button" class="kicsi button" data-feladat-uj data-ikon="plusz">Feladat</button></div>
+    ${kozeli.length || google.length || sajatFeladatok.length ? `<ul class="kezdo-lista">
+      ${sajatFeladatok.filter((f) => f.mikor !== 'holnap').map(feladatSor).join('')}
       ${kozeli.map((t) => `<li><button type="button" class="kezdo-sor" data-teendo-nyit="${t.id}"><span><b>${escape(t.szoveg)}</b>${t.al ? `<span class="muted">${escape(t.al)}</span>` : ''}</span>${chip(t)}</button></li>`).join('')}
-      ${google.map(googleSor).join('')}</ul>` : '<p class="muted" style="margin:4px 0 0">Ma és holnap nincs bejegyzés, és nincs sürgős teendő.</p>'}
+      ${google.map(googleSor).join('')}
+      ${sajatFeladatok.filter((f) => f.mikor === 'holnap').map(feladatSor).join('')}</ul>` : '<p class="muted" style="margin:4px 0 0">Ma és holnap nincs bejegyzés, és nincs sürgős teendő. A „+ Feladat” gombbal saját feladatot is felvehetsz.</p>'}
     ${lista.length > kozeli.length ? `<button type="button" class="link-gomb kezdo-tobb" data-kezdo-ugras="ajanlatok">Minden teendő (${lista.length})</button>` : ''}`;
   // a hónap bevétele (cél nélkül)
   const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, ma.slice(0, 4), ma, tarsBeallitas());
@@ -4155,7 +4249,7 @@ function ajanlatEsemenyek() {
   $('mentes-fajlba').addEventListener('click', () => {
     if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
     const tartalom = exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok() });
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok() });
     const nev = `arajanlatok-${maISO()}.json`;
     const kesz = () => {
       try { localStorage.setItem(MENTES_IDO_KULCS, String(Date.now())); localStorage.removeItem(MENTES_HALASZT_KULCS); } catch { /* nem kötelező */ }
@@ -4216,6 +4310,7 @@ function ajanlatEsemenyek() {
       for (const k of r.beallitasok.bevetelek ?? []) if (k?.id && !allapot.bevetelek.some((x) => x.id === k.id)) allapot.bevetelek.push(k);
       if (r.beallitasok.tars?.tarsNev && !tarsBeallitas()) ment(TARS_KULCS, r.beallitasok.tars);
       if (Array.isArray(r.beallitasok.celok) && !celok().length) ment(CEL_KULCS, r.beallitasok.celok);
+      if (Array.isArray(r.beallitasok.feladatok) && !feladatok().length) ment(FELADAT_KULCS, r.beallitasok.feladatok);
       { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
       ment(BEVETEL_KULCS, allapot.bevetelek);
       if (typeof r.beallitasok.foglalasSablon === 'string' && !betoltMentett(FOGLALAS_SABLON_KULCS)) ment(FOGLALAS_SABLON_KULCS, r.beallitasok.foglalasSablon);
@@ -4510,6 +4605,7 @@ async function indit() {
   ajanlatEsemenyek();
   gnaptarEsemenyek();
   kezdolapEsemenyek();
+  feladatEsemenyekBekotes();
   naptarNezetEsemenyek();
   ugyfelSzerkesztesEsemenyek();
   // Ármemória: ha még üres, a mentett ajánlatok áraiból (régebbitől az újabb felé) és a mostaniakból.
