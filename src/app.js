@@ -16,6 +16,7 @@ import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
 import { frissitesFigyeles, frissites } from './frissites.js';
 import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok, gyorsFeladat } from './feladatok.js';
 import { globalKereses, legutobbiAjanlatok } from './kereses.js';
+import { szinkronTeendo } from './gszinkron.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
 import { driveMentes, driveMentesek, driveLetoltes } from './gnaptar.js';
 import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
@@ -303,6 +304,7 @@ function nezetek() {
     $('frissites-most').onclick = () => frissites(uj);
   });
   huzasLapozas();
+  gnaptarAutoUtemez(4000); // induláskor: ami elfogadott és még nincs fent (vagy változott), felkerül
   $('menu-hatter').addEventListener('click', menuZaras);
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') menuZaras(); });
   new MutationObserver(menuJelveny).observe($('jelveny-ajanlatok'), { childList: true, characterData: true, subtree: true });
@@ -2429,6 +2431,7 @@ async function gnaptarCsatlakozas() {
     { const d = driveAllapot(); if (d.auto && new Date(d.utolso || 0).toDateString() !== new Date().toDateString()) driveMentesMost(); }
     driveAllapotKiir();
     naptarFrissites();
+    gnaptarAutoSzinkron();
     return true;
   } catch (err) {
     naptarCache.hiba = err.message;
@@ -2506,6 +2509,92 @@ async function gnaptarMentes() {
   } finally {
     gomb.disabled = false;
   }
+}
+
+// ---- Elfogadott ajánlatok automatikusan a Google Naptárba ----
+// Minden mentés után (kis késleltetéssel) végignézi az ajánlatokat: az elfogadott, időponttal rendelkezőket felviszi,
+// ha az időpont vagy az adatok változtak, frissíti; ha az időpontot törlöd vagy az ajánlat már nem elfogadott, az
+// automatikusan felvitt eseményt törli. Belépést nem kér magától: ha nincs csatlakozva, a Kezdőlapon szól.
+let gszIdozito = null;
+let gszFut = false;
+let gszUjra = false;
+function gnaptarAutoUtemez(kesleltetes = 2500) {
+  if (!gnaptarBe()) return;
+  clearTimeout(gszIdozito);
+  gszIdozito = setTimeout(gnaptarAutoSzinkron, kesleltetes);
+}
+function gszTeendok() {
+  const lista = [];
+  for (const r of allapot.ajanlatok) {
+    const adatok = r.id === allapot.aktualisId ? olvasAdatok() : r.adat?.adatok;
+    if (!adatok?.ajanlat) continue;
+    const esemeny = naptarEsemeny(adatok, Number(r.osszeg) || 0, r.id);
+    const t = szinkronTeendo({ elfogadva: elfogadott(r.allapot), esemeny, esemenyId: adatok.ajanlat.naptarEsemeny, utolsoKulcs: r.gnaptarKulcs });
+    if (t) lista.push({ r, t, esemeny, esemenyId: adatok.ajanlat.naptarEsemeny });
+  }
+  return lista;
+}
+function gszEsemenyIdBeallit(r, id) {
+  if (r.adat?.adatok?.ajanlat) r.adat.adatok.ajanlat.naptarEsemeny = id;
+  if (r.id === allapot.aktualisId) {
+    adatokForm.elements['ajanlat.naptarEsemeny'].value = id;
+    ment(ADATOK_KULCS, olvasAdatok());
+  }
+}
+async function gnaptarAutoSzinkron() {
+  if (!gnaptarBe()) return;
+  if (gszFut) { gszUjra = true; return; }
+  const teendok = gszTeendok();
+  allapot.gszFuggo = teendok.filter((x) => x.t.tipus !== 'torol').length;
+  if (!teendok.length || !vanToken()) { gszSavFrissites(); return; }
+  gszFut = true;
+  allapot.gszHiba = '';
+  const naptarId = gnaptarBeallitas().naptarId;
+  let valtozott = false;
+  try {
+    for (const { r, t, esemeny, esemenyId } of teendok) {
+      try {
+        if (t.tipus === 'torol') {
+          await esemenyTorol(naptarId, esemenyId).catch((err) => { if (!err.nincsMeg) throw err; });
+          gszEsemenyIdBeallit(r, '');
+          delete r.gnaptarKulcs;
+        } else {
+          let kesz;
+          if (t.tipus === 'frissit') {
+            try { kesz = await esemenyFrissit(naptarId, esemenyId, esemeny); } catch (err) { if (!err.nincsMeg) throw err; kesz = await esemenyLetrehoz(naptarId, esemeny); }
+          } else kesz = await esemenyLetrehoz(naptarId, esemeny);
+          gszEsemenyIdBeallit(r, kesz.id);
+          r.gnaptarKulcs = t.kulcs;
+        }
+        valtozott = true;
+      } catch (err) {
+        if (err instanceof BelepesKell) break;
+        allapot.gszHiba = `${r.ugyfel || 'Egy ajánlat'}: ${err.message}`;
+      }
+    }
+  } finally {
+    gszFut = false;
+  }
+  if (valtozott) {
+    naptarCache.mikor = 0;
+    ment(AJANLATOK_KULCS, allapot.ajanlatok);
+    driveAutoUtemez();
+    naptarFrissites();
+  }
+  allapot.gszFuggo = gszTeendok().filter((x) => x.t.tipus !== 'torol').length;
+  gszSavFrissites();
+  if (gszUjra) { gszUjra = false; gnaptarAutoUtemez(500); }
+}
+// A Kezdőlapon: ha van elfogadott munka, ami még nincs fent (mert nincs csatlakozva), egy koppintással felkerül.
+function gszSavFrissites() {
+  const sav = $('gszinkron-sav');
+  if (!sav) return;
+  const n = gnaptarBe() ? allapot.gszFuggo ?? 0 : 0;
+  sav.hidden = !(n > 0 && !vanToken()) && !allapot.gszHiba;
+  sav.innerHTML = allapot.gszHiba
+    ? `<span>A Google Naptár frissítése nem sikerült – ${escape(allapot.gszHiba)}</span><button type="button" class="kicsi" data-gsz-csatlakozas>Újra</button>`
+    : `<span><strong>${n} elfogadott munka</strong> időpontja még nincs a Google Naptárban.</span><button type="button" class="kicsi" data-gsz-csatlakozas data-ikon="naptar">Csatlakozás és feltöltés</button>`;
+  ikonozas();
 }
 
 async function gnaptarTorles() {
@@ -2770,7 +2859,9 @@ function naptarFrissites() {
   $('gnaptar-torles').hidden = !be || !esemenyId;
   if (be && gnaptarUzenet) $('naptar-tipp').innerHTML = gnaptarUzenet;
   else kiir('naptar-tipp', !link ? 'Adj meg kezdést, és egy koppintással bekerül a naptáradba.'
-    : be && esemenyId ? 'Benne van a Google Naptáradban; ha módosítod az időpontot vagy az adatokat, frissítsd.'
+    : be && aktualisElfogadott() ? (esemenyId ? 'Elfogadott ajánlat: benne van a Google Naptáradban, és ha módosítod az időpontot vagy az adatokat, magától frissül.'
+      : vanToken() ? 'Elfogadott ajánlat: néhány másodpercen belül magától bekerül a Google Naptáradba.' : 'Elfogadott ajánlat: amint csatlakozol a Google-höz, magától bekerül a naptáradba.')
+    : be && esemenyId ? 'Benne van a Google Naptáradban. Ha elfogadják az ajánlatot, ezután magától frissül; addig a gombbal frissítheted.'
       : `${kivitelezes ? 'Egész napos esemény' : 'Időpont'}, címmel és az ajánlat adataival.`);
   if (be) utkozesUtemez(); else $('gnaptar-utkozes').hidden = true;
   const hibas = foglalasiLinkHibas(adatok.vallalkozo.foglalas);
@@ -2780,6 +2871,8 @@ function naptarFrissites() {
     ? 'Ez a naptárad saját szerkesztőoldala, az ügyfél nem tudja megnyitni. A foglalási naptárnál a „Megosztás” (vagy „Foglalási oldal megnyitása”) alatti linket másold ide, pl. https://calendar.app.google/…'
     : 'Ha megadod, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, és az ügyfél maga foglalhat időpontot.';
 }
+
+const aktualisElfogadott = () => { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); return Boolean(r && elfogadott(r.allapot)); };
 
 function ugyfelEmailFrissites() {
   naptarFrissites();
@@ -3117,6 +3210,7 @@ function ajanlatokMentese() {
   ment(AKTUALIS_KULCS, allapot.aktualisId);
   driveAutoUtemez();
   lepesjelzoFrissites();
+  gnaptarAutoUtemez();
 }
 
 function ajanlatMentese() {
@@ -4291,6 +4385,7 @@ function feladatEsemenyekBekotes() {
 // ---- Kezdőlap: ma és holnap, a hónap bevétele, csempék minden funkcióhoz ----
 function megjelenitKezdolap() {
   if (!$('nezet-kezdolap')) return;
+  gszSavFrissites();
   const ma = maISO();
   kiir('kezdo-datum', '');
   // Ma és holnap: csoportokban (lezárásra / döntésre vár, lejárt, ma, holnap), az időpontosak elöl időrendben
@@ -4472,6 +4567,7 @@ function kezdolapEsemenyek() {
     if (lz) { ajanlatAllapotAllit(lz.dataset.lezarKesz, 'kesz'); return; }
     const d = ev.target.closest('[data-dontes]');
     if (d) { ajanlatAllapotAllit(d.dataset.dontes, d.dataset.allapot); return; }
+    if (ev.target.closest('[data-gsz-csatlakozas]')) { allapot.gszHiba = ''; (vanToken() ? gnaptarAutoSzinkron() : gnaptarCsatlakozas()); return; }
     const u = ev.target.closest('[data-kezdo-ugras]');
     if (u) nezetValtas(u.dataset.kezdoUgras);
   });
@@ -4708,6 +4804,9 @@ function ajanlatEsemenyek() {
       else if (m === 'torol') {
         const r = allapot.ajanlatok.find((x) => x.id === b.dataset.id);
         if (!r || !(await megerosit('Ajánlat törlése', `Törlöd ezt az ajánlatot: ${r.ugyfel || 'névtelen ajánlat'}? Nem vonható vissza.`))) return;
+        // az automatikusan felvitt naptár-esemény is törlődik (ha csatlakozva vagy)
+        const eid = r.adat?.adatok?.ajanlat?.naptarEsemeny;
+        if (eid && r.gnaptarKulcs && gnaptarBe() && vanToken()) esemenyTorol(gnaptarBeallitas().naptarId, eid).catch(() => {}).finally(() => { naptarCache.mikor = 0; });
         allapot.ajanlatok = allapot.ajanlatok.filter((x) => x.id !== r.id);
         if (allapot.aktualisId === r.id) allapot.aktualisId = null;
         ajanlatokMentese();

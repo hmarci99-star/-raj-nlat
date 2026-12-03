@@ -417,6 +417,8 @@
     .kartya > h3:first-of-type { margin-top: 0; }
     .tovabb { display: flex; justify-content: flex-end; }
     .kuldes-tipp { margin: 10px 0 4px; }
+    .gszinkron-sav { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .gszinkron-sav[hidden] { display: none; }
     .feltoltes-egyutt { display: grid; gap: 6px; margin-bottom: 12px; }
     .feltoltes-egyutt .fo-feltoltes { justify-content: center; background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .feltoltes-egyutt .megj { margin: 0; }
@@ -1109,6 +1111,7 @@
   <!-- Kezdőlap -->
   <div class="nezet" id="nezet-kezdolap" hidden>
     <p class="kezdo-datum" id="kezdo-datum"></p>
+    <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
     <div class="kezdo-racs" id="kezdo-racs"></div>
     <div class="kezdo-kereses">
       <label class="kezdo-kereso"><span class="kezdo-kereso-ikon" data-ikon="kereses" aria-hidden="true"></span>
@@ -1579,6 +1582,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=626383b98c"></script>
+<script type="module" src="dist/app.js?v=0cedcfb039"></script>
 </body>
 </html>

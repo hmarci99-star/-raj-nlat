@@ -67,6 +67,8 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Csőrendszer márkája:** a munkaleírásban („Hideg- és melegvíz-vezeték kiépítése … ötrétegű csőrendszerrel”) a márkát maguk a csövek adják (pl. Rehau Rautitan), nem az idomok vagy kiegészítők (pl. TDM sárgaréz idomok); ha a csőnek nincs felismerhető márkája, nem ír márkát.
 
+**Elfogadott ajánlat automatikusan a Google Naptárban:** ha a Google Naptár be van állítva, az elfogadott (Elfogadva / Kivitelezés / Kész) ajánlat kivitelezési időpontja gombnyomás nélkül felkerül a naptárba (pár másodperccel a mentés után). Ha később adod meg vagy módosítod az időpontot, a napok számát, a kezdés idejét, a címet vagy az adatokat, az esemény magától frissül; ha törlöd az időpontot, az ajánlatot elutasítottra állítod vagy törlöd, az automatikusan felvitt esemény törlődik (a kézzel felvitt eseményt elfogadáskor átveszi, nem kerül fel kétszer). Belépést magától nem kér: ha épp nincs csatlakozva, a Kezdőlap tetején sáv jelzi („N elfogadott munka időpontja még nincs a Google Naptárban”), és a „Csatlakozás és feltöltés” gombbal egy koppintással minden felkerül; csatlakozáskor és induláskor is magától lefut. A nem elfogadott ajánlatoknál (pl. felmérés) a „Mentés a Google Naptárba” gomb ugyanúgy megvan.
+
 **Beszédes csempék:** a kitöltött csempe a lényeget mutatja (pl. „2 WC-tartály, 1 zuhanyzó, 1 bojler +1”), az üres csempe kisebb és háttér nélküli. Az üres Anyag oldal elmondja, honnan jön a lista, és egy gombbal a Projektre visz.
 
 **Világosság (Napfény mód):** a fejléc gombjával (◐ / ☀ / ☾) vagy a Beállítások → Kinézet alatt: automatikus (a telefon beállítása szerint), **Napfény** (világos, erősebb kontraszt – kint, napon is olvasható) vagy sötét. Minden színtémával működik, és megmarad.
