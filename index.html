@@ -417,6 +417,10 @@
     .kartya > h3:first-of-type { margin-top: 0; }
     .tovabb { display: flex; justify-content: flex-end; }
     .kuldes-tipp { margin: 10px 0 4px; }
+    #ar-ures.rejtve { display: none !important; }
+    .nezet-alcim { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 2px 0; font-size: 1rem; }
+    .nezet-alcim .ikon { width: 20px; height: 20px; stroke: var(--szin, var(--accent)); fill: none; stroke-width: 2; }
+    .nezet-alcim .muted { flex-basis: 100%; font-size: .82rem; font-weight: 400; text-transform: none; letter-spacing: 0; }
     #ai-kartya { display: none !important; }
     .anyag-alcim { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 1rem; }
     .anyag-alcim .ikon { width: 20px; height: 20px; stroke: var(--szin, var(--accent)); fill: none; stroke-width: 2; }
@@ -1021,9 +1025,8 @@
   </div>
   <nav class="lepesjelzo" id="lepesjelzo" aria-label="Az ajánlat lépései">
     <button type="button" data-lepes="projekt"><span class="lj-pont">1</span><span class="lj-nev">Projekt</span></button>
-    <button type="button" data-lepes="anyag"><span class="lj-pont">2</span><span class="lj-nev">Anyag</span></button>
-    <button type="button" data-lepes="arak"><span class="lj-pont">3</span><span class="lj-nev">Árak</span></button>
-    <button type="button" data-lepes="ajanlat"><span class="lj-pont">4</span><span class="lj-nev">Ajánlat</span></button>
+    <button type="button" data-lepes="anyag"><span class="lj-pont">2</span><span class="lj-nev">Anyag és árak</span></button>
+    <button type="button" data-lepes="ajanlat"><span class="lj-pont">3</span><span class="lj-nev">Ajánlat</span></button>
   </nav>
 </header>
 <div class="also-osszeg">
@@ -1050,10 +1053,7 @@
       Projekt</button>
     <button type="button" class="ful" data-nezet="anyag">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>
-      Anyag<span class="jelveny" id="jelveny-anyag"></span></button>
-    <button type="button" class="ful" data-nezet="arak">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><path d="M7.5 7.5h.01"/></svg>
-      Árak<span class="jelveny" id="jelveny-arak"></span></button>
+      Anyag és árak<span class="jelveny" id="jelveny-anyag"></span><span id="jelveny-arak" hidden></span></button>
     <button type="button" class="ful" data-nezet="ajanlat">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h6"/></svg>
       Ajánlat</button>
@@ -1192,10 +1192,10 @@
 
   <!-- 2. Anyag -->
   <div class="nezet" id="nezet-anyag" hidden>
-    <h2 class="nezet-cim">Anyaglista</h2>
-    <p class="nezet-leiras">Ezt küldöd el a boltnak árajánlatkérésre.</p>
+    <h2 class="nezet-cim">Anyag és árak</h2>
+    <p class="nezet-leiras">Az anyaglistát elküldöd a boltnak, a válaszát (PDF) lent töltöd fel – az árak a listához kerülnek.</p>
     <div class="info-doboz ures-utmutato" id="anyag-ures" hidden>
-      <p><strong>Az anyaglista még üres.</strong> Magától elkészül a Projekt alapján: add meg a kiállásokat, szerelvényeket, fűtést. Ha csak egy-két tétel kell, lent vedd fel plusz tételként.</p>
+      <p><strong>Az anyaglista még üres.</strong> Magától elkészül a Projekt alapján: add meg a kiállásokat, szerelvényeket, fűtést. Ha csak egy-két tétel kell, vedd fel plusz tételként, vagy töltsd fel lent a bolt PDF-jét: a tételei plusz tételként kerülnek be.</p>
       <button type="button" class="kicsi" data-ugras="projekt">Projekt megadása ›</button>
     </div>
     <div class="szakasz-racs">
@@ -1231,14 +1231,9 @@
       <div id="ai-eredmeny" aria-live="polite"></div>
     </section>
     </div>
-  </div>
-
-  <!-- 3. Árak -->
-  <div class="nezet" id="nezet-arak" hidden>
-    <h2 class="nezet-cim">Árak a boltból</h2>
-    <p class="nezet-leiras">Bruttó (ÁFÁ-s) egységárak, ahogy a bolt küldi.</p>
-    <p class="info-doboz" id="ar-ures" hidden>Még nincs anyaglista. Feltöltheted a bolt PDF-jét így is: a tételei új tételként bekerülnek az ajánlatba (az Anyag oldalon a plusz tételek közé). Vagy előbb add meg a projektet.</p>
-    <div id="ar-szakasz" class="nezet szakasz-racs">
+    <p class="info-doboz rejtve" id="ar-ures" hidden>Még nincs anyaglista. Feltöltheted a bolt PDF-jét így is: a tételei új tételként bekerülnek az ajánlatba (az Anyag oldalon a plusz tételek közé). Vagy előbb add meg a projektet.</p>
+    <h3 class="nezet-alcim" data-ikon="cimke">Árak a boltból <span class="muted">bruttó (ÁFÁ-s) egységárak, ahogy a bolt küldi</span></h3>
+    <div id="ar-szakasz" class="szakasz-racs">
       <section class="kartya szakasz" data-szakasz="bolt-pdf">
         <h2 data-ikon="feltolt">Bolti árajánlat</h2>
         <div class="feltoltesek">
@@ -1547,6 +1542,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=bb58d149e8"></script>
+<script type="module" src="dist/app.js?v=03b3634ff8"></script>
 </body>
 </html>

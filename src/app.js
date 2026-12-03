@@ -166,9 +166,10 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'arak', 'ajanlat', 'ajanlatok', 'naptar', 'bevetel', 'beallitasok'];
+const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'naptar', 'bevetel', 'beallitasok'];
 
 function nezetValtas(nev, gorget = true) {
+  if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
   if (!NEZETEK.includes(nev)) nev = 'projekt';
   for (const n of NEZETEK) $(`nezet-${n}`).hidden = n !== nev;
   for (const f of document.querySelectorAll('.ful')) {
@@ -187,10 +188,10 @@ function nezetValtas(nev, gorget = true) {
   $('haz-gomb').hidden = nev === 'kezdolap'; // a fejlécben a házikó: vissza a Kezdőlapra
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
-  document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'arak', 'ajanlat'].includes(nev));
+  document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'ajanlat'].includes(nev));
   $('also-kuldes').hidden = nev !== 'ajanlat'; // az Ajánlat oldalon az alsó sávban a fő gomb
   // a többi lépésnél az alsó sávban a Tovább gomb (mindig a hüvelykujj alatt)
-  const kov = { projekt: ['anyag', 'Tovább: Anyag ›'], anyag: ['arak', 'Tovább: Árak ›'], arak: ['ajanlat', 'Tovább: Ajánlat ›'] }[nev];
+  const kov = { projekt: ['anyag', 'Tovább: Anyag és árak ›'], anyag: ['ajanlat', 'Tovább: Ajánlat ›'] }[nev];
   $('also-tovabb').hidden = !kov;
   if (kov) { $('also-tovabb').dataset.cel = kov[0]; $('also-tovabb').textContent = kov[1]; }
   lepesjelzoFrissites(nev);
@@ -236,8 +237,7 @@ function lepesjelzoFrissites(nev = document.querySelector('.felso')?.dataset.nez
   const tart = (kod) => r && r.allapot !== 'elutasitva' && sorrend.indexOf(r.allapot) >= sorrend.indexOf(kod);
   const kesz = {
     projekt: Boolean(allapot.munkadij?.osszesen),
-    anyag: sorok.length > 0 && (tart('anyag-elkuldve') || sorok.some(boltiArVan)),
-    arak: sorok.length > 0 && sorok.some(boltiArVan),
+    anyag: (sorok.length > 0 && sorok.some(boltiArVan)) || Boolean(tart('arak-megjottek')),
     ajanlat: Boolean(tart('elkuldve')),
   };
   for (const b of sav.querySelectorAll('[data-lepes]')) {
@@ -1380,8 +1380,6 @@ function megjelenitArTabla(kenyszer = false) {
   const ures = sorok.length === 0;
   $('ar-ures').hidden = !ures;
   for (const k of ['boltok', 'egysegarak']) { const sz = document.querySelector(`.szakasz[data-szakasz="${k}"]`); if (sz) sz.hidden = ures; }
-  const pdfSzakasz = document.querySelector('.szakasz[data-szakasz="bolt-pdf"]');
-  if (ures && pdfSzakasz && !pdfSzakasz.classList.contains('nyitva')) szakaszAllit(pdfSzakasz, true);
   const alairas = sorok.map((s) => `${tetelKulcs(s)}=${s.mennyiseg}`).join('\n');
   if (!kenyszer && alairas === allapot.arTablaAlairas) return;
   allapot.arTablaAlairas = alairas;
@@ -4304,7 +4302,7 @@ function megjelenitKezdolap() {
   const tetelek = allapot.anyag?.sorok ?? [];
   const vanMunka = Boolean(allapot.munkadij?.osszesen) || tetelek.length > 0;
   let lepes = 'projekt'; let lepesNev = 'Projekt';
-  if (tetelek.length && !tetelek.some(boltiArVan)) { lepes = 'arak'; lepesNev = 'árak feltöltése'; }
+  if (tetelek.length && !tetelek.some(boltiArVan)) { lepes = 'anyag'; lepesNev = 'árak feltöltése'; }
   else if (tetelek.length) { lepes = 'ajanlat'; lepesNev = 'ajánlat küldése'; }
   const nev = olvasAdatok().ugyfel.nev || aktualis?.ugyfel || '';
   const het = new Date(`${ma}T12:00:00`); het.setDate(het.getDate() + 7);
