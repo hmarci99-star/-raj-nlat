@@ -442,6 +442,27 @@
     .kezdo-honap .kezdo-szam { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
     .kezdo-honap .kezdo-szam b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
     .kezdo-honap .muted { font-size: .86rem; }
+    .kezdo-kereses { position: relative; }
+    .kezdo-kereso { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+    .kezdo-kereso input { border: 0; background: none; padding: 10px 0; flex: 1; min-width: 0; outline: none; box-shadow: none; }
+    .kezdo-kereso:focus-within { border-color: var(--accent); }
+    .kezdo-kereso-ikon { display: grid; color: var(--muted); }
+    .kezdo-kereso-ikon .ikon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .kezdo-talalatok { margin: 6px 0 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+    .kezdo-talalatok .ures { padding: 10px 0; }
+    .kezdo-talalat-tipus { flex: none; font-size: .7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+    .gyors-feladat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin: 8px 0 2px; }
+    .gyors-feladat input { min-width: 0; }
+    .gyors-feladat button { padding: 6px 14px; }
+    .gyors-elonezet { grid-column: 1 / -1; margin: 0; font-size: .82rem; min-height: 0; }
+    .gyors-elonezet:empty { display: none; }
+    .gyors-elonezet b { color: var(--accent); }
+    .kezdo-csempe.folytatas { cursor: default; gap: 4px; }
+    .folytatas-sor { display: block; width: 100%; min-height: 0; padding: 5px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text);
+      font: inherit; font-size: .86rem; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .folytatas-sor:first-of-type { border-top: 0; }
+    .folytatas-sor.aktualis { color: var(--accent); font-weight: 600; }
+    .folytatas-sor .muted { font-size: .78rem; }
     .kezdo-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .kezdo-csempe { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 104px; padding: 12px; text-align: left;
       border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
@@ -987,7 +1008,20 @@
   <div class="nezet" id="nezet-kezdolap" hidden>
     <p class="kezdo-datum" id="kezdo-datum"></p>
     <div class="kezdo-racs" id="kezdo-racs"></div>
-    <section class="kartya kezdo-kartya" id="kezdo-ma"></section>
+    <div class="kezdo-kereses">
+      <label class="kezdo-kereso"><span class="kezdo-kereso-ikon" data-ikon="kereses" aria-hidden="true"></span>
+        <input type="search" id="kezdo-kereses" placeholder="Keresés: ügyfél, cím, telefon, feladat" autocomplete="off" enterkeyhint="search" aria-label="Keresés az ajánlatokban és a feladatokban"></label>
+      <ul class="kezdo-lista kezdo-talalatok" id="kezdo-talalatok" hidden></ul>
+    </div>
+    <section class="kartya kezdo-kartya" id="kezdo-ma">
+      <div class="kezdo-ma-fej"><h3>Ma és holnap</h3><button type="button" class="kicsi button" data-feladat-uj data-ikon="plusz">Feladat</button></div>
+      <form class="gyors-feladat" id="gyors-feladat" autocomplete="off">
+        <input name="gyors" id="gyors-feladat-mezo" placeholder="Pl. holnap 8:00 Kiss Béla 25000" enterkeyhint="done" aria-label="Gyors feladat egy sorban">
+        <button type="submit" class="kicsi" aria-label="Feladat felvétele">Fel</button>
+        <p class="gyors-elonezet muted" id="gyors-elonezet" aria-live="polite"></p>
+      </form>
+      <div id="kezdo-ma-lista"></div>
+    </section>
     <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap"></section>
   </div>
 
@@ -1405,6 +1439,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=bd51fe0fa8"></script>
+<script type="module" src="dist/app.js?v=e2fb934d37"></script>
 </body>
 </html>

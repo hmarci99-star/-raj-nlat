@@ -32,3 +32,25 @@ test('az app naptárában megjelennek, a Google-ben felvitt példányuk nem dupl
   const minden = osszefesul(sajat, [{ id: 'g', summary: 'Anyagot elhozni', start: { dateTime: '2026-12-03T08:30:00+01:00' }, end: { dateTime: '2026-12-03T09:30:00+01:00' }, extendedProperties: { private: { arajanlatFeladat: 'f1' } } }]);
   assert.equal(minden.length, 5);
 });
+
+import { gyorsFeladat } from '../src/feladatok.js';
+
+test('gyors feladat: holnap, időpont, név, összeg', () => {
+  // 2026-12-03 csütörtök
+  assert.deepEqual(gyorsFeladat('holnap 8:00 Krizsán akna 25000', '2026-12-03'), { nev: 'Krizsán akna', datum: '2026-12-04', ido: '08:00', bevetel: 25000 });
+});
+test('gyors feladat: dátum nélkül ma, időpont nélkül üres', () => {
+  assert.deepEqual(gyorsFeladat('anyagot elhozni', '2026-12-03'), { nev: 'Anyagot elhozni', datum: '2026-12-03', ido: '', bevetel: '' });
+});
+test('gyors feladat: hét napja (a következő), „-kor”, ezres tagolás', () => {
+  assert.deepEqual(gyorsFeladat('hétfőn 9-kor Kiss Béla csapcsere 25 000 Ft', '2026-12-03'), { nev: 'Kiss Béla csapcsere', datum: '2026-12-07', ido: '09:00', bevetel: 25000 });
+  assert.equal(gyorsFeladat('csütörtök x', '2026-12-03').datum, '2026-12-10');
+});
+test('gyors feladat: „12.15.” és „dec 20”, „25e”, pontos időpont, du', () => {
+  assert.deepEqual(gyorsFeladat('12.15. 7.30 bojlercsere Eger 25e', '2026-12-03'), { nev: 'Bojlercsere Eger', datum: '2026-12-15', ido: '07:30', bevetel: 25000 });
+  assert.deepEqual(gyorsFeladat('dec 20 du 3 visszahívni Nagy Annát', '2026-12-03'), { nev: 'Visszahívni Nagy Annát', datum: '2026-12-20', ido: '15:00', bevetel: '' });
+  assert.equal(gyorsFeladat('jan 5 felmérés', '2026-12-03').datum, '2027-01-05');
+});
+test('gyors feladat: a házszám nem összeg, nem időpont', () => {
+  assert.deepEqual(gyorsFeladat('holnap Fő u. 12 szifon', '2026-12-03'), { nev: 'Fő u. 12 szifon', datum: '2026-12-04', ido: '', bevetel: '' });
+});
