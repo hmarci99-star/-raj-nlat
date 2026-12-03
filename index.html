@@ -570,7 +570,9 @@
     .ak-jobb .allapot { font-size: .66rem; padding: 2px 7px; }
     .ajanlat-kartya.nyitva .ak-muveletek { padding: 0 12px 10px; }
     .ak-szam { margin-left: auto; font-size: .8rem; }
-    .ak-ido { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 6px; align-items: end; padding: 0 12px 8px; }
+    .ak-ido { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 6px; align-items: end; padding: 0 12px 8px; }
+    .kezdes-ido-sor { margin-top: 6px; }
+    .kezdes-ido-sor input { width: 100%; }
     .ak-ido input { width: 100%; min-width: 0; }
     .ak-ido .mezo span { font-size: .78rem; }
     .ak-ido-uzenet { grid-column: 1 / -1; font-size: .82rem; }
@@ -1161,6 +1163,8 @@
             <label class="mezo idopont-kezdes"><span id="kezdes-cimke">Kezdés</span><input type="datetime-local" name="ajanlat.idopont"></label>
             <label class="mezo"><span id="idotartam-cimke">Hány óra?</span><input type="number" min="0" step="0.5" name="ajanlat.idotartam" placeholder="1"></label>
           </div>
+          <label class="mezo kezdes-ido-sor" id="kezdes-ido-sor" hidden><span>Kezdés ideje (óra:perc, nem kötelező)</span>
+            <input type="time" name="ajanlat.kezdesIdo" step="300"></label>
           <button type="button" class="kicsi button" id="idoszak-gomb" data-ikon="naptar" hidden>Időszak kiválasztása a naptárban</button>
           <p class="muted idopont-vege" id="idopont-vege" hidden></p>
           <input type="hidden" name="ajanlat.naptarEsemeny">
@@ -1345,6 +1349,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=afca97a44d"></script>
+<script type="module" src="dist/app.js?v=cae7bedec2"></script>
 </body>
 </html>

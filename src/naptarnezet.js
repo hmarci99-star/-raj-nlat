@@ -49,7 +49,7 @@ export function ajanlatEsemenyek(ajanlatok) {
         const egybe = kov && Date.parse(`${kov}T12:00:00Z`) - Date.parse(`${d}T12:00:00Z`) === 86400000;
         if (egybe) return;
         const vege = new Date(`${d}T12:00:00Z`); vege.setUTCDate(vege.getUTCDate() + 1);
-        lista.push({ ...alap, id: `ajanlat-${r.id}-${szakaszKezd}`, napok: napjai.length, munkanapok: napjai, start: { date: szakaszKezd }, end: { date: iso(vege) } });
+        lista.push({ ...alap, id: `ajanlat-${r.id}-${szakaszKezd}`, napok: napjai.length, munkanapok: napjai, kezdesIdo: /^\d{2}:\d{2}$/.test(aj.kezdesIdo ?? '') ? aj.kezdesIdo : '', start: { date: szakaszKezd }, end: { date: iso(vege) } });
         szakaszKezd = kov;
       });
       continue;

@@ -216,3 +216,8 @@ test('munkaleírás az anyaglistából: javaslatok, választás, beillesztés az
   assert.match(html, /Szerelvényezés – a burkolás után/);
   assert.match(html, /WC-csésze felszerelése/);
 });
+
+test('ügyfélajánlat: kivitelezés kezdési idővel a feltételeknél', () => {
+  const h = ugyfelAjanlatHtml(a, { ...adatok, ajanlat: { ...adatok.ajanlat, idopontTipus: 'kivitelezes', idopont: '2026-12-07', idotartam: 3, kezdesIdo: '07:30' } });
+  assert.match(h, /2026\. december 7\., 07:30 órakor, egyeztetés szerint\./);
+});

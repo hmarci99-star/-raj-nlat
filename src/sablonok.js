@@ -328,7 +328,8 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const fok = foTetelek(a.anyag);
   const kivitelezes = aj.idopontTipus === 'kivitelezes' && aj.idopont;
   const napok = kivitelezes ? Math.ceil(Number(aj.idotartam) || 0) : 0;
-  const kezdes = kivitelezes ? `${datumSzoveg(String(aj.idopont).slice(0, 10))}, egyeztetés szerint.`
+  const kezdesIdo = /^\d{2}:\d{2}$/.test(aj.kezdesIdo ?? '') ? aj.kezdesIdo : '';
+  const kezdes = kivitelezes ? `${datumSzoveg(String(aj.idopont).slice(0, 10))}${kezdesIdo ? `, ${kezdesIdo} órakor` : ''}, egyeztetés szerint.`
     : 'Az ajánlat elfogadása és a munkaterület átadása után, előre egyeztetett időpontban.';
   const idotartam = aj.kivitelezesiIdo || (napok ? `${napok} munkanap` : '');
   const bevezeto = aj.bevezeto?.trim()
@@ -584,9 +585,11 @@ export function naptarEsemeny(adatok, vegosszeg = 0, ajanlatId = '') {
   }
   const hely = u.munkaHelye || u.cim || '';
   return {
-    summary: `${kivitelezes ? 'Kivitelezés' : 'Felmérés'} – ${u.nev || 'ügyfél'}`,
+    // a több napos, egész napos eseménynek nincs órája: a kezdési idő a címbe és a leírásba kerül
+    summary: `${kivitelezes ? 'Kivitelezés' : 'Felmérés'} – ${u.nev || 'ügyfél'}${kivitelezes && /^\d{2}:\d{2}$/.test(aj.kezdesIdo ?? '') ? ` (kezdés ${aj.kezdesIdo})` : ''}`,
     location: hely,
     description: [
+      kivitelezes && /^\d{2}:\d{2}$/.test(aj.kezdesIdo ?? '') && `Kezdés: ${aj.kezdesIdo}`,
       u.nev && `Ügyfél: ${u.nev}`,
       u.email && `E-mail: ${u.email}`,
       hely && `Cím: ${hely}`,

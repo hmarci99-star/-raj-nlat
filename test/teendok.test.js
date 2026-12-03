@@ -8,7 +8,7 @@ const r = (id, allapot, extra = {}) => ({ id, allapot, ugyfel: `Ügyfél ${id}`,
 test('teendők: időpontok, felhívandók, bolt, elakadt – fontossági sorrendben, elrejtéssel', () => {
   const lista = [
     r('a', 'felmeres', { adat: { adatok: { ajanlat: { idopont: '2026-11-30T16:30', idopontTipus: 'felmeres' } } } }),
-    r('b', 'elfogadva', { adat: { adatok: { ajanlat: { idopont: '2026-12-01T07:00', idopontTipus: 'kivitelezes', idotartam: 3 } } } }),
+    r('b', 'elfogadva', { adat: { adatok: { ajanlat: { idopont: '2026-12-01T07:00', idopontTipus: 'kivitelezes', idotartam: 3, kezdesIdo: '07:30' } } } }),
     r('c', 'kivitelezes', { adat: { adatok: { ajanlat: { idopont: '2026-11-28T07:00', idopontTipus: 'kivitelezes', idotartam: 5 } } } }),
     r('d', 'elkuldve', { allapotValtozas: '2026-11-25T09:00:00Z' }),
     r('e', 'elkuldve', { allapotValtozas: '2026-11-29T09:00:00Z' }),
@@ -21,7 +21,7 @@ test('teendők: időpontok, felhívandók, bolt, elakadt – fontossági sorrend
   assert.deepEqual(t.map((x) => x.szoveg), [
     'Ma – Kivitelezés (2. nap / 5): Ügyfél c', // szombati kezdés, a vasárnap kimarad
     'Ma 16:30 – Felmérés: Ügyfél a',
-    'Holnap – Kivitelezés: Ügyfél b',
+    'Holnap 07:30 – Kivitelezés: Ügyfél b', // a megadott kezdési idővel
     'A bolt még nem válaszolt: Ügyfél f',
     'Hívd fel: Ügyfél d',
     'csütörtök, dec. 3. 09:00 – Felmérés: Ügyfél i',

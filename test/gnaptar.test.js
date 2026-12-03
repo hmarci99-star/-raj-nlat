@@ -55,3 +55,10 @@ test('ütközés: átfedő események, a saját esemény és a „szabad” jel�
 test('csak a naptáreseményekhez kér hozzáférést', () => {
   assert.equal(NAPTAR_SCOPE, 'https://www.googleapis.com/auth/calendar.events');
 });
+
+test('kivitelezés kezdési idővel: a címben és a leírásban, az esemény egész napos marad', () => {
+  const e = naptarEsemeny(adatok({ idopontTipus: 'kivitelezes', idopont: '2026-12-07', idotartam: 2, kezdesIdo: '07:30' }));
+  assert.equal(e.summary, 'Kivitelezés – Kovács Anna (kezdés 07:30)');
+  assert.match(e.description, /^Kezdés: 07:30/);
+  assert.deepEqual(e.start, { date: '2026-12-07' });
+});

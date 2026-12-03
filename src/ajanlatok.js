@@ -88,7 +88,9 @@ export function kivitelezesIdo(a) {
   if (aj.idopontTipus !== 'kivitelezes' || !m) return null;
   const napok = Math.max(1, Math.ceil(Number(aj.idotartam) || 1));
   const lista = munkanapok(m[1], napok);
-  return { kezd: m[1], napok, vege: lista.at(-1), munkanapok: lista };
+  // a kezdés ideje (óra:perc), ha meg van adva – csak az első napra vonatkozik
+  const ido = /^\d{2}:\d{2}$/.test(aj.kezdesIdo ?? '') ? aj.kezdesIdo : '';
+  return { kezd: m[1], napok, vege: lista.at(-1), munkanapok: lista, ido };
 }
 
 const HONAPOK = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];

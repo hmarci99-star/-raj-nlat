@@ -24,18 +24,19 @@ export function teendok(ajanlatok, ma, elrejtve = {}) {
     // Időpontok (felmérés vagy kivitelezés)
     if (aj.idopont && csoport !== 'elutasitva' && r.allapot !== 'kesz') {
       const nap = String(aj.idopont).slice(0, 10);
-      const ido = String(aj.idopont).slice(11, 16);
       const kivitelezes = aj.idopontTipus === 'kivitelezes';
+      // felmérésnél az időpont órája; kivitelezésnél a külön megadott kezdési idő (ha van)
+      const ido = kivitelezes ? (/^\d{2}:\d{2}$/.test(aj.kezdesIdo ?? '') ? aj.kezdesIdo : '') : String(aj.idopont).slice(11, 16);
       const napjai = kivitelezes ? munkanapok(nap, aj.idotartam) : [nap];
       const kulonbseg = napKulonbseg(nap, ma);
       const mi = kivitelezes ? 'Kivitelezés' : 'Felmérés';
       const hol = r.cim || aj.munkaHelye || '';
-      if (kulonbseg === 0) add(r, 'idopont', 0, `Ma${!kivitelezes && ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
+      if (kulonbseg === 0) add(r, 'idopont', 0, `Ma${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
       else if (kivitelezes && kulonbseg < 0 && napjai.includes(ma)) add(r, 'idopont', 0, `Ma – Kivitelezés (${napjai.indexOf(ma) + 1}. nap / ${napjai.length}): ${nev}`, hol);
-      else if (kulonbseg === 1) add(r, 'idopont', 1, `Holnap${!kivitelezes && ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
+      else if (kulonbseg === 1) add(r, 'idopont', 1, `Holnap${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
       else if (kulonbseg > 1 && kulonbseg <= 7) {
         const d = datumNap(nap);
-        add(r, 'idopont', 3, `${NAPNEV[d.getDay()]}, ${HONAP[d.getMonth()]} ${d.getDate()}.${!kivitelezes && ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
+        add(r, 'idopont', 3, `${NAPNEV[d.getDay()]}, ${HONAP[d.getMonth()]} ${d.getDate()}.${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
       }
     }
     const valtozas = String(r.allapotValtozas || r.modositva || r.letrehozva || '').slice(0, 10);
