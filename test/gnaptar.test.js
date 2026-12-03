@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { naptarEsemeny } from '../src/sablonok.js';
-import { napokraBontas, utkozesek, esemenyIdo, NAPTAR_SCOPE } from '../src/gnaptar.js';
+import { napokraBontas, utkozesek, esemenyIdo, NAPTAR_SCOPE, DRIVE_SCOPE, multipartTorzs, mentesFajlnev } from '../src/gnaptar.js';
 
 const adatok = (ajanlat) => ({ ugyfel: { nev: 'Kovács Anna', cim: 'Szeged, Fő u. 1.', email: 'anna@example.com' }, ajanlat: { szam: '2026/14', ...ajanlat } });
 
@@ -54,6 +54,7 @@ test('ütközés: átfedő események, a saját esemény és a „szabad” jel�
 
 test('csak a naptáreseményekhez kér hozzáférést', () => {
   assert.equal(NAPTAR_SCOPE, 'https://www.googleapis.com/auth/calendar.events');
+  assert.equal(DRIVE_SCOPE, 'https://www.googleapis.com/auth/drive.file'); // a Drive-on csak az app saját fájljai
 });
 
 test('kivitelezés kezdési idővel: a címben és a leírásban, az esemény egész napos marad', () => {
@@ -61,4 +62,10 @@ test('kivitelezés kezdési idővel: a címben és a leírásban, az esemény eg
   assert.equal(e.summary, 'Kivitelezés – Kovács Anna (kezdés 07:30)');
   assert.match(e.description, /^Kezdés: 07:30/);
   assert.deepEqual(e.start, { date: '2026-12-07' });
+});
+
+test('Drive mentés: fájlnév naponta, többrészes feltöltés törzse', () => {
+  assert.equal(mentesFajlnev('2026-12-06'), 'arajanlat-mentes-2026-12-06.json');
+  const t = multipartTorzs({ name: 'x.json', parents: ['m1'] }, '{"a":1}', 'HAT');
+  assert.equal(t, '--HAT\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{"name":"x.json","parents":["m1"]}\r\n--HAT\r\nContent-Type: application/json\r\n\r\n{"a":1}\r\n--HAT--');
 });

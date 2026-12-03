@@ -148,6 +148,10 @@ Az Árak lépésben a „Másik bolt PDF” gombbal más boltok árajánlata is 
 
 Az alkalmazás megjegyzi a beolvasott és kézzel beírt árakat. Új bolti PDF-nél kiírja a legalább 15%-kal drágult tételeket (régi → új ár), az ártáblázatban pedig ▲ jelzi őket. Ha egy tételnek még nincs ára, de korábbról ismert, az Anyag lépésnél becsült anyagköltséget mutat, az Árak lépésnél pedig a „Korábbi árak beírása” gombbal kitölthetők. Az ármemória a biztonsági mentésbe is bekerül.
 
+## Mentés a Google Drive-ra
+
+A Beállítások → Biztonsági mentés kártyán: **Mentés a Drive-ra most**, **Visszatöltés a Drive-ról** és az automatikus mentés kapcsolója. Ugyanazzal a Google-kapcsolattal megy, mint a naptár; a belépés a `drive.file` jogosultságot is kéri, így az app a Drive-on csak a saját mentéseit látja. A mentések a Drive „Árajánlat mentések” mappájába kerülnek, naponta egy fájl (`arajanlat-mentes-ÉÉÉÉ-HH-NN.json`; aznap újra mentve felülíródik), az utolsó 30 nap marad meg. Automatikusan: csatlakozáskor (ha aznap még nem volt), és amikor változnak az ajánlatok, legfeljebb óránként – csak amíg csatlakozva vagy, belépést magától nem kér. Visszatöltéskor a legutóbbi 8 mentés közül választható; az ajánlatok összefésülődnek (semmi nem törlődik). A mentés-emlékeztető sávon is van „Mentés a Drive-ra” gomb. A Google Cloud-ban a Google Drive API-t is be kell kapcsolni.
+
 ## Biztonsági mentés emlékeztető
 
 Ha van mentett ajánlat, és 7 napja (vagy még soha) nem készült biztonsági mentés, az oldal tetején sárga sáv szól („Mentés most” / „Később” – 3 napra elhalasztja). Telefonon a mentés a megosztás menüt nyitja meg, így a fájl a Fájlokba, iCloudba, Google Drive-ba vagy e-mailbe menthető. Az alkalmazás tartós tárhelyet is kér a böngészőtől, hogy az adatokat ne törölje magától.

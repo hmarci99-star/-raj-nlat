@@ -3,6 +3,13 @@
 // a token csak memóriában és a munkamenetben (sessionStorage) él, kb. 1 óráig. Szerver nincs a kettő között.
 
 export const NAPTAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
+// a Drive-hoz csak az app saját fájljai (a biztonsági mentések) – a Drive többi részét nem látja
+export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const SCOPE = `${NAPTAR_SCOPE} ${DRIVE_SCOPE}`;
+const DRIVE = 'https://www.googleapis.com/drive/v3';
+const FELTOLTES = 'https://www.googleapis.com/upload/drive/v3';
+export const MENTES_MAPPA = 'Árajánlat mentések';
+export const MENTES_MEGTART = 30; // ennyi napi mentés marad meg a Drive-on
 const API = 'https://www.googleapis.com/calendar/v3';
 const GIS = 'https://accounts.google.com/gsi/client';
 const TOKEN_KULCS = 'arajanlat.gnaptar-token'; // sessionStorage: { token, lejar }
@@ -53,6 +60,8 @@ let tokenKliensId = '';
 let token = null;
 let lejar = 0;
 let gisBetoltes = null;
+let driveEngedely = true; // a belépéskor megadta-e a Drive-hozzáférést
+export const vanDriveEngedely = () => driveEngedely;
 
 try {
   const t = JSON.parse(sessionStorage.getItem(TOKEN_KULCS) ?? 'null');
@@ -83,11 +92,12 @@ export async function csatlakozas(clientId, { prompt = '' } = {}) {
   return new Promise((kesz, hiba) => {
     if (!tokenKliens || tokenKliensId !== clientId) {
       tokenKliensId = clientId;
-      tokenKliens = window.google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: NAPTAR_SCOPE, callback: () => {} });
+      tokenKliens = window.google.accounts.oauth2.initTokenClient({ client_id: clientId, scope: SCOPE, callback: () => {} });
     }
     tokenKliens.callback = (v) => {
       if (v?.error || !v?.access_token) { hiba(new Error(v?.error_description || v?.error || 'A belépés nem sikerült.')); return; }
       token = v.access_token;
+      driveEngedely = window.google.accounts.oauth2.hasGrantedAllScopes?.(v, DRIVE_SCOPE) ?? String(v.scope ?? '').includes(DRIVE_SCOPE);
       lejar = Date.now() + (Number(v.expires_in) || 3600) * 1000;
       try { sessionStorage.setItem(TOKEN_KULCS, JSON.stringify({ token, lejar })); } catch { /* nem kötelező */ }
       kesz(token);
@@ -108,14 +118,16 @@ export class BelepesKell extends Error {
   constructor() { super('Lépj be újra a Google Naptárba.'); this.name = 'BelepesKell'; }
 }
 
-async function api(ut, { method = 'GET', body, query } = {}) {
+async function api(ut, { method = 'GET', body, query, alap = API, nyers = false, fejlec = {}, szoveg = false } = {}) {
   if (!vanToken()) throw new BelepesKell();
-  const url = `${API}${ut}${query ? `?${new URLSearchParams(query)}` : ''}`;
+  const url = `${alap}${ut}${query ? `?${new URLSearchParams(query)}` : ''}`;
   const v = await fetch(url, {
     method,
-    headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: `Bearer ${token}`, ...(body && !nyers ? { 'Content-Type': 'application/json' } : {}), ...fejlec },
+    body: body ? (nyers ? body : JSON.stringify(body)) : undefined,
   });
+  if (v.status === 403 && alap !== API) { const e = new Error('A Google Drive-hoz nincs engedély: csatlakozz újra, és engedélyezd a Drive-hozzáférést (és a Google Cloud-ban a Google Drive API legyen bekapcsolva).'); e.driveEngedely = true; throw e; }
+  if (szoveg && v.ok) return v.text();
   if (v.status === 401) { token = null; lejar = 0; throw new BelepesKell(); }
   if (v.status === 204) return null;
   const adat = await v.json().catch(() => ({}));
@@ -138,3 +150,48 @@ export async function esemenyekLista(naptarId, tolISO, igISO) {
 export const esemenyLetrehoz = (naptarId, esemeny) => api(`${naptarUt(naptarId)}/events`, { method: 'POST', body: esemeny });
 export const esemenyFrissit = (naptarId, id, esemeny) => api(`${naptarUt(naptarId)}/events/${encodeURIComponent(id)}`, { method: 'PATCH', body: esemeny });
 export const esemenyTorol = (naptarId, id) => api(`${naptarUt(naptarId)}/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+// ---- Google Drive: biztonsági mentés ----
+
+// Többrészes feltöltés törzse (metaadat + tartalom) – tiszta függvény.
+export function multipartTorzs(meta, tartalom, hatar) {
+  return `--${hatar}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n`
+    + `--${hatar}\r\nContent-Type: application/json\r\n\r\n${tartalom}\r\n--${hatar}--`;
+}
+export const mentesFajlnev = (nap) => `arajanlat-mentes-${nap}.json`;
+
+async function mentesMappa(ismert) {
+  if (ismert) {
+    try { const f = await api(`/files/${ismert}`, { alap: DRIVE, query: { fields: 'id,trashed' } }); if (f && !f.trashed) return ismert; } catch (err) { if (!err.nincsMeg) throw err; }
+  }
+  const talalt = await api('/files', { alap: DRIVE, query: { q: `name='${MENTES_MAPPA}' and mimeType='application/vnd.google-apps.folder' and trashed=false`, fields: 'files(id)' } });
+  if (talalt?.files?.length) return talalt.files[0].id;
+  const uj = await api('/files', { alap: DRIVE, method: 'POST', body: { name: MENTES_MAPPA, mimeType: 'application/vnd.google-apps.folder' } });
+  return uj.id;
+}
+
+export async function driveMentesek(mappaId) {
+  const id = await mentesMappa(mappaId);
+  const v = await api('/files', { alap: DRIVE, query: { q: `'${id}' in parents and trashed=false`, orderBy: 'name desc', fields: 'files(id,name,modifiedTime,size)', pageSize: '100' } });
+  return { mappaId: id, fajlok: v?.files ?? [] };
+}
+
+// A mai napi mentés (ha már van mai, felülírja), és a régiek közül csak a legutóbbi MENTES_MEGTART marad.
+export async function driveMentes(tartalom, nap, mappaId) {
+  const { mappaId: mappa, fajlok } = await driveMentesek(mappaId);
+  const nev = mentesFajlnev(nap);
+  const mai = fajlok.find((f) => f.name === nev);
+  let fajl;
+  if (mai) {
+    fajl = await api(`/files/${mai.id}`, { alap: FELTOLTES, method: 'PATCH', query: { uploadType: 'media', fields: 'id,name,modifiedTime' }, body: tartalom, nyers: true, fejlec: { 'Content-Type': 'application/json' } });
+  } else {
+    const hatar = `arajanlat${Date.now().toString(36)}`;
+    fajl = await api('/files', { alap: FELTOLTES, method: 'POST', query: { uploadType: 'multipart', fields: 'id,name,modifiedTime' },
+      body: multipartTorzs({ name: nev, parents: [mappa], mimeType: 'application/json' }, tartalom, hatar), nyers: true, fejlec: { 'Content-Type': `multipart/related; boundary=${hatar}` } });
+  }
+  const regiek = [...fajlok.filter((f) => f.name !== nev && /^arajanlat-mentes-\d{4}-\d{2}-\d{2}\.json$/.test(f.name))].sort((a, b) => b.name.localeCompare(a.name)).slice(MENTES_MEGTART - 1);
+  for (const f of regiek) await api(`/files/${f.id}`, { alap: DRIVE, method: 'DELETE' }).catch(() => {});
+  return { mappaId: mappa, fajl };
+}
+
+export const driveLetoltes = (id) => api(`/files/${id}`, { alap: DRIVE, query: { alt: 'media' }, szoveg: true });

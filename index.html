@@ -387,6 +387,9 @@
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
     .link-gomb { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; min-height: 0; }
     .beallitas-lista { display: grid; gap: 6px; }
+    .drive-mentes { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+    .drive-mentes h3 { margin: 0; font-size: .95rem; }
+    .drive-mentes p { margin: 0; }
     /* ---- Kezdőlap ---- */
     .kezdo-datum { margin: 0 2px; color: var(--muted); font-size: .9rem; }
     .kezdo-kartya h3 { margin: 0 0 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -953,6 +956,7 @@
   <div id="mentes-emlekezteto" class="mentes-sav" role="status" hidden>
     <span id="mentes-emlekezteto-szoveg"></span>
     <span class="mentes-sav-gombok"><button type="button" class="kicsi" id="mentes-most">Mentés most</button>
+      <button type="button" class="kicsi" id="mentes-drive-sav" hidden>Mentés a Drive-ra</button>
       <button type="button" class="kicsi button" id="mentes-kesobb">Később</button></span>
   </div>
   <!-- Kezdőlap -->
@@ -1337,6 +1341,17 @@
         <input type="file" id="betoltes-fajlbol" accept="application/json,.json" class="rejtett-fajl">
       </div>
       <p class="muted" id="mentes-uzenet" aria-live="polite"></p>
+      <div class="drive-mentes">
+        <h3>Google Drive</h3>
+        <p class="muted" id="drive-allapot" aria-live="polite"></p>
+        <div class="actions kicsi-gombok">
+          <button type="button" class="kicsi" id="drive-mentes" data-ikon="feltolt">Mentés a Drive-ra most</button>
+          <button type="button" class="kicsi button" id="drive-visszatoltes" data-ikon="letolt">Visszatöltés a Drive-ról</button></div>
+        <label class="check"><input type="checkbox" id="drive-auto"><span>Automatikus mentés, amikor csatlakozva vagy (változáskor, legfeljebb óránként)</span></label>
+        <p class="megj">Ugyanazzal a Google-kapcsolattal megy, mint a naptár (Beállítások → Google Naptár). A mentések a Drive-od „Árajánlat mentések”
+          mappájába kerülnek, naponta egy fájl, az utolsó 30 nap marad meg. A Google Cloud-ban a <strong>Google Drive API</strong>-t is kapcsold be
+          (APIs &amp; Services → Library → Google Drive API → Enable). Az app csak a saját mentéseit látja a Drive-on.</p>
+      </div>
     </section>
     <section class="kartya szakasz" data-szakasz="kinezet">
       <h2 data-ikon="szikra">Kinézet</h2>
@@ -1366,6 +1381,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=7765544eaa"></script>
+<script type="module" src="dist/app.js?v=642742a71d"></script>
 </body>
 </html>

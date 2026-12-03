@@ -15,6 +15,7 @@ import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
 import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok } from './feladatok.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
+import { driveMentes, driveMentesek, driveLetoltes } from './gnaptar.js';
 import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
@@ -34,6 +35,7 @@ const PROFIL_KULCS = 'arajanlat.profil'; // 'kozos' | 'en' | 'tars' // kézi bev
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
 const FELADAT_KULCS = 'arajanlat.feladatok'; // saját feladatok: [{ id, nev, datum, ido?, megjegyzes?, kesz?, naptarEsemeny? }]
+const DRIVE_KULCS = 'arajanlat.drive'; // { mappaId, utolso: ms, fajl, auto }
 const GNAPTAR_KULCS = 'arajanlat.gnaptar'; // { clientId, naptarId } – a Google Naptár összekötés beállítása (nem titkos)
 const AI_KULCS = 'arajanlat.ai'; // { url, jelszo, modell } – csak ezen az eszközön, a mentésbe nem kerül
 const AI_ELUTASITOTT_KULCS = 'arajanlat.ai-elutasitott'; // a be nem pipált javaslatok neve, hogy ne jöjjenek újra
@@ -1652,6 +1654,7 @@ function mentesEmlekezteto() {
       ? `Az utolsó biztonsági mentés ${Math.floor((Date.now() - utolso) / 86400000)} napja készült.`
       : 'Még nem készült biztonsági mentés az ajánlatokról.');
   }
+  $('mentes-drive-sav').hidden = !gnaptarBe(); // ha van Google-kapcsolat, egy koppintással a Drive-ra
 }
 
 function jeloltHtml(j) {
@@ -2301,6 +2304,8 @@ async function gnaptarCsatlakozas() {
     gnaptarAllapotFrissites('Csatlakozva.');
     await naptarBetoltes(true);
     naptarNezetFrissites(true);
+    { const d = driveAllapot(); if (d.auto && new Date(d.utolso || 0).toDateString() !== new Date().toDateString()) driveMentesMost(); }
+    driveAllapotKiir();
     naptarFrissites();
     return true;
   } catch (err) {
@@ -2984,6 +2989,7 @@ function rekordFrissites(r) {
 function ajanlatokMentese() {
   ment(AJANLATOK_KULCS, allapot.ajanlatok);
   ment(AKTUALIS_KULCS, allapot.aktualisId);
+  driveAutoUtemez();
 }
 
 function ajanlatMentese() {
@@ -3870,6 +3876,86 @@ function celAblak(id = null) {
 const HONAPNEV = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
 const honapSzoveg = (k) => `${k.slice(0, 4)}. ${HONAPNEV[Number(k.slice(5, 7)) - 1] ?? ''}`;
 
+// ---- Biztonsági mentés a Google Drive-ra (ugyanazzal a Google-kapcsolattal, mint a naptár) ----
+const driveAllapot = () => ({ mappaId: '', utolso: 0, fajl: '', auto: true, ...betoltMentett(DRIVE_KULCS) });
+function driveAllapotKiir(uzenet = '') {
+  const d = driveAllapot();
+  const el = $('drive-allapot');
+  if (!el) return;
+  $('drive-auto').checked = d.auto;
+  const mikor = d.utolso ? new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(d.utolso)) : '';
+  el.textContent = uzenet || (!gnaptarBe() ? 'Előbb állítsd be a Google-kapcsolatot (Beállítások → Google Naptár).'
+    : d.utolso ? `Utolsó Drive-mentés: ${mikor}${d.fajl ? ` (${d.fajl})` : ''}.` : 'Még nem készült mentés a Drive-ra.');
+}
+let driveFut = false;
+async function driveMentesMost({ kezi = false } = {}) {
+  if (driveFut) return false;
+  if (!gnaptarBe()) { driveAllapotKiir('Előbb állítsd be a Google-kapcsolatot (Beállítások → Google Naptár).'); return false; }
+  if (!vanToken() && !kezi) return false; // automatikusan nem kér belépést
+  driveFut = true; // már a csatlakozás előtt, hogy a csatlakozás utáni automatikus mentés ne fusson vele párhuzamosan
+  if (!vanToken() && !(await gnaptarCsatlakozas())) { driveFut = false; driveAllapotKiir('A Drive-mentéshez csatlakozz a Google-hoz.'); return false; }
+  if (kezi) driveAllapotKiir('Mentés a Drive-ra…');
+  try {
+    const d = driveAllapot();
+    const r = await driveMentes(mentesTartalom(), maISO(), d.mappaId);
+    ment(DRIVE_KULCS, { ...d, mappaId: r.mappaId, utolso: Date.now(), fajl: r.fajl?.name ?? '' });
+    try { localStorage.setItem(MENTES_IDO_KULCS, String(Date.now())); localStorage.removeItem(MENTES_HALASZT_KULCS); } catch { /* nem kötelező */ }
+    mentesEmlekezteto();
+    driveAllapotKiir(kezi ? `Elmentve a Drive-ra: ${allapot.ajanlatok.length} ajánlat (${r.fajl?.name ?? ''}).` : '');
+    szakaszOsszegzes();
+    if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
+    return true;
+  } catch (err) {
+    driveAllapotKiir(`A Drive-mentés nem sikerült: ${err instanceof BelepesKell ? 'csatlakozz újra.' : err.message}`);
+    return false;
+  } finally {
+    driveFut = false;
+  }
+}
+// automatikus mentés: ha csatlakozva vagy, a változás után fél perccel, legfeljebb óránként
+let driveIdozito = null;
+function driveAutoUtemez() {
+  const d = driveAllapot();
+  if (!d.auto || !gnaptarBe() || !vanToken() || Date.now() - d.utolso < 3600000) return;
+  clearTimeout(driveIdozito);
+  driveIdozito = setTimeout(() => driveMentesMost(), 30000);
+}
+async function driveVisszatoltes() {
+  if (!gnaptarBe()) { driveAllapotKiir('Előbb állítsd be a Google-kapcsolatot (Beállítások → Google Naptár).'); return; }
+  if (!vanToken() && !(await gnaptarCsatlakozas())) return;
+  try {
+    driveAllapotKiir('A Drive-on lévő mentések lekérése…');
+    const d = driveAllapot();
+    const { mappaId, fajlok } = await driveMentesek(d.mappaId);
+    ment(DRIVE_KULCS, { ...d, mappaId });
+    const lista = fajlok.filter((f) => /^arajanlat-mentes-\d{4}-\d{2}-\d{2}\.json$/.test(f.name)).slice(0, 8);
+    if (!lista.length) { driveAllapotKiir('A Drive-on még nincs mentés.'); return; }
+    driveAllapotKiir();
+    const v = await kerdes({
+      cim: 'Visszatöltés a Drive-ról',
+      szoveg: 'Melyik mentést töltsem vissza? Az ajánlatok összefésülődnek a mostaniakkal (azonos ajánlatnál a frissebb marad), semmi nem törlődik.',
+      gombok: [...lista.map((f, i) => ({ felirat: `${datumRovid(f.name.slice(17, 27))}${f.size ? ` · ${Math.max(1, Math.round(Number(f.size) / 1024))} kB` : ''}`, ertek: String(i), stilus: i === 0 ? 'fo' : 'masodlagos-gomb' })),
+        { felirat: 'Mégse', ertek: 'megse', stilus: 'masodlagos' }],
+    });
+    if (v === null || v === 'megse') return;
+    const f = lista[Number(v)];
+    const r = mentesBetoltese(await driveLetoltes(f.id));
+    driveAllapotKiir(`Visszatöltve (${f.name}): ${r.uj} új és ${r.frissitett} frissített ajánlat.`);
+  } catch (err) {
+    driveAllapotKiir(`A visszatöltés nem sikerült: ${err instanceof BelepesKell ? 'csatlakozz újra.' : err.message}`);
+  }
+}
+function driveEsemenyek() {
+  $('drive-mentes').addEventListener('click', () => driveMentesMost({ kezi: true }));
+  $('drive-visszatoltes').addEventListener('click', driveVisszatoltes);
+  $('mentes-drive-sav').addEventListener('click', () => driveMentesMost({ kezi: true }));
+  $('drive-auto').addEventListener('change', (ev) => { ment(DRIVE_KULCS, { ...driveAllapot(), auto: ev.target.checked }); driveAutoUtemez(); });
+  driveAllapotKiir();
+  // ha a munkamenetben már van belépés és ma még nem volt mentés: most
+  const d = driveAllapot();
+  if (d.auto && gnaptarBe() && vanToken() && new Date(d.utolso || 0).toDateString() !== new Date().toDateString()) setTimeout(() => driveMentesMost(), 5000);
+}
+
 // ---- Utókalkuláció: a munka után a tényleges anyagköltség, a pótmunka és az egyéb költség ----
 function utokalkAblak(id) {
   const r = allapot.ajanlatok.find((x) => x.id === id);
@@ -4024,7 +4110,7 @@ function megjelenitKezdolap() {
   const kozeli = lista.filter((t) => t.prioritas <= 2).slice(0, 6);
   const chip = (t) => (t.tipus === 'idopont' ? (t.prioritas === 0 ? '<span class="kezdo-chip">MA</span>' : '<span class="kezdo-chip">HOLNAP</span>') : '<span class="kezdo-chip halvany">›</span>');
   const google = gnaptarBe() && vanToken()
-    ? (napokraBontas(naptarCache.esemenyek, ma, 2).flatMap((n) => n.esemenyek.filter((e) => !e.extendedProperties?.private?.arajanlatId).map((e) => ({ e, nap: n.nap })))) : [];
+    ? (napokraBontas(naptarCache.esemenyek, ma, 2).flatMap((n) => n.esemenyek.filter((e) => !e.extendedProperties?.private?.arajanlatId && !e.extendedProperties?.private?.arajanlatFeladat).map((e) => ({ e, nap: n.nap })))) : [];
   const googleSor = ({ e, nap }) => {
     const { kezd, egesznapos } = esemenyIdo(e);
     return `<li><div class="kezdo-sor"><span><b>${escape(e.summary || '(nincs cím)')}</b><span class="muted">${escape(egesznapos ? 'egész nap' : oraPerc(kezd))}${e.location ? ` · ${escape(e.location)}` : ''} · Google Naptár</span></span>
@@ -4366,9 +4452,7 @@ function ajanlatEsemenyek() {
   });
   // Biztonsági mentés fájlba és visszatöltés
   $('mentes-fajlba').addEventListener('click', () => {
-    if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
-    const tartalom = exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok() });
+    const tartalom = mentesTartalom();
     const nev = `arajanlatok-${maISO()}.json`;
     const kesz = () => {
       try { localStorage.setItem(MENTES_IDO_KULCS, String(Date.now())); localStorage.removeItem(MENTES_HALASZT_KULCS); } catch { /* nem kötelező */ }
@@ -4395,55 +4479,69 @@ function ajanlatEsemenyek() {
     ev.target.value = '';
     if (!fajl) return;
     try {
-      const r = importAdat(await fajl.text(), allapot.ajanlatok);
-      allapot.ajanlatok = r.ajanlatok;
-      // Saját adatok és a könyvtár bővítései, ha itt még nincsenek meg.
-      const v = olvasAdatok().vallalkozo;
-      if (!v.nev && r.beallitasok.vallalkozo) {
-        kitoltAdatok({ vallalkozo: r.beallitasok.vallalkozo });
-        ment(ADATOK_KULCS, olvasAdatok());
-      }
-      const kulcs = (b) => `${b.kiallas}|${b.cikk}|${b.egyseg}`;
-      const meglevo = new Set(allapot.bovitesek.map(kulcs));
-      const ujBovites = (r.beallitasok.bovitesek ?? []).filter((b) => b?.kiallas && !meglevo.has(kulcs(b)));
-      const ujMunka = (r.beallitasok.sajatMunkak ?? []).filter((m) => m?.kod && !allapot.sajatMunkak.some((x) => x.kod === m.kod));
-      if (ujMunka.length) { allapot.sajatMunkak.push(...ujMunka); ment(SAJAT_MUNKA_KULCS, allapot.sajatMunkak); egyebFelepit(); frissit(); }
-      const ujFelul = Object.entries(r.beallitasok.konyvtarFelulirasok ?? {}).filter(([n]) => !allapot.konyvtarFelulirasok[n]);
-      for (const [n, sorok] of ujFelul) allapot.konyvtarFelulirasok[n] = sorok;
-      if (ujBovites.length) allapot.bovitesek.push(...ujBovites);
-      for (const [k, v] of Object.entries(r.beallitasok.munkadijFelulirasok ?? {})) if (!allapot.munkadijFelulirasok[k]) allapot.munkadijFelulirasok[k] = v;
-      for (const [k, v] of Object.entries(r.beallitasok.gerincAnyag ?? {})) if (!allapot.gerincAnyag[k]) allapot.gerincAnyag[k] = v;
-      ment(MUNKADIJ_FELULIR_KULCS, allapot.munkadijFelulirasok);
-      ment(GERINC_ANYAG_KULCS, allapot.gerincAnyag);
-      const ujK = (r.beallitasok.sajatKiallasok ?? []).filter((k) => k?.kod && !allapot.sajatKiallasok.some((x) => x.kod === k.kod));
-      if (ujK.length) { allapot.sajatKiallasok.push(...ujK); ment(SAJAT_KIALLAS_KULCS, allapot.sajatKiallasok); }
-      for (const [k, v] of Object.entries(r.beallitasok.kiallasNevek ?? {})) if (!allapot.kiallasNevek[k]) allapot.kiallasNevek[k] = v;
-      ment(KIALLAS_NEV_KULCS, allapot.kiallasNevek);
-      for (const [k, v] of Object.entries(r.beallitasok.kiallasArak ?? {})) if (allapot.kiallasArak[k] === undefined) allapot.kiallasArak[k] = v;
-      for (const [k, v] of Object.entries(r.beallitasok.armemoria ?? {})) {
-        if (!allapot.armemoria[k] || String(v?.datum) > String(allapot.armemoria[k].datum)) allapot.armemoria[k] = v;
-      }
-      ment(ARMEMORIA_KULCS, allapot.armemoria);
-      for (const m of r.beallitasok.rejtett ?? []) if (typeof m === 'string' && !allapot.rejtett.includes(m)) allapot.rejtett.push(m);
-      ment(REJTETT_KULCS, allapot.rejtett);
-      for (const k of r.beallitasok.bevetelek ?? []) if (k?.id && !allapot.bevetelek.some((x) => x.id === k.id)) allapot.bevetelek.push(k);
-      if (r.beallitasok.tars?.tarsNev && !tarsBeallitas()) ment(TARS_KULCS, r.beallitasok.tars);
-      if (Array.isArray(r.beallitasok.celok) && !celok().length) ment(CEL_KULCS, r.beallitasok.celok);
-      if (Array.isArray(r.beallitasok.feladatok) && !feladatok().length) ment(FELADAT_KULCS, r.beallitasok.feladatok);
-      { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
-      ment(BEVETEL_KULCS, allapot.bevetelek);
-      if (typeof r.beallitasok.foglalasSablon === 'string' && !betoltMentett(FOGLALAS_SABLON_KULCS)) ment(FOGLALAS_SABLON_KULCS, r.beallitasok.foglalasSablon);
-      ment(KIALLAS_AR_KULCS, allapot.kiallasArak);
-      kiallasFelepit();
-      cimkekFrissitese();
-      if (ujBovites.length || ujFelul.length) { konyvtarFrissites(); frissit(); megjelenitPlusz(); }
-      ajanlatokMentese();
-      megjelenitAjanlatok();
+      const r = mentesBetoltese(await fajl.text());
       kiir('mentes-uzenet', `Betöltve: ${r.uj} új és ${r.frissitett} frissített ajánlat.`);
     } catch (err) {
       kiir('mentes-uzenet', err.message);
     }
   });
+}
+
+// A teljes biztonsági mentés tartalma (ajánlatok + beállítások), fájlba és a Google Drive-ra is ez megy.
+function mentesTartalom() {
+  if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
+  return exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok() });
+}
+
+// Biztonsági mentés visszatöltése (fájlból vagy a Google Drive-ról): az ajánlatok összefésülve, a beállítások
+// csak ott, ahol itt még nincsenek meg. Visszaad: { uj, frissitett }.
+function mentesBetoltese(szoveg) {
+  const r = importAdat(szoveg, allapot.ajanlatok);
+  allapot.ajanlatok = r.ajanlatok;
+  // Saját adatok és a könyvtár bővítései, ha itt még nincsenek meg.
+  const v = olvasAdatok().vallalkozo;
+  if (!v.nev && r.beallitasok.vallalkozo) {
+    kitoltAdatok({ vallalkozo: r.beallitasok.vallalkozo });
+    ment(ADATOK_KULCS, olvasAdatok());
+  }
+  const kulcs = (b) => `${b.kiallas}|${b.cikk}|${b.egyseg}`;
+  const meglevo = new Set(allapot.bovitesek.map(kulcs));
+  const ujBovites = (r.beallitasok.bovitesek ?? []).filter((b) => b?.kiallas && !meglevo.has(kulcs(b)));
+  const ujMunka = (r.beallitasok.sajatMunkak ?? []).filter((m) => m?.kod && !allapot.sajatMunkak.some((x) => x.kod === m.kod));
+  if (ujMunka.length) { allapot.sajatMunkak.push(...ujMunka); ment(SAJAT_MUNKA_KULCS, allapot.sajatMunkak); egyebFelepit(); frissit(); }
+  const ujFelul = Object.entries(r.beallitasok.konyvtarFelulirasok ?? {}).filter(([n]) => !allapot.konyvtarFelulirasok[n]);
+  for (const [n, sorok] of ujFelul) allapot.konyvtarFelulirasok[n] = sorok;
+  if (ujBovites.length) allapot.bovitesek.push(...ujBovites);
+  for (const [k, v] of Object.entries(r.beallitasok.munkadijFelulirasok ?? {})) if (!allapot.munkadijFelulirasok[k]) allapot.munkadijFelulirasok[k] = v;
+  for (const [k, v] of Object.entries(r.beallitasok.gerincAnyag ?? {})) if (!allapot.gerincAnyag[k]) allapot.gerincAnyag[k] = v;
+  ment(MUNKADIJ_FELULIR_KULCS, allapot.munkadijFelulirasok);
+  ment(GERINC_ANYAG_KULCS, allapot.gerincAnyag);
+  const ujK = (r.beallitasok.sajatKiallasok ?? []).filter((k) => k?.kod && !allapot.sajatKiallasok.some((x) => x.kod === k.kod));
+  if (ujK.length) { allapot.sajatKiallasok.push(...ujK); ment(SAJAT_KIALLAS_KULCS, allapot.sajatKiallasok); }
+  for (const [k, v] of Object.entries(r.beallitasok.kiallasNevek ?? {})) if (!allapot.kiallasNevek[k]) allapot.kiallasNevek[k] = v;
+  ment(KIALLAS_NEV_KULCS, allapot.kiallasNevek);
+  for (const [k, v] of Object.entries(r.beallitasok.kiallasArak ?? {})) if (allapot.kiallasArak[k] === undefined) allapot.kiallasArak[k] = v;
+  for (const [k, v] of Object.entries(r.beallitasok.armemoria ?? {})) {
+    if (!allapot.armemoria[k] || String(v?.datum) > String(allapot.armemoria[k].datum)) allapot.armemoria[k] = v;
+  }
+  ment(ARMEMORIA_KULCS, allapot.armemoria);
+  for (const m of r.beallitasok.rejtett ?? []) if (typeof m === 'string' && !allapot.rejtett.includes(m)) allapot.rejtett.push(m);
+  ment(REJTETT_KULCS, allapot.rejtett);
+  for (const k of r.beallitasok.bevetelek ?? []) if (k?.id && !allapot.bevetelek.some((x) => x.id === k.id)) allapot.bevetelek.push(k);
+  if (r.beallitasok.tars?.tarsNev && !tarsBeallitas()) ment(TARS_KULCS, r.beallitasok.tars);
+  if (Array.isArray(r.beallitasok.celok) && !celok().length) ment(CEL_KULCS, r.beallitasok.celok);
+  if (Array.isArray(r.beallitasok.feladatok) && !feladatok().length) ment(FELADAT_KULCS, r.beallitasok.feladatok);
+  { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
+  ment(BEVETEL_KULCS, allapot.bevetelek);
+  if (typeof r.beallitasok.foglalasSablon === 'string' && !betoltMentett(FOGLALAS_SABLON_KULCS)) ment(FOGLALAS_SABLON_KULCS, r.beallitasok.foglalasSablon);
+  ment(KIALLAS_AR_KULCS, allapot.kiallasArak);
+  kiallasFelepit();
+  cimkekFrissitese();
+  if (ujBovites.length || ujFelul.length) { konyvtarFrissites(); frissit(); megjelenitPlusz(); }
+  ajanlatokMentese();
+  megjelenitAjanlatok();
+  return r;
 }
 
 // ---- Ajánlat adatai és PDF ----
@@ -4723,6 +4821,7 @@ async function indit() {
   if (!allapot.ajanlatok.some((a) => a.id === allapot.aktualisId)) allapot.aktualisId = null;
   ajanlatEsemenyek();
   gnaptarEsemenyek();
+  driveEsemenyek();
   munkaJavaslatEsemeny();
   kezdolapEsemenyek();
   feladatEsemenyekBekotes();
