@@ -221,3 +221,26 @@ test('ügyfélajánlat: kivitelezés kezdési idővel a feltételeknél', () => 
   const h = ugyfelAjanlatHtml(a, { ...adatok, ajanlat: { ...adatok.ajanlat, idopontTipus: 'kivitelezes', idopont: '2026-12-07', idotartam: 3, kezdesIdo: '07:30' } });
   assert.match(h, /2026\. december 7\., 07:30 órakor, egyeztetés szerint\./);
 });
+
+test('munkaleírás: a csőrendszer márkája a csövekből jön, nem az idomokból', async () => {
+  const { munkaJavaslatok } = await import('../src/sablonok.js');
+  const anyag = [
+    { cikk: 'TDM présidom T 20-16-20', egyseg: 'db', mennyiseg: 6 },
+    { cikk: 'TDM présidom könyök 20', egyseg: 'db', mennyiseg: 8 },
+    { cikk: 'TDM toldó 16', egyseg: 'db', mennyiseg: 4 },
+    { cikk: 'Rehau Rautitan Stabil ötrétegű cső 20x2,9', egyseg: 'fm', mennyiseg: 50 },
+  ];
+  const szoveg = JSON.stringify(munkaJavaslatok(anyag));
+  assert.match(szoveg, /Rehau ötrétegű csőrendszerrel/);
+  assert.doesNotMatch(szoveg, /TDM ötrétegű/);
+  const marka = JSON.stringify(munkaJavaslatok([{ cikk: 'TDM présidom T 20', egyseg: 'db', mennyiseg: 6 }, { cikk: 'ötrétegű cső 20x2', egyseg: 'fm', mennyiseg: 30 }]));
+  assert.doesNotMatch(marka, /TDM ötrétegű/);
+});
+
+test('ügyfélajánlat kinézete: stílus, szín, végösszeg elöl, és a kézzel átírt változatban is cserélhető', async () => {
+  const { ny2Nyito, ny2StilusCsere } = await import('../src/sablonok.js');
+  assert.equal(ny2Nyito({}), '<article class="ny2 ny2-klasszikus" style="--ny-kek: #1f4f8f">');
+  assert.equal(ny2Nyito({ pdfStilus: 'modern', pdfSzin: '#1f7a55' }), '<article class="ny2 ny2-modern" style="--ny-kek: #1f7a55">');
+  assert.equal(ny2Nyito({ pdfStilus: 'ismeretlen', pdfSzin: 'red' }), '<article class="ny2 ny2-klasszikus" style="--ny-kek: #1f4f8f">');
+  assert.equal(ny2StilusCsere('<div><article class="ny2">x</article></div>', { pdfStilus: 'tomor' }), '<div><article class="ny2 ny2-tomor" style="--ny-kek: #1f4f8f">x</article></div>');
+});

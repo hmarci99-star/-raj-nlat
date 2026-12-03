@@ -63,6 +63,10 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Két PDF egyszerre:** a Bolti árajánlat csempén a „Bolti PDF-ek feltöltése” gombbal egyszerre kijelölhető a bolt két PDF-je. Az app mindkettőt beolvassa, a közös tételek összege alapján összeveti őket: az **olcsóbb lesz a kedvezményes**, a drágább a bolti ár (kiírja, hány %-kal olcsóbb és hány közös tétel alapján). Ha mégis fordítva van, a „Fordítva van? Csere” egy koppintással megcseréli. Egy PDF kijelölésekor az a bolti. A „Csak bolti PDF” / „Csak kedvezményes PDF” gombokkal külön is feltölthető, mint eddig.
 
+**Ügyfélajánlat kinézete:** az Ajánlat → Ügyfélajánlat kártyán a „Kinézet és felépítés” alatt választható: **stílus** – Klasszikus (színes vonalak, számozott részek), Modern (színes fejléc-sáv, kártyák, színes összesítő), Elegáns (talpas betű, finom vonalak, kitöltés nélkül), Tömör (kisebb betű, kéthasábos pontok, kevesebb oldal); **felépítés** – a megszokott sorrend, vagy a végösszeg rögtön a bevezető után; **szín** – kék, zöld, narancs, bordó, grafit. Minden ajánlatra érvényes, az előnézet és a PDF azonnal követi; a kézzel átírt ajánlatnál a stílus és a szín is vált (a felépítés ott a mentett szöveg szerint marad).
+
+**Csőrendszer márkája:** a munkaleírásban („Hideg- és melegvíz-vezeték kiépítése … ötrétegű csőrendszerrel”) a márkát maguk a csövek adják (pl. Rehau Rautitan), nem az idomok vagy kiegészítők (pl. TDM sárgaréz idomok); ha a csőnek nincs felismerhető márkája, nem ír márkát.
+
 **Beszédes csempék:** a kitöltött csempe a lényeget mutatja (pl. „2 WC-tartály, 1 zuhanyzó, 1 bojler +1”), az üres csempe kisebb és háttér nélküli. Az üres Anyag oldal elmondja, honnan jön a lista, és egy gombbal a Projektre visz.
 
 **Világosság (Napfény mód):** a fejléc gombjával (◐ / ☀ / ☾) vagy a Beállítások → Kinézet alatt: automatikus (a telefon beállítása szerint), **Napfény** (világos, erősebb kontraszt – kint, napon is olvasható) vagy sötét. Minden színtémával működik, és megmarad.

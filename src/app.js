@@ -3,7 +3,7 @@ import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProj
 import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas, pdfOsszevetes } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
-import { ugyfelAjanlatHtml, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
+import { ugyfelAjanlatHtml, ny2StilusCsere, PDF_STILUSOK, PDF_FELEPITESEK, PDF_SZINEK, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
 import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
@@ -227,6 +227,37 @@ function gyakoriFrissites() {
   }
 }
 
+// Az ügyfélajánlat kinézete: stílus (gombok), felépítés (lista), szín (minták). A vállalkozó adataival mentődik.
+function kinezetInit() {
+  $('stilus-gombok').innerHTML = PDF_STILUSOK.map((x) => `<button type="button" class="stilus-gomb" data-pdf-stilus="${x.kod}"><b>${escape(x.nev)}</b><span>${escape(x.leiras)}</span></button>`).join('');
+  $('pdf-felepites').innerHTML = PDF_FELEPITESEK.map((x) => `<option value="${x.kod}">${escape(x.nev)}</option>`).join('');
+  $('szin-gombok').innerHTML = PDF_SZINEK.map((x) => `<button type="button" class="szin-minta-gomb" data-pdf-szin="${x.kod}" style="background:${x.kod}" aria-label="${escape(x.nev)}" title="${escape(x.nev)}"></button>`).join('');
+  $('kinezet-reszlet').addEventListener('click', (ev) => {
+    const st = ev.target.closest('[data-pdf-stilus]');
+    const sz = ev.target.closest('[data-pdf-szin]');
+    if (st) $('pdf-stilus').value = st.dataset.pdfStilus;
+    else if (sz) $('pdf-szin').value = sz.dataset.pdfSzin;
+    else return;
+    kinezetValtozas();
+  });
+  $('pdf-felepites').addEventListener('change', kinezetValtozas);
+}
+function kinezetValtozas() {
+  ment(ADATOK_KULCS, olvasAdatok());
+  kinezetFrissites();
+  megjelenitKimenetek();
+}
+function kinezetFrissites() {
+  if (!$('pdf-stilus')) return;
+  const v = olvasAdatok().vallalkozo;
+  const stilus = PDF_STILUSOK.find((x) => x.kod === v.pdfStilus) ?? PDF_STILUSOK[0];
+  const szin = PDF_SZINEK.find((x) => x.kod === v.pdfSzin) ?? PDF_SZINEK[0];
+  if (!$('pdf-felepites').value) $('pdf-felepites').value = 'reszletes';
+  for (const b of document.querySelectorAll('[data-pdf-stilus]')) b.setAttribute('aria-pressed', String(b.dataset.pdfStilus === stilus.kod));
+  for (const b of document.querySelectorAll('[data-pdf-szin]')) b.setAttribute('aria-pressed', String(b.dataset.pdfSzin === szin.kod));
+  kiir('kinezet-osszegzes', `· ${stilus.nev}, ${szin.nev.toLowerCase()}${v.pdfFelepites === 'osszeg-elol' ? ', végösszeg elöl' : ''}`);
+}
+
 // A fejléc alatti lépésjelző: a kész lépések pipát kapnak, az aktuális kiemelve, bármelyikre koppintva oda ugrik.
 function lepesjelzoFrissites(nev = document.querySelector('.felso')?.dataset.nezet) {
   const sav = $('lepesjelzo');
@@ -268,6 +299,7 @@ function nezetek() {
   $('menu-bezar').addEventListener('click', menuZaras);
   $('haz-gomb').addEventListener('click', () => nezetValtas('kezdolap'));
   $('also-kuldes').addEventListener('click', () => $('ajanlat-kesz').click());
+  kinezetInit();
   $('also-tovabb').addEventListener('click', (ev) => nezetValtas(ev.currentTarget.dataset.cel));
   $('lepesjelzo').addEventListener('click', (ev) => { const b = ev.target.closest('[data-lepes]'); if (b) nezetValtas(b.dataset.lepes); });
   // új verzió: sáv a lap tetején, egy koppintással frissít (a mentett adatok megmaradnak)
@@ -2835,6 +2867,7 @@ function megjelenitKimenetek() {
     </table>`) : ''}
     <p class="vegosszeg"><span>Végösszeg</span><span>${penz(a.vegosszeg)}</span></p>
     <p class="muted">Alanyi adómentes, ÁFA nélkül.</p>`;
+  kinezetFrissites();
   megjelenitUgyfelElonezet(ugyfelAjanlatHtml(a, olvasAdatok(), ugyfelAjanlatOpciok()));
 
   const belsoSorok = a.anyag.map((s) => `
@@ -2893,7 +2926,7 @@ function megjelenitUgyfelElonezet(generalt) {
       ? 'Kézzel átírt ajánlat – az adatai azóta változtak (tételek, árak vagy szövegek), de a kézzel írt változat nem frissül. Ha az újat szeretnéd, állítsd vissza az eredetit, és írd át újra.'
       : 'Kézzel átírt ajánlat: a PDF ezt a változatot használja.'}</p>` : ''}`;
   tarolo.innerHTML = gombok + lenyilo('ugyfel-elonezet', `Az ügyfél ajánlata – előnézet${sz ? ' (átírva)' : ''}`, '',
-    `<div class="ny2-papir${ugyfelSzerkesztes ? ' szerkesztheto' : ''}"${ugyfelSzerkesztes ? ' contenteditable="true" spellcheck="true"' : ''}>${sz?.html ?? generalt}</div>`, ugyfelSzerkesztes);
+    `<div class="ny2-papir${ugyfelSzerkesztes ? ' szerkesztheto' : ''}"${ugyfelSzerkesztes ? ' contenteditable="true" spellcheck="true"' : ''}>${sz ? ny2StilusCsere(sz.html, olvasAdatok().vallalkozo) : generalt}</div>`, ugyfelSzerkesztes);
   // Szerkesztéskor az összegek nem gépelhetők szabadon: koppintásra bekéri az újat, és mindent újraszámol.
   if (ugyfelSzerkesztes) for (const el of tarolo.querySelectorAll('.ny2-papir [data-ossz]')) el.contentEditable = 'false';
   ikonozas();
@@ -4874,7 +4907,7 @@ function nyomtat(tipus) {
   if (!allapot.munkadij) return;
   const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak);
   const adatok = olvasAdatok();
-  $('nyomtat').innerHTML = tipus === 'belso' ? belsoOsszesitoHtml(a, adatok, tarsBeallitas()) : (allapot.ugyfelSzerkesztett?.html ?? ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok()));
+  $('nyomtat').innerHTML = tipus === 'belso' ? belsoOsszesitoHtml(a, adatok, tarsBeallitas()) : (allapot.ugyfelSzerkesztett ? ny2StilusCsere(allapot.ugyfelSzerkesztett.html, adatok.vallalkozo) : ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok()));
   document.title = fajlnev(tipus === 'belso' ? 'Belso_osszesito' : 'Arajanlat', adatok);
 }
 

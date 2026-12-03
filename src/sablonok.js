@@ -158,6 +158,9 @@ const ANYAG_CSOPORTOK = [
 ];
 const SORREND = ['viz', 'lefolyo', 'szigeteles', 'szerelveny', 'wc', 'futes', 'rogzites', 'egyeb'];
 const NEM_GYARTO = new Set(['Vegyes', 'Egyéb']);
+// Maga a cső (nem csőhéj, védőcső, idom): ennek a márkája számít a csőrendszer gyártójának.
+const csoTetel = (n) => /\bcso\b/.test(n) && /otretegu|rautitan|stabil|pex|pe-?rt|\bpp-?r\b|alu/.test(n)
+  && !/csohej|vedocso|flexibilis|idom|konyok|toldo|bilincs|hollander/.test(n);
 
 export function anyagKozerthetoen(anyag) {
   const markaja = new Map();
@@ -170,7 +173,8 @@ export function anyagKozerthetoen(anyag) {
     const g = csoportok.get(cs.kod);
     g.nevek.push(n);
     const m = markaja.get(s.cikk);
-    if (m && !NEM_GYARTO.has(m)) g.gyartok.set(m, (g.gyartok.get(m) ?? 0) + 1);
+    // a csövek márkája többet nyom, mint az idomoké (a csőrendszer gyártója a lényeg)
+    if (m && !NEM_GYARTO.has(m)) g.gyartok.set(m, (g.gyartok.get(m) ?? 0) + (csoTetel(n) ? 5 : 1));
   }
   return SORREND.filter((k) => csoportok.has(k)).map((k) => {
     const { cs, nevek, gyartok } = csoportok.get(k);
@@ -233,9 +237,15 @@ export function munkaJavaslatok(anyag) {
   const ennyi = (n) => (n > 1 ? ` (${n} db)` : '');
   const viz = van(/rautitan|stabil|\bpx\b|\brx\+?\b|pex|otretegu|falikorong|toldo|t-idom|presidom/);
   const otretegu = viz.some((s) => /rautitan|stabil|otretegu|pex/.test(s.n));
+  // A csőrendszer márkája magukból a csövekből (nem az idomokból, bilincsekből, kiegészítőkből): ha a csöveknek
+  // nincs felismerhető márkája, nem írunk márkát.
+  const csovek = sorok.filter((s) => csoTetel(s.n));
+  const csoMarkak = new Map();
+  for (const s of csovek) { const m = anyagMarka(s.cikk); if (m) csoMarkak.set(m, (csoMarkak.get(m) ?? 0) + 1); }
+  const csoMarka = csovek.length ? ([...csoMarkak].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '') : gyarto('Vízvezeték');
   const lefolyo = van(/lefolyo|\bka[ebr][a-z]?\b|\bkg\b|\bht\b|osszefolyo|rdst/);
   const alap = [
-    viz.length && `Hideg- és melegvíz-vezeték kiépítése ${gyarto('Vízvezeték') ? `${gyarto('Vízvezeték')} ` : ''}${otretegu ? 'ötrétegű csőrendszerrel, préselt kötésekkel' : 'csőrendszerrel'}`,
+    viz.length && `Hideg- és melegvíz-vezeték kiépítése ${csoMarka ? `${csoMarka} ` : ''}${otretegu ? 'ötrétegű csőrendszerrel, préselt kötésekkel' : 'csőrendszerrel'}`,
     db(/falikorong/) && `Vízkiállások kiépítése falban, aljzatban (${db(/falikorong/)} csatlakozási pont)`,
     lefolyo.length && `Szennyvíz-elvezetés kiépítése tokos lefolyócsövekkel${gyarto('Lefolyó (szennyvíz)') ? ` (${gyarto('Lefolyó (szennyvíz)')})` : ''}`,
     van(/csohej|kaiflex|tubolit/).length && 'A vízcsövek hőszigetelése',
@@ -311,6 +321,29 @@ const bekezdesek = (szoveg) => String(szoveg ?? '').trim().split(/\n{2,}/).filte
   .map((b) => `<p>${escape(b).replace(/\n/g, '<br>')}</p>`).join('');
 
 // opciok: { szakaszok: { munkakód: szakasz }, kiallasok: [{ nev, db }] } – az appból
+// Az ügyfélajánlat kinézete (Ajánlat → Ügyfélajánlat → Kinézet): stílus, felépítés, szín. Minden ajánlatra érvényes.
+export const PDF_STILUSOK = [
+  { kod: 'klasszikus', nev: 'Klasszikus', leiras: 'színes vonalak, számozott részek' },
+  { kod: 'modern', nev: 'Modern', leiras: 'színes fejléc-sáv, kártyák' },
+  { kod: 'elegans', nev: 'Elegáns', leiras: 'talpas betű, finom vonalak, kitöltés nélkül' },
+  { kod: 'tomor', nev: 'Tömör', leiras: 'kisebb betű, sűrűbb, kevesebb oldal' },
+];
+export const PDF_FELEPITESEK = [
+  { kod: 'reszletes', nev: 'Munka → anyag → összesítő → feltételek' },
+  { kod: 'osszeg-elol', nev: 'Végösszeg elöl (a bevezető után), utána a részletek' },
+];
+export const PDF_SZINEK = [
+  { kod: '#1f4f8f', nev: 'Kék' }, { kod: '#1f7a55', nev: 'Zöld' }, { kod: '#c2560c', nev: 'Narancs' },
+  { kod: '#8f1f3a', nev: 'Bordó' }, { kod: '#2f3a48', nev: 'Grafit' },
+];
+// A nyitó <article> a kinézettel (a kézzel átírt ajánlatnál is ezt cseréljük, így a stílus és a szín ott is vált).
+export function ny2Nyito(v = {}) {
+  const stilus = PDF_STILUSOK.some((x) => x.kod === v.pdfStilus) ? v.pdfStilus : 'klasszikus';
+  const szin = PDF_SZINEK.some((x) => x.kod === v.pdfSzin) ? v.pdfSzin : PDF_SZINEK[0].kod;
+  return `<article class="ny2 ny2-${stilus}" style="--ny-kek: ${szin}">`;
+}
+export const ny2StilusCsere = (html, v) => String(html).replace(/<article class="ny2[^"]*"(?: style="[^"]*")?>/, ny2Nyito(v));
+
 export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const { vallalkozo: v = {}, ugyfel: u = {}, ajanlat: aj = {} } = adatok;
   const tegez = aj.megszolitas === 'tegezo';
@@ -349,8 +382,15 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   ].filter(Boolean);
   const munkaTabla = (x) => `<table class="ny2-tabla"><thead><tr><th>Tétel</th><th class="num">Mennyiség</th><th class="num">Egységár</th><th class="num">Összeg</th></tr></thead>
     <tbody>${x.sorok.map((s) => `<tr><td>${escape(s.tetel)}</td><td class="num">${escape(menny(s.mennyiseg, s.egyseg))}</td><td class="num">${penz(s.egysegar)}</td><td class="num">${penz(s.osszeg)}</td></tr>`).join('')}</tbody></table>`;
+  const osszegElol = v.pdfFelepites === 'osszeg-elol';
+  const osszesito = `<section class="ny2-osszesito${osszegElol ? ' ny2-osszesito-elol' : ''}">
+      ${utemek.filter((x) => x.osszeg !== null).map((x) => `<div><span>${escape(x.cim.split(' – ')[0])}</span><span data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>`).join('')}
+      ${a.anyag.length ? `<div><span>Anyag</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>` : ''}
+      <div class="ny2-vegosszeg"><span>Fizetendő végösszeg</span><span data-ossz="vegosszeg">${penz(a.vegosszeg)}</span></div>
+      <p>Alanyi adómentes, az árak ÁFA-t nem tartalmaznak.</p>
+    </section>`;
   return `
-  <article class="ny2">
+  ${ny2Nyito(v)}
     <header class="ny2-fej">
       <div class="ny2-ceg">
         <div class="ny2-cegnev">${escape(v.nev)}</div>
@@ -377,6 +417,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
       ${bekezdesek(bevezeto)}
       ${bekezdesek(aj.megjegyzes)}
     </section>
+    ${osszegElol ? osszesito : ''}
 
     ${utemek.length ? `<section class="ny2-szakasz">
       <h2><span>1</span>A munka tartalma</h2>
@@ -399,12 +440,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
       <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
     </section>` : ''}
 
-    <section class="ny2-osszesito">
-      ${utemek.filter((x) => x.osszeg !== null).map((x) => `<div><span>${escape(x.cim.split(' – ')[0])}</span><span data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>`).join('')}
-      ${a.anyag.length ? `<div><span>Anyag</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>` : ''}
-      <div class="ny2-vegosszeg"><span>Fizetendő végösszeg</span><span data-ossz="vegosszeg">${penz(a.vegosszeg)}</span></div>
-      <p>Alanyi adómentes, az árak ÁFA-t nem tartalmaznak.</p>
-    </section>
+    ${osszegElol ? '' : osszesito}
 
     <section class="ny2-szakasz ny2-feltetelek">
       <h2><span>${(utemek.length ? 1 : 0) + (a.anyag.length ? 1 : 0) + 1}</span>Feltételek</h2>
