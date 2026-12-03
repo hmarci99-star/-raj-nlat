@@ -2164,7 +2164,7 @@ async function naptarNezetFrissites(googleBetoltes = false) {
       return `<li><button type="button" class="naptar-esemeny feladat${e.kesz ? ' kesz' : ''}" data-feladat-szerk="${escape(e.feladatId)}" title="Feladat szerkesztése">${belso}</button></li>`;
     }
     return e.forras === 'ajanlat'
-      ? `<li><button type="button" class="naptar-esemeny sajat ${e.tipus}" data-teendo-nyit="${escape(e.arajanlatId)}" title="Az ajánlat megnyitása">${belso}</button></li>`
+      ? `<li class="kapcsolattal"><button type="button" class="naptar-esemeny sajat ${e.tipus}" data-teendo-nyit="${escape(e.arajanlatId)}" title="Az ajánlat megnyitása">${belso}</button>${kapcsolatGombok(e.arajanlatId)}</li>`
       : `<li><div class="naptar-esemeny">${belso}</div></li>`;
   };
   $('naptar-nap').innerHTML = `<h2 class="kartya-fej" style="text-transform:none">${escape(valasztott === ma ? `Ma, ${cim}` : cim)}</h2>
@@ -3187,7 +3187,7 @@ function munkaBetoltes(adat, id) {
   $('ai-eredmeny').innerHTML = '';
   $('ai-leiras').value = '';
   const vallalkozo = olvasAdatok().vallalkozo;
-  const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', ...adat?.adatok?.ugyfel };
+  const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', telefon: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
     megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', kezdesIdo: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
@@ -3870,6 +3870,22 @@ function celAblak(id = null) {
 const HONAPNEV = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
 const honapSzoveg = (k) => `${k.slice(0, 4)}. ${HONAPNEV[Number(k.slice(5, 7)) - 1] ?? ''}`;
 
+// ---- Hívás és útvonal: egy koppintással hívható az ügyfél, és a munka helye megnyílik a térképen ----
+function ugyfelAdatai(id) {
+  // a megnyitott ajánlatnál a mezők a frissebbek
+  if (id && id === allapot.aktualisId) return olvasAdatok().ugyfel;
+  const r = allapot.ajanlatok.find((x) => x.id === id);
+  return { nev: r?.ugyfel, cim: r?.cim, ...(r?.adat?.adatok?.ugyfel ?? {}) };
+}
+function kapcsolatGombok(id) {
+  const u = ugyfelAdatai(id);
+  const tel = String(u.telefon ?? '').replace(/[^\d+]/g, '');
+  const hely = (u.munkaHelye || u.cim || '').trim();
+  if (!tel && !hely) return '';
+  return `<span class="kapcsolat-gombok">${tel ? `<a class="kapcsolat-gomb hivas" href="tel:${escape(tel)}" aria-label="Hívás: ${escape(u.nev || '')}" title="Hívás">${ikon('telefon')}</a>` : ''}${hely
+    ? `<a class="kapcsolat-gomb" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(hely)}" target="_blank" rel="noopener" aria-label="Útvonal: ${escape(hely)}" title="Útvonal a térképen">${ikon('terkep')}</a>` : ''}</span>`;
+}
+
 // ---- Saját feladatok ----
 const feladatok = () => (betoltMentett(FELADAT_KULCS) ?? []).filter((f) => f?.id && f.nev);
 const feladatokMentese = (lista) => ment(FELADAT_KULCS, lista);
@@ -3976,7 +3992,7 @@ function megjelenitKezdolap() {
   $('kezdo-ma').innerHTML = `<div class="kezdo-ma-fej"><h3>Ma és holnap</h3><button type="button" class="kicsi button" data-feladat-uj data-ikon="plusz">Feladat</button></div>
     ${kozeli.length || google.length || sajatFeladatok.length ? `<ul class="kezdo-lista">
       ${sajatFeladatok.filter((f) => f.mikor !== 'holnap').map(feladatSor).join('')}
-      ${kozeli.map((t) => `<li><button type="button" class="kezdo-sor" data-teendo-nyit="${t.id}"><span><b>${escape(t.szoveg)}</b>${t.al ? `<span class="muted">${escape(t.al)}</span>` : ''}</span>${chip(t)}</button></li>`).join('')}
+      ${kozeli.map((t) => { const k = kapcsolatGombok(t.id); return `<li${k ? ' class="kapcsolattal"' : ''}><button type="button" class="kezdo-sor" data-teendo-nyit="${t.id}"><span><b>${escape(t.szoveg)}</b>${t.al ? `<span class="muted">${escape(t.al)}</span>` : ''}</span>${chip(t)}</button>${k}</li>`; }).join('')}
       ${google.map(googleSor).join('')}
       ${sajatFeladatok.filter((f) => f.mikor === 'holnap').map(feladatSor).join('')}</ul>` : '<p class="muted" style="margin:4px 0 0">Ma és holnap nincs bejegyzés, és nincs sürgős teendő. A „+ Feladat” gombbal saját feladatot is felvehetsz.</p>'}
     ${lista.length > kozeli.length ? `<button type="button" class="link-gomb kezdo-tobb" data-kezdo-ugras="ajanlatok">Minden teendő (${lista.length})</button>` : ''}`;
@@ -4161,6 +4177,7 @@ function megjelenitAjanlatok() {
         <button type="button" class="kicsi" data-ak-ido-ment="${r.id}">Mentés</button>
       </div>` : ''}
       ${nyitva ? `<div class="ak-muveletek">
+        ${kapcsolatGombok(r.id)}
         ${allapotValasztoHtml(r)}
         <button type="button" class="kicsi" data-ajanlat-muvelet="megnyit" data-id="${r.id}">${r.id === allapot.aktualisId ? 'Szerkesztés alatt' : 'Megnyitás'}</button>
         <button type="button" class="kicsi button" data-ajanlat-muvelet="masol" data-id="${r.id}" aria-label="Másolás új ajánlatként: ${escape(r.ugyfel || 'névtelen ajánlat')}">Másolás</button>
