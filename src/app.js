@@ -187,6 +187,7 @@ function nezetValtas(nev, gorget = true) {
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
   document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'arak', 'ajanlat'].includes(nev));
+  $('also-kuldes').hidden = nev !== 'ajanlat'; // az Ajánlat oldalon az alsó sávban a fő gomb
   if (gorget) window.scrollTo({ top: 0 });
 }
 
@@ -211,6 +212,7 @@ function nezetek() {
   $('menu-gomb').addEventListener('click', () => (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()));
   $('menu-bezar').addEventListener('click', menuZaras);
   $('haz-gomb').addEventListener('click', () => nezetValtas('kezdolap'));
+  $('also-kuldes').addEventListener('click', () => $('ajanlat-kesz').click());
   // új verzió: sáv a lap tetején, egy koppintással frissít (a mentett adatok megmaradnak)
   frissitesFigyeles((uj) => {
     $('frissites-sav').hidden = false;
@@ -3269,12 +3271,15 @@ function megjelenitAjanlatAllapot() {
 // ---- Kézi munkadíj ennél az ajánlatnál (Projekt lépés alja) ----
 
 // ---- Projekt: a szakaszok nagy csempék, alapból csukva (rákoppintva nyílnak) ----
-const nyitottSzakaszok = new Set();
+// a nyitva hagyott csempék megmaradnak (újraindítás után is); első alkalommal az Ügyfélajánlat nyitva
+const SZAKASZ_KULCS = 'arajanlat.nyitott-csempek';
+const nyitottSzakaszok = new Set(betoltMentett(SZAKASZ_KULCS) ?? ['ugyfelajanlat']);
 function szakaszAllit(sz, nyitva) {
   sz.classList.toggle('nyitva', nyitva);
   sz.classList.toggle('csukva', !nyitva);
   sz.querySelector(':scope > h2')?.setAttribute('aria-expanded', String(nyitva));
   if (nyitva) nyitottSzakaszok.add(sz.dataset.szakasz); else nyitottSzakaszok.delete(sz.dataset.szakasz);
+  ment(SZAKASZ_KULCS, [...nyitottSzakaszok]);
 }
 function szakaszokInit() {
   // a téma vagy a mentés gombja után frissül a csempe összegzése

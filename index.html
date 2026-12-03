@@ -254,6 +254,8 @@
     .osszegek dt { font-size: .68rem; color: var(--muted); white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; }
     .osszegek dd { margin: 0; font-weight: 600; font-size: .92rem; white-space: nowrap; }
     .osszegek .fo dd { color: var(--accent); font-size: 1.02rem; }
+    .also-kuldes { flex: none; padding: 8px 12px; min-height: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+    @media (max-width: 400px) { body:has(.also-kuldes:not([hidden])) .osszegek > div:nth-child(2) { display: none; } }
 
     /* ---- Oldalsó menü ---- */
     .fulek { position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: min(280px, 84vw); background: var(--card);
@@ -929,6 +931,7 @@
     <div title="Munkadíj"><dt>Munka</dt><dd id="sum-munkadij">–</dd></div>
     <div title="Anyag"><dt>Anyag</dt><dd id="sum-anyag">–</dd></div>
     <div class="fo" title="Végösszeg"><dt>Össz.</dt><dd id="sum-vegosszeg">–</dd></div>
+    <button type="button" class="kicsi also-kuldes" id="also-kuldes" data-ikon="level" hidden>PDF és küldés</button>
   </dl>
 </div>
 <div class="menu-hatter" id="menu-hatter" hidden></div>
@@ -1402,6 +1405,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=d5f7889a68"></script>
+<script type="module" src="dist/app.js?v=bd51fe0fa8"></script>
 </body>
 </html>
