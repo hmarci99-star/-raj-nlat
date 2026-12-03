@@ -411,6 +411,21 @@
     .kezdo-lista li.kapcsolattal > .kezdo-sor, .naptar-nap-lista li.kapcsolattal > .naptar-esemeny { flex: 1; min-width: 0; }
     .kezdo-chip.lejart { background: var(--error-bg); color: var(--error); }
     .kezdo-ma-fej { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .kezdo-csoport { margin: 10px 0 2px; font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .kezdo-csoport:first-child { margin-top: 4px; }
+    .kezdo-csoport.figyelem { color: var(--accent); }
+    .kezdo-elem { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
+    .kezdo-lista .kezdo-elem:last-child, .kezdo-lista .kezdo-elem:has(+ .kezdo-csoport) { border-bottom: 0; }
+    .kezdo-elem > .kezdo-sor { flex: 1; min-width: 0; border-bottom: 0; justify-content: flex-start; gap: 8px; }
+    .kezdo-ido { flex: none; width: 42px; font-size: .84rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .kezdo-ido:empty { width: 0; margin-right: -8px; }
+    .kezdo-szoveg { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+    .kezdo-dontes { display: flex; gap: 4px; flex: none; }
+    .kezdo-muveletek { display: flex; gap: 6px; align-items: center; flex: none; }
+    .kezdo-elem.ketsoros { flex-wrap: wrap; }
+    .kezdo-elem.ketsoros > .kezdo-sor { flex-basis: 100%; padding-bottom: 4px; }
+    .kezdo-elem.ketsoros > .kezdo-muveletek { width: 100%; justify-content: flex-end; padding-bottom: 9px; }
+    .kezdo-dontes button { padding: 5px 8px; font-size: .78rem; min-height: 0; }
     .kezdo-ma-fej h3 { margin: 0; }
     .kezdo-feladat { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
     .kezdo-lista li.kezdo-feladat:last-child { border-bottom: 0; }
@@ -1387,6 +1402,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1be9389693"></script>
+<script type="module" src="dist/app.js?v=d5f7889a68"></script>
 </body>
 </html>

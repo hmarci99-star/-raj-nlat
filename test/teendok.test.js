@@ -42,3 +42,16 @@ test('sablon: a munka marad, az ügyfél, a bolti árak és a PDF-ből jött té
   assert.deepEqual(s.adatok, { ajanlat: { megjegyzes: 'ásás nincs benne' } });
   assert.deepEqual(s.anyagKezi, { 'K|db': 0 });
 });
+
+test('lezárásra váró munkák: elfogadott, a kivitelezés utolsó munkanapja elmúlt, még nem kész', async () => {
+  const { lezarandok } = await import('../src/teendok.js');
+  const kiv = (idopont, idotartam) => ({ adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont, idotartam } } } });
+  const lista = [
+    { id: 'a', ugyfel: 'Véget ért', allapot: 'elfogadva', ...kiv('2026-11-26', 2) }, // csüt–pén
+    { id: 'b', ugyfel: 'Hétvégén át', allapot: 'kivitelezes', ...kiv('2026-11-27', 2) }, // pén, hétfő (nov. 30.) – ma még tart
+    { id: 'c', ugyfel: 'Kész', allapot: 'kesz', ...kiv('2026-11-20', 1) },
+    { id: 'd', ugyfel: 'Nincs időpont', allapot: 'elfogadva' },
+    { id: 'e', ugyfel: 'Régebbi', allapot: 'elfogadva', ...kiv('2026-11-16', 1) },
+  ];
+  assert.deepEqual(lezarandok(lista, '2026-11-30').map((x) => `${x.id}:${x.vege}`), ['e:2026-11-16', 'a:2026-11-27']);
+});

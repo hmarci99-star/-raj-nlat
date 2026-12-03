@@ -60,3 +60,17 @@ export function munkaSablon(adat) {
     adatok: { ajanlat: { megjegyzes: adat?.adatok?.ajanlat?.megjegyzes ?? '' } },
   };
 }
+
+// Lezárásra váró munkák: az elfogadott / kivitelezés alatti ajánlat, amelynek az utolsó munkanapja már elmúlt
+// (még nincs „Kész”-re állítva). Visszaad: [{ id, nev, vege }] a legrégebben véget érttel elöl.
+export function lezarandok(ajanlatok, ma) {
+  const lista = [];
+  for (const r of ajanlatok) {
+    if (!['elfogadva', 'kivitelezes'].includes(r.allapot)) continue;
+    const aj = r.adat?.adatok?.ajanlat ?? {};
+    if (aj.idopontTipus !== 'kivitelezes' || !aj.idopont) continue;
+    const vege = munkanapok(String(aj.idopont).slice(0, 10), aj.idotartam).at(-1);
+    if (vege < ma) lista.push({ id: r.id, nev: r.ugyfel || 'névtelen ajánlat', vege });
+  }
+  return lista.sort((a, b) => a.vege.localeCompare(b.vege));
+}
