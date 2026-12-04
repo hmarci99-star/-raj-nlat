@@ -1,1 +1,295 @@
-# -raj-nlat
+# Árajánlatkészítő
+
+Víz-, gáz- és fűtésszerelési árajánlatok összeállítása: munkadíj, boltnak küldhető anyaglista, ügyfélajánlat és belső összesítő.
+
+## Jelenlegi állapot
+
+Telefonról is használható weboldal. A beírt adatokat és árakat a böngésző megjegyzi.
+
+1. **Munkadíj** a projekt adataiból.
+2. **Anyaglista** a boltnak: vágólapra másolható, vagy előre kitöltött e-mailként küldhető.
+3. **Árak a boltból:** a bolt két PDF-jét feltöltöd a „Bolti árak PDF” és a „Kedvezményes árak PDF” gombbal, mindegyik csak a saját oszlopát tölti ki. Ha mindkét ár egy levélben jön, a szövegét bemásolhatod, és a program tételenként kiolvassa a bolti és a kedvezményes egységárat. Amit nem tud tételhez kötni, kilistázza, és a hiányzó árat kézzel beírhatod.
+3a. **Rossz PDF eltávolítása:** mindkét feltöltő alatt van egy „PDF eltávolítása” gomb. Visszavonja, amit az a PDF beírt: az árakat a saját oszlopában, a PDF szerinti mennyiségeket és a csak abban szereplő új tételeket. Ami a másik PDF-ben is szerepel, megmarad. Ha ugyanoda új PDF-et töltesz fel, az előzőt automatikusan visszavonja.
+3b. **A bolt PDF-je az irányadó:** a PDF minden tétele bekerül az ajánlatba. A listán nem szereplő tételek automatikusan felkerülnek plusz tételként, „bolt” jelöléssel, a PDF szerinti mennyiséggel és mindkét árral, így a haszon is kiszámolódik rájuk. Ha egy tétel mennyisége a PDF-ben eltér a listától (pl. a levélben kiegészítetted), a PDF szerintivel számol, és ezt jelzi („PDF szerint; lista: 2”). Így az anyagköltség pontosan a PDF-ek összegével egyezik. Plusz tételt kézzel is hozzá lehet adni.
+3c. **Kiállás-könyvtár bővítése:** egy plusz tétel a „Könyvtárba…” gombbal elmenthető egy kiállás csomagjába, így a következő ajánlatnál már magától benne van. A bővítés azon az eszközön tárolódik, ahol felvetted. A „Könyvtár letöltése (CSV)” gombbal a teljes könyvtár letölthető; ezt kell a `data/kiallas-konyvtar.csv` helyére tenni, hogy minden eszközön meglegyen. A már bekerült tételek nem duplázódnak.
+4. **Ügyfélajánlat:** munkadíj tételesen, anyag bolti áron, végösszeg. **Belső összesítő:** beszerzési ár és haszon tételenként, illetve összesen.
+5. **PDF:** mindkét kimenet külön sablonnal, A4-es lapra. A gomb a böngésző nyomtatási ablakát nyitja meg, ott a „Mentés PDF-ként” lehetőséget kell választani. A fájlnév javaslata például `Arajanlat_Kovács_Anna_2026-11-25`. A fejlécbe a vállalkozó adatai, a megrendelő, az ajánlat száma, a kelte és az érvényessége kerül. A saját adataidat a böngésző megjegyzi.
+6. **E-mail az ügyfélnek:** az ügyfélajánlat alatt; előre megírt levél az ügyfél e-mail címére (tárgy, összesítés, érvényesség, aláírás). A PDF-et kézzel kell csatolni (a böngésző nem tud fájlt csatolni). Mentett ajánlatnál az állapot „Ajánlat elküldve” lesz.
+
+- `data/munkadij.csv`: a munkadíj-táblázat. Árat itt kell módosítani. A `Kód` oszlopot ne írd át.
+- `data/kiallas-konyvtar.csv`: a kiállás-csomagok (kiállás, cikk, mennyiség, egység).
+- `src/munkadij.js`: a munkadíj szabályai.
+- `src/anyaglista.js`: az anyaglista összegyűjtése, a gerinc és a hüvelyszabály.
+- `src/arak.js`: a bolt válaszának beolvasása és az ajánlat összesítése.
+- `src/sablonok.js`: az ügyfélajánlat és a belső összesítő nyomtatható sablonja.
+- `src/ikonok.js`: a saját vonalas piktogramok (kiállások, szerelvények, fűtés, csövek, műveletek).
+- `src/konyvtar.js`: a kiállás-könyvtár bővítése és CSV-exportja.
+- `src/pdfszoveg.js`: a bolt PDF-jének szövegét soronként kinyeri, és a cellán belül tördelt megnevezéseket visszailleszti a sorukba.
+- `vendor/pdfjs-4.10.38-legacy/`: a Mozilla pdf.js (régebbi telefonokon is működő változat) PDF-olvasója (Apache 2.0 licenc). Csak PDF feltöltésekor töltődik be. A PDF a telefonon dolgozódik fel, nem kerül fel sehova.
+- `index.html`, `src/app.js`: a weboldal.
+
+### Szabályok
+
+- A vízszerelés alapszerelés mennyisége az összes vízszerelési kiállás darabszáma. Ha egy kiállásnak saját munkadíja van (a szerkesztőjében a „Munkadíj (Ft / kiállás)” mező), az külön sorban szerepel: „Vízszerelés alapszerelés – <kiállás>”.
+- A hőtermelő gépészete 1 db (gázkazán, vegyes tüzelésű kazán vagy hőszivattyú).
+- Ha radiátoros és padlófűtéses kör is van, 1 db felár jár. Kazánnál ez automatikus, hőszivattyúnál külön be kell kapcsolni (nyitott kérdés).
+- Puffertartály csak vegyes tüzelésű kazánhoz vehető fel. Hőszivattyúnál a gépészet díja tartalmazza.
+- Anyaglista: a csomag sorai szorozva a kiállások számával, azonos cikkek összevonva. Ehhez jön a gerinc csöve és csőhéja (16-oshoz 4x18, 20-ashoz 4x22 mm-es).
+- Hüvelyszabály: T-idom 3, falikorong 1, könyök 2, toldóidom 2 hüvely, átmérő szerint. A program figyelmeztet, ha egy csomag ettől eltér. A könyvtár jelenleg minden csomagja megfelel neki.
+- Projektenként felülírható csomag: a számítás már kezeli, a felülethez még nincs szerkesztő.
+- Árak: a bolt bruttó (ÁFÁ-s) árakat küld. Alanyi adómentesként az ÁFA nem igényelhető vissza, ezért ez a valódi beszerzési költség. Az ügyfélnek a bruttó bolti ár megy tovább, a haszon a két bruttó ár különbsége.
+- Árbeolvasás: a sorokat a megnevezés szavai alapján köti tételhez (a szavak legalább 80%-ának egyeznie kell). A méreteknek pontosan kell egyezniük: a „20” nem azonos a „20-16-16”-tal, a tizedespont és -vessző viszont mindegy („20x2.9mm” = „20x2,9 mm”). Ha a bolt a sor értékét is megadja, az egységár abból számolódik (a kiírt egységár gyakran kerekített), így az összeg a PDF-fel egyezik. Ha ugyanaz a tétel több sorban szerepel, a mennyiségek összeadódnak. A bolt cikkszáma (pl. „FIS_79815”) a megnevezés elől levágódik. Ha a táblázatban nettó és bruttó sorösszeg is van („Mennyiség | Nettó | Nettó érték | Bruttó érték”), a bruttó egységár a bruttó értékből és a mennyiségből számolódik. Az előző tétel ide tördelt névvége („(600m/karton) REH_…”), a régi cikkszám („(régi: …)”) és a kiszerelés („(100db/doboz)”) lemarad a névből.
+- Ha már van bolti árajánlat, a lista azon tételei, amik nincsenek benne, kimaradnak az ajánlatból (az ügyfélajánlatnál lenyitható listában látszanak). Ha kézzel árat kapnak, visszakerülnek.
+
+## Felület
+
+**Színek:** minden menüpontnak saját színe van (Projekt kék, Anyag türkiz, Árak narancs, Ajánlat lila, Ajánlatok zöld, Naptár piros, Bevétel sárga, Beállítások szürke); a menüben színes ikon-négyzet, a kijelölt pont a saját színével kiemelve, a fejléc alján vékony csík az aktuális oldal színével, és a Kezdőlap csempéi is ezeket a színeket használják.
+
+**Lapozás csúsztatással:** balra húzva a következő, jobbra húzva az előző menüpontra lép (a menü sorrendjében, rövid beúszással). Nem lapoz, ha a húzás beviteli mezőn, oldalra görgethető sávon / táblázaton, az ajánlat előnézetén, nyitott ablakban vagy menüben, vagy a képernyő szélén indul; a Naptár rácsán a hónapot lapozza.
+
+**Új verzió:** az app induláskor, félóránként és amikor visszaváltasz rá, megnézi, van-e frissebb változat; ha igen, a lap tetején „Új verzió érhető el – Frissítés” sáv jelenik meg (a mentett adatok megmaradnak).
+
+**Kevesebb koppintás:** a csempék nyitott / csukott állapota megmarad (újraindítás után is); első alkalommal az Ajánlat oldalon az Ügyfélajánlat nyitva van. Az Ajánlat oldalon az alsó összegsávban ott a „PDF és küldés” gomb.
+
+**Kezdőlap:** az app ezzel indul; bármelyik oldalról a fejléc jobb szélén lévő kis **házikó** ikonnal (vagy a ☰ menü tetejéről) lehet visszaugrani. Legfelül a csempék (Új ajánlat, Folytatás, Ajánlatok, Naptár), alattuk a **Ma és holnap** csoportokban: *Lezárásra, döntésre vár* (a véget ért, még le nem zárt munka – **Kész** / **Utókalk.**; a régóta elküldött ajánlat – hívás, **Elfogadta** / **Nem**), *Lejárt*, *Ma*, *Holnap* – az időpontosak elöl, időrendben, 6 sor fölött „+N további”. A csoportokban: a mai és holnapi munkák, felmérések (pl. „Ma – Kivitelezés (2. nap / 3)”), a felhívandó ügyfelek és a többi sürgős teendő (ha csatlakoztál, a Google Naptár mai/holnapi eseményei is), rákoppintva megnyílik az ajánlat. Alatta a **hónap** bevétele, profitja és a várható még, valamint a Bevétel oldalon beállított **cél(ok)** csíkkal (teljesült / várható, ütem szerint előrébb vagy lemaradva; rákoppintva szerkeszthető). Ha nincs cél, a „Cél beállítása” gombbal ott is megadható; a „Részletek a Bevétel oldalon” a Bevétel oldalra visz. A csempéken: Folytatás (a megnyitott munka – melyik ügyfélnél, melyik lépésnél tartasz –, alatta a legutóbb módosított, még élő ajánlatok, egy koppintással megnyithatók), Ajánlatok (döntésre vár), Naptár (munkák a következő 7 napban); a Bevétel és a Beállítások a menüből érhető el.
+
+**Lépésjelző és alsó sáv:** ajánlatkészítés közben a fejléc alatt 4 pontos sáv mutatja az utat (1 Projekt → 2 Anyag és árak → 3 Ajánlat): a kész lépés zöld pipát kap, az aktuális a saját színével kiemelve, bármelyikre koppintva oda ugrik. A „Tovább” gomb az alsó sávban van (Tovább: Anyag és árak / Ajánlat), az Ajánlat lépésnél ugyanott a **PDF és küldés** – mindig a hüvelykujj alatt. Az összegek nagyobbak, üresen „0 Ft”.
+
+**Küldés:** az Ajánlat oldalon egy fő gomb (alsó sáv: PDF és küldés); a „Csak a PDF letöltése” és az „E-mail írása (PDF nélkül)” a **További lehetőségek** alatt.
+
+**Gyakori kiállások:** a Projekt oldal tetején WC, mosdó, zuhanyzó, kád, mosogató, bojler nagy +/– gombokkal – ugyanazokat a mezőket állítják, mint a Vízszerelési kiállások csempe. A Projekt fejlécében az ügyfél neve nagyobban, alatta a cím és az állapot.
+
+**Anyag és árak egy oldalon:** fent az Anyaglista (küldés a boltnak, tételek, alján a plusz tételek), alatta az „Árak a boltból” rész: Bolti árajánlat (PDF feltöltése), Boltok összevetése, Egységárak. Az ajánlat így 3 lépés; a régi „Árak” hivatkozások ide visznek.
+
+**Két PDF egyszerre:** a Bolti árajánlat csempén a „Bolti PDF-ek feltöltése” gombbal egyszerre kijelölhető a bolt két PDF-je. Az app mindkettőt beolvassa, a közös tételek összege alapján összeveti őket: az **olcsóbb lesz a kedvezményes**, a drágább a bolti ár (kiírja, hány %-kal olcsóbb és hány közös tétel alapján). Ha mégis fordítva van, a „Fordítva van? Csere” egy koppintással megcseréli. Egy PDF kijelölésekor az a bolti. A „Csak bolti PDF” / „Csak kedvezményes PDF” gombokkal külön is feltölthető, mint eddig.
+
+**Ügyfélajánlat kinézete:** az ügyfélajánlat **Modern** stílusú (színes fejléc-sáv, kártyák, színes végösszeg-doboz). Az Ajánlat → Ügyfélajánlat kártyán a „Kinézet és felépítés” alatt választható a **felépítés** (a megszokott sorrend, vagy a végösszeg rögtön a bevezető után) és a **szín** (kék, zöld, narancs, bordó, grafit). Minden ajánlatra érvényes, az előnézet és a PDF azonnal követi; a kézzel átírt ajánlatnál a szín is vált.
+
+**Csőrendszer márkája:** a munkaleírásban („Hideg- és melegvíz-vezeték kiépítése … ötrétegű csőrendszerrel”) a márkát maguk a csövek adják (pl. Rehau Rautitan), nem az idomok vagy kiegészítők (pl. TDM sárgaréz idomok); ha a csőnek nincs felismerhető márkája, nem ír márkát.
+
+**Elfogadott ajánlat automatikusan a Google Naptárban:** ha a Google Naptár be van állítva, az elfogadott (Elfogadva / Kivitelezés / Kész) ajánlat kivitelezési időpontja gombnyomás nélkül felkerül a naptárba (pár másodperccel a mentés után). Ha később adod meg vagy módosítod az időpontot, a napok számát, a kezdés idejét, a címet vagy az adatokat, az esemény magától frissül; ha törlöd az időpontot, az ajánlatot elutasítottra állítod vagy törlöd, az automatikusan felvitt esemény törlődik (a kézzel felvitt eseményt elfogadáskor átveszi, nem kerül fel kétszer). Belépést magától nem kér: ha épp nincs csatlakozva, a Kezdőlap tetején sáv jelzi („N elfogadott munka időpontja még nincs a Google Naptárban”), és a „Csatlakozás és feltöltés” gombbal egy koppintással minden felkerül; csatlakozáskor és induláskor is magától lefut. A nem elfogadott ajánlatoknál (pl. felmérés) a „Mentés a Google Naptárba” gomb ugyanúgy megvan.
+
+**Beszédes csempék:** a kitöltött csempe a lényeget mutatja (pl. „2 WC-tartály, 1 zuhanyzó, 1 bojler +1”), az üres csempe kisebb és háttér nélküli. Az üres Anyag oldal elmondja, honnan jön a lista, és egy gombbal a Projektre visz.
+
+**Világosság (Napfény mód):** a fejléc gombjával (◐ / ☀ / ☾) vagy a Beállítások → Kinézet alatt: automatikus (a telefon beállítása szerint), **Napfény** (világos, erősebb kontraszt – kint, napon is olvasható) vagy sötét. Minden színtémával működik, és megmarad.
+
+**Kereső a Kezdőlapon:** a csempék alatti mező egyszerre keres az ajánlatokban és a saját feladatokban – ügyfélnév, cím, munka helye, e-mail, ajánlatszám, feladatnév, megjegyzés szerint, ékezet nélkül is; telefonszámnál csak a számjegyek számítanak (a „30 123” és a „06 30…” is megtalálja a „+36 30 123…”-at). A találatra koppintva megnyílik az ajánlat / a feladat; az ajánlatoknál hívás és útvonal gomb.
+
+**Új ajánlat indító ablakkal:** az „Új ajánlat” egy rövid ablakot nyit: ügyfél neve, cím, telefon, a felmérés időpontja (nem kötelező) és – ha van – sablon. Ha bármit megadsz, az ajánlat azonnal az Ajánlatok közé kerül **Felmérés** állapotban (Kezdőlap, Naptár), így nem vész el; üresen a „Kezdés” a korábbi, mentetlen új ajánlatot nyitja.
+
+A menü a bal felső ☰ gombbal oldalról nyílik (a háttérre koppintva vagy Esc-re bezárul), fent az aktuális oldal neve látszik. Alul az aktuális ajánlat munkadíja, anyaga és végösszege csak az ajánlat készítése közben látszik (Projekt, Anyag, Árak, Ajánlat); a Kezdőlapon, az Ajánlatok, Naptár, Bevétel és Beállítások oldalon nem foglal helyet. A menüben hét pont van. Az első négy az aktuális ajánlat lépései: **Projekt**, **Anyag**, **Árak**, **Ajánlat**. A másik három:
+- **Ajánlatok:** napi teendők, az elmentett ajánlatok listája állapot szerinti szűréssel, „Ajánlat felvétele”.
+- **Bevétel:** bevétel és profit a teljesült munkákon, célok, társ / megosztás, havi bontás, az ajánlatok statisztikája, felül időszakválasztó.
+- **Beállítás:** ami minden ajánlatra érvényes: saját adatok (név, cím, adószám, foglalási link), az ajánlat állandó szövegei, munkasablonok, foglalási üzenet, AI beállítás, társ, biztonsági mentés, kinézet.
+ A menüpontok mellett kis szám mutatja az anyaglista tételeinek számát, és hogy hány tételnek van már bolti ára.
+
+## Kiállás-csomagok szerkesztése
+
+A Projekt lépésben egy kiállás nevére vagy ikonjára koppintva megnyílik a szerkesztője: a neve átírható (a beépített kiállásoké is), az anyagcsomagja (egy kiállásra számolva) a tételek átírhatók, törölhetők, újak vehetők fel, vagy PDF-ből beolvashatók. A változás minden további ajánlatra érvényes ezen az eszközön; az „Eredeti csomag visszaállítása” gombbal visszaáll az alkalmazás csomagja. A módosítások a biztonsági mentésbe és a „Könyvtár letöltése (CSV)” exportba is bekerülnek.
+
+A Fűtés, a Szerelvények és a Gerinc és külső szerelés kártyán is van „Új …” gomb (Új fűtési tétel, Új szerelvény, Új tétel): az így felvett saját tétel abban a kártyában jelenik meg, és ugyanúgy működik, mint az egyéb munkák (név, egységár, egység, megjegyzés, anyag; a nevére koppintva szerkeszthető, törölhető).
+
+Új kiállás is felvehető (pl. bidé, piszoár): a „Vízszerelési kiállások” kártya „Új kiállás” gombjával, névvel és anyagcsomaggal (kézzel vagy PDF-ből). Ugyanúgy működik, mint a többi kiállás – alapszerelés jár utána, a csomagja az anyaglistára kerül –, a nevére koppintva átnevezhető, szerkeszthető, törölhető, és bekerül a mentett ajánlatokba és a biztonsági mentésbe.
+
+A többi sor is szerkeszthető (koppintás a sor nevére vagy ikonjára): a szerelvényeknél, a fűtésnél és a külső szerelésnél a megnevezés az ajánlaton, az egységár, a megjegyzés és a tételhez rendelt anyag (egységenként); a hőtermelőnél a kiválasztott típusé; a gerincnél az 1 fm-re jutó anyag (alapból cső és csőhéj). A módosított sorok neve mellett kék pont látszik, és mindegyik visszaállítható az eredetire.
+
+A Projekt lépés fő pontjai (kiállások, fűtés, szerelvények, gerinc és külső szerelés, egyéb munkák) összecsukhatók: csukva csak a kitöltött sorok látszanak, a „Továbbiak” / „… megadása” gombbal nyílik a többi.
+
+## Egyéb munkák
+
+A Projekt lépés „Egyéb munkák” kártyáján az „Új munka” gombbal a táblázatban nem szereplő munka vehető fel (pl. hőcserélő csere): megnevezés, egységár, egység, megjegyzés az ajánlaton, és ha kell, a munkához tartozó anyag (egy munkára számolva). Ezután minden ajánlatnál ott van a többi sor között; a mennyiség szerint beleszámít a munkadíjba, az anyag pedig felkerül az anyaglistára. A nevére koppintva szerkeszthető vagy törölhető. Az „Anyag PDF-ből” gombbal egy PDF (anyagszükséglet vagy bolti ajánlat) tételei – megnevezés, mennyiség, egység – egyszerre bekerülnek a munka anyagai közé; azonos nevű tételnél a mennyiség összeadódik. Az eszközön tárolódik, és bekerül a biztonsági mentésbe; a mentett ajánlat a benne használt munkák leírását is megőrzi.
+
+## Ajánlatok és profit
+
+Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal az ajánlat bekerül az Ajánlatok közé; utána minden változás magától mentődik. Az „Új ajánlat” tiszta lappal indít (a saját adatok maradnak), a listából bármelyik ajánlat újra megnyitható a projekttel, árakkal, PDF-ekkel és plusz tételekkel együtt.
+
+- Állapotok: Felmérés, Anyaglista elküldve, Árak megérkeztek, Ajánlat elküldve, Elfogadva, Kivitelezés, Kész, Elutasítva.
+- Az Ajánlatok lépés tetején évre szűrhetően: a **profit** az elfogadott (elfogadva, kivitelezés, kész) ajánlatokon (munkadíj + az anyagon maradó haszon), a bevétel, az elfogadott ajánlatok száma és aránya, és a döntésre váró ajánlatok értéke.
+- Biztonsági mentés: „Mentés fájlba” / „Betöltés fájlból” (JSON), az ajánlatokkal, a saját adatokkal és a könyvtár bővítéseivel; így másik eszközre is átvihető.
+- A logika a `src/ajanlatok.js`-ben van.
+
+
+**Lista sok ajánlatnál:** a lista csoportokra bomlik: *Most zajlik*, *Kezdés december / 2027. január…* (hónaponként, kezdés szerint sorban), *Elfogadva, kezdés még nincs megadva*, *Döntésre vár*, *Folyamatban*, *Befejezett munkák* és *Elutasított* (az utóbbi kettő alapból becsukva); a csoportfejen a darabszám és a **profit** összege. Egy ajánlat egy kompakt sor: név, elfogadottnál a **kivitelezés kezdése** és hossza (pl. „Kezdés: dec. 7., hétfő · 3 nap”), különben az ajánlat kelte, a hely, jobbra hangsúlyosan a **profit**, alatta kisebben a végösszeg és az állapot. Rákoppintva nyílik le az állapotválasztó és a Megnyitás / Másolás / Törlés. 6 ajánlattól kereső is van (név, cím, ajánlatszám, ékezet nélkül is), a szűrőkön a darabszám látszik.
+
+## Futtatás
+
+```
+npm install    # egyszer (esbuild)
+npm run build  # minden módosítás után: dist/app.js és a verziójel az index.html-ben
+npm start      # http://localhost:3000
+npm test
+```
+
+A program a `src/` mappában van, a weboldal a `dist/app.js` csomagolt változatot tölti be. A hivatkozás a tartalomból számolt verziójelet kap (`dist/app.js?v=…`), így a telefon böngészője nem keverheti a régi és az új fájlokat.
+
+### Telefonról
+
+Az alkalmazás GitHub Pages-en fut: https://hmarci99-star.github.io/-raj-nlat/
+
+Ha a böngésző menüjében a „Hozzáadás a kezdőképernyőhöz” lehetőséget választod, saját ikonnal indítható. A beírt adatok és árak csak az adott eszköz böngészőjében tárolódnak, a webre nem kerülnek fel.
+
+A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megnyitva nem működik, mert a CSV-t be kell töltenie.
+
+## Következő lépések
+
+1. Az árbeolvasás finomítása valódi bolti válaszok alapján. A szkennelt (képként mentett) PDF-ből nem lehet szöveget kiolvasni.
+2. Csomag-felülírás szerkesztése a felületen; a gerinc idomai és a 25-ös cső.
+3. Több ajánlat mentése és kezelése, ajánlat-követés: állapot, következő lépés, határidő.
+
+## Kinézet
+
+Az Ajánlatok lépés alján a „Kinézet” kártyán választható: Kék (alap), Narancs, Sárga (fekete–sárga, szögletes), Smaragd (zöld, lekerekített) vagy Letisztult (szinte fekete-fehér). Világos és sötét módban is működik; a választás az eszközön megmarad.
+
+## Csempés megadás
+
+A Projekt lépésben a kiállások, szerelvények és munkák nagy ikonos csempék: koppintás = +1, a sarokban a − elvesz egyet, hosszan nyomva nyílik a tétel szerkesztője. A folyóméteres tételeknél (gerinc, külső szerelés) a hossz a csempén írható be. A hőtermelő és a kapcsolók a kártyákon maradnak. Az ajánlatkártyák bal szélén színes csík jelzi az állapotot.
+
+
+Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, külső szerelés) eltávolítható a listából: hosszan nyomva a csempét megnyílik a szerkesztője, ott „Törlés a listából”. A kártya alján megjelenik az „Eltávolított tételek (n)” gomb, ahol bepipálva bármelyik visszaállítható. Ha egy régebbi ajánlatban mégis van mennyisége, a csempe megjelenik. A saját (új) tételeknél a szerkesztőben a „Törlés” végleg törli őket. Az eltávolítások a biztonsági mentésbe is bekerülnek.
+
+
+**Szakaszok nagy csempeként:** a Projekt oldal szakaszai (Vízszerelési kiállások, Fűtés, Szerelvények, Gerinc és külső szerelés, Egyéb munkák, Kézi munkadíj, Munkadíj) két oszlopban, nagy csempeként jelennek meg, alapból csukva. Mindegyiken látszik, mennyi van benne megadva (pl. „3 kiállás”, „2 tétel megadva”, „Összesen 360 000 Ft”, vagy „nincs megadva”); a kitöltöttek kiemelt kerettel. Rákoppintva a csempe teljes szélességben kinyílik a tételeivel, a fejlécére koppintva becsukódik. Ugyanígy működik az **Árak** (bolti árajánlat feltöltése, boltok összevetése, egységárak), az **Ajánlat** (mentés és állapot, ajánlat adatai, ügyfélajánlat összeggel, belső összesítő a profittal) és a **Beállítások** oldal (saját adatok, szövegek, Google Naptár, kapcsolatok, utolsó biztonsági mentés, kinézet), az **Anyag** oldalon pedig egy kártya: az Anyaglista (tételszám, hány tételnek van bolti ára, plusz tételek száma), az alján a **Plusz tételek**kel.
+
+**iPhone nagyítás:** érintőképernyőn minden beviteli mező legalább 16 px-es, mert a Safari a kisebb betűs mezőre koppintva ránagyít az oldalra, és úgy is marad (ettől lógott ki a tartalom jobbra).
+
+## Anyaglista a boltnak
+
+Az e-mailben (és a Másolás / Megosztás gombbal) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
+
+## Utókalkuláció és profit/munkanap
+
+Az Ajánlatok listában egy elfogadott munkát lenyitva az **Utókalkuláció** gombbal a munka után beírható a tényleges anyagköltség (a boltnak fizetett), a pótmunka (amit az ügyfél pluszban fizet) és az egyéb költség (fuvar, gépbérlés, segítő), plusz megjegyzés; az ablak élőben mutatja a valós profitot, az eltérést az ajánlotthoz képest és a profit/munkanapot. Ami üres, ott az ajánlat szerinti érték marad. Mentés után a listában „VALÓS” jelöléssel a valós profit látszik, és ezzel számol a bevétel, a profit, a társ része, a cél és a statisztika is (a pótmunka a munkadíjhoz és a végösszeghez adódik). A Bevétel oldalon új mutató: **Profit / munkanap** – az elvégzett munkák átlaga a kezdéssel és napokkal megadott munkákból.
+
+## Hívás és útvonal
+
+Az Ajánlat adatainál megadható a megrendelő telefonszáma. A Kezdőlap „Ma és holnap” sorainál, a naptár napi listájában és a lenyitott ajánlatnál kis gombok: **hívás** (telefonon azonnal tárcsáz) és **útvonal** (a munka helye a Google Térképen, útvonaltervezéssel). A telefonszám nem kerül az ügyfélajánlatba és az AI-hoz.
+
+## Bolti PDF anyaglista nélkül
+
+Az Árak oldalon üres anyaglistánál is feltölthető a bolt PDF-je (bolti vagy kedvezményes): a tételei árral együtt új tételként kerülnek be az ajánlatba (az Anyag oldalon a plusz tételek közé), így a bolt listájából is indulhat egy ajánlat. A „PDF eltávolítása” ezeket is visszavonja.
+
+## Boltok összevetése
+
+Az Árak lépésben a „Másik bolt PDF” gombbal más boltok árajánlata is feltölthető (bruttó beszerzési ár). Boltonként látszik az összeg és hogy hány tételre adott árat, a közös tételekre vetített összeg (tisztességes összevetés), tételenként pedig zölddel a legolcsóbb. „Ezt használom”: az adott bolt árai lesznek a beszerzési árak; „Legolcsóbb árak átvétele”: tételenként a legolcsóbb. Az eredeti beszerzési árak ilyenkor külön oszlopban megmaradnak, így vissza lehet állni rájuk. A boltok az ajánlattal együtt mentődnek.
+
+## Ármemória
+
+Az alkalmazás megjegyzi a beolvasott és kézzel beírt árakat. Új bolti PDF-nél kiírja a legalább 15%-kal drágult tételeket (régi → új ár), az ártáblázatban pedig ▲ jelzi őket. Ha egy tételnek még nincs ára, de korábbról ismert, az Anyag lépésnél becsült anyagköltséget mutat, az Árak lépésnél pedig a „Korábbi árak beírása” gombbal kitölthetők. Az ármemória a biztonsági mentésbe is bekerül.
+
+## Mentés a Google Drive-ra
+
+A Beállítások → Biztonsági mentés kártyán: **Mentés a Drive-ra most**, **Visszatöltés a Drive-ról** és az automatikus mentés kapcsolója. Ugyanazzal a Google-kapcsolattal megy, mint a naptár; a belépés a `drive.file` jogosultságot is kéri, így az app a Drive-on csak a saját mentéseit látja. A mentések a Drive „Árajánlat mentések” mappájába kerülnek, naponta egy fájl (`arajanlat-mentes-ÉÉÉÉ-HH-NN.json`; aznap újra mentve felülíródik), az utolsó 30 nap marad meg. Automatikusan: csatlakozáskor (ha aznap még nem volt), és amikor változnak az ajánlatok, legfeljebb óránként – csak amíg csatlakozva vagy, belépést magától nem kér. Visszatöltéskor a legutóbbi 8 mentés közül választható; az ajánlatok összefésülődnek (semmi nem törlődik). A mentés-emlékeztető sávon is van „Mentés a Drive-ra” gomb. A Google Cloud-ban a Google Drive API-t is be kell kapcsolni.
+
+## Biztonsági mentés emlékeztető
+
+Ha van mentett ajánlat, és 7 napja (vagy még soha) nem készült biztonsági mentés, az oldal tetején sárga sáv szól („Mentés most” / „Később” – 3 napra elhalasztja). Telefonon a mentés a megosztás menüt nyitja meg, így a fájl a Fájlokba, iCloudba, Google Drive-ba vagy e-mailbe menthető. Az alkalmazás tartós tárhelyet is kér a böngészőtől, hogy az adatokat ne törölje magától.
+
+## Naptár és időpontfoglalás
+
+Az Ajánlat lépésben („Időpont a naptárba”) megadható a felmérés vagy a kivitelezés kezdete és hossza (felmérésnél óra, kivitelezésnél nap). A „Google Naptárba” gomb a Google Naptárban előre kitöltött eseményt nyit (ügyfél, cím, ajánlatszám, végösszeg, megjegyzés); csak menteni kell. Bejelentkezés és beállítás nem kell hozzá.
+
+A „Saját adataim” alatt megadható a Google Naptár időpontfoglalási oldalának nyilvános linkje (pl. https://calendar.app.google/…). Ha meg van adva, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, így az ügyfél maga foglalhat időpontot. Ha a naptár saját szerkesztőoldalának címét másolod be, az alkalmazás figyelmeztet, és nem teszi a levélbe.
+
+A Projekt lépés tetején a „Foglalási link” gombbal az ügyfélnek már az ajánlat előtt (a felméréshez) elküldhető a link: kész, átírható, magázó üzenet („Az alábbi linken kiválaszthatja az Önnek megfelelő időpontot a helyszíni felméréshez: …”), Megosztás (Viber, Messenger, WhatsApp…), SMS, E-mail vagy Másolás. Ha még nincs megadva a link, ott is beírható. Az üzenet átírása magától mentődik, és a következő alkalommal is az lesz (a link és az ügyfél neve mindig az aktuálisra cserélődik); az „Eredeti szöveg visszaállítása” visszahozza az alapszöveget.
+
+
+### Google Naptár összekötés
+
+A Beállítások → **Google Naptár** kártyán egy OAuth kliensazonosítóval (Google Cloud Console, egyszeri beállítás; a lépések a kártyán vannak) az app közvetlenül a saját Google Naptáradhoz kapcsolódik, szerver nélkül (Google Identity Services + Calendar API, csak a `calendar.events` jogosultsággal). A belépés kb. egy óráig érvényes, utána egy koppintással újra lehet csatlakozni; a token csak a munkamenetben él.
+- **Ajánlatok oldal:** „Naptár – következő 7 nap” kártya napokra bontva (a több napos kivitelezés minden napján). Az app által felvitt események kiemelve, rákoppintva megnyílik az ajánlat.
+- **Ajánlat lépés:** a link helyett „Mentés a Google Naptárba” (felmérés órára, budapesti időben; kivitelezés egész napos, napokban), utána „Frissítés a Google Naptárban” és „Törlés a naptárból”. Az esemény azonosítója az ajánlattal mentődik. Ha az időpont ütközik egy meglévő eseménnyel, az app jelzi, és mentés előtt rákérdez.
+- Kliensazonosító nélkül minden a régi módon működik (Google Naptárba link).
+
+
+### Saját feladatok
+
+A Kezdőlap „Ma és holnap” kártyáján **egy sorban** is felvehető feladat: pl. *holnap 8:00 Kiss Béla csapcsere 25000* → Enter. Az app kiszedi a napot (ma, holnap, holnapután, a hét napjai – hétfőn, kedden… –, „12.15.”, „dec 20”), az időpontot („8:00”, „7.30”, „9-kor”, „8 órakor”, „du 3”) és az összeget („25000”, „25 000 Ft”, „25e”, „25 ezer”); a maradék a feladat neve. Gépelés közben alatta látszik, mit értett belőle („holnap, péntek 08:00 · Kiss Béla csapcsere · +25 000 Ft”); nap nélkül mára kerül. A részletes ablak a **+ Feladat** gombbal érhető el: így saját feladat vehető fel (pl. anyagot elhozni, visszahívni valakit): megnevezés, nap, időpont (nem kötelező), megjegyzés. A lejárt, mai és holnapi feladatok a Kezdőlapon látszanak (LEJÁRT / MA / HOLNAP), a kör alakú pipával késznek jelölhetők, rákoppintva szerkeszthetők / törölhetők. Az app naptárában lila sávval jelennek meg; ha a Google Naptár be van állítva, oda is felkerülnek (időponttal 1 órás, anélkül egész napos esemény; késznél „✓” kerül a cím elé, törléskor onnan is törlődik). A feladatnál megadható egy **bevétel** is (pl. egy kisebb javítás díja; társ esetén, hogy kié): kipipáláskor a pipálás napjával bekerül a kézi bevételek közé (bevétel, profit, cél), a sorban „+25 000 Ft” látszik. Ha a kész jelölést visszaveszed vagy az összeget átírod, a bevétel is követi; kész feladat törlésekor a bevétel megmarad. A feladatok a biztonsági mentésbe is bekerülnek.
+
+### Naptár nézet
+
+A menü **Naptár** pontja havi naptárat mutat (hétfővel kezdve, ‹ › lapozás, „Ma”). A napokon színes sávok: kék = kivitelezés, narancs = felmérés (az ajánlatokból, Google nélkül is), szürke = a Google Naptár többi eseménye (ha csatlakoztál). Egy napra koppintva alatta látszik a nap minden bejegyzése; a több napos munkánál, hogy hányadik nap („2. nap / 3”). Az ajánlat bejegyzésére koppintva megnyílik az ajánlat.
+
+**Kivitelezés napokban:** az Ajánlat lépésnél kivitelezésnél a kezdés egy nap (dátum, óra nélkül), mellette a „Hány nap?”, alatta kiírva az időszak (pl. „dec. 14., hétfő – dec. 17., csütörtök (4 nap)”); a napok **munkanapok**: a szombat és a vasárnap nem számít bele (pl. csütörtöktől 3 munkanap = csütörtök, péntek, hétfő); hétvégi napot csak akkor számol, ha kifejezetten azt választod kezdő napnak. Ez érvényes a listára, a naptárra (a hétvégén nincs sáv, „2. nap / 3” munkanap szerint), a teendőkre, a bevétel teljesítési napjára és a Google Naptár eseményére (az egész napos esemény a hétvégén át tart, a leírásában felsorolva a munkanapok). Az ünnepnapokat nem hagyja ki. **Kezdés ideje:** kivitelezésnél a kezdő nap mellé óra:perc is megadható (nem kötelező): az Ajánlat lépésnél a „Kezdés ideje” mezőben, a listában a lenyitott munkánál. Megjelenik a listában („Kezdés: dec. 7., hétfő 07:30”), a teendőknél („Holnap 07:30 – Kivitelezés”), a naptárban az első napon („07:30-tól · 1. nap / 2”), az ügyfélajánlat feltételeinél („2026. december 7., 07:30 órakor”) és a Google Naptár eseményének címében („… (kezdés 07:30)”); az esemény egész napos marad.
+
+**Időszak kijelölése:** a saját naptárválasztóban a kezdő, majd a befejező napra koppintva a napok száma magától beíródik (pl. csüt.–hétfő → 3 munkanap, a hétvége csíkozva), hónapváltáson át is; a foglalt napokon (más munka, felmérés, Google-esemény) narancs pötty. Az Ajánlat lépésnél az „Időszak kiválasztása a naptárban” gombbal, a listában az „Időszak” gombbal nyílik (ott kiválasztás után azonnal mentődik). Az Ajánlatok listában egy elfogadott munkát lenyitva a „Kezdés napja” és „Hány nap?” közvetlenül is beállítható (Mentés); ha a Google Naptár csatlakoztatva van, ott is létrejön / frissül az esemény.
+
+## Másképp írt tételnevek
+
+Új tétel beírásakor (plusz tétel, kiállás- és munkaanyag) a mező felajánlja a már ismert neveket, és ha a beírt név egy meglévőhöz hasonlít, alatta megjelenik: „Már van hasonló a listában…” a meglévő névvel. Rákoppintva a mező a pontos nevet és egységet veszi át, így a tétel a meglévővel összeadódik, nem lesz kétszer a listán. A hasonlóságnál a méretnek egyeznie kell („20-as” ≈ „20x2,9”, „16-os” ≈ „16,2x2,6”, de „20” ≠ „25”), a szavak sorrendje, a kis-nagybetű, az ékezet és a ragozás mindegy („Rehau 20-as cső” ≈ „Rehau Rautitan Stabil cső 20x2,9 mm”). Ismert nevek: a kiállás-könyvtár, a plusz tételek, a munkák és a gerinc anyaga, valamint a korábbi árajánlatok tételei.
+
+## AI anyagjavaslat (kikapcsolva)
+
+A felületen jelenleg nem látszik (a kód és a Worker megmaradt, később visszakapcsolható).
+
+Az Anyag lépésben az „AI anyagjavaslat” kártya a kiállások, munkák, a mostani anyaglista és (ha megadod) a munka rövid leírása alapján javasolja, mi hiányzik vagy miből kevés. A javaslatok bepipálva jönnek, a mennyiség átírható, a „Kijelöltek felvétele” a plusz tételek közé teszi őket. Ismert tételnél a pontos meglévő nevet használja, így összeadódik a listán lévővel. Az ügyfél neve, címe, elérhetősége nem megy ki. Minden kérés alján látszik a becsült ára.
+
+Pontosság: az AI megkapja a kiállások anyagcsomagjait (ezeket teljesnek kell tekintenie), a munkák és a gerinc anyagát, a használt rendszereket és márkákat (pl. Rehau PX, Pipelife KAEM) és az ismert tételneveket; csak ezeket a rendszereket használhatja. Minden javaslatnál jelzi, hogy „biztosan kell” vagy „talán”; a „talán” javaslatok alapból nincsenek bepipálva. A hasonló nevű javaslatot az app a meglévő pontos névre és egységre írja át. Ami bepipálatlan marad, azt megjegyzi, és legközelebb nem javasolja (a Beállításnál elfelejthető). A szakmai utasítás az appban van, így finomításához a Workert nem kell cserélni. Egy javaslat a sarkában lévő ×-szel egy koppintással elvethető (legközelebb sem jön). Az AI-ból felvett tételek a plusz tételek között „AI” jelölést kapnak, és az „AI által felvett tételek törlése” gombbal egyszerre törölhetők. Új ajánlatnál vagy egy másik ajánlat megnyitásakor az előző munka AI-javaslatai és leírása eltűnnek (a könyvtárba mentett tételek természetesen maradnak).
+
+A kérés a saját Cloudflare Workereden megy át (`worker/ai-javaslat.js`), az Anthropic API-kulcs csak ott van titkosan tárolva; az appban csak a Worker címe és egy jelszó van (csak a telefonon, a biztonsági mentésbe nem kerül). A Worker csak az app oldaláról és a helyes jelszóval fogad kérést, és csak a Claude Opus 5.5 vagy Sonnet 5.5 modellt hívja.
+
+Beállítás egyszer:
+1. platform.claude.com: egyenleg feltöltése, havi költési limit, API-kulcs létrehozása.
+2. dash.cloudflare.com → Workers & Pages → Create → Worker („Hello World”) → név pl. `ai-javaslat` → Deploy → Edit code: a `worker/ai-javaslat.js` tartalmát bemásolni, Deploy.
+3. A Worker Settings → Variables and Secrets: `ANTHROPIC_API_KEY` (Secret, az API-kulcs) és `APP_JELSZO` (Secret, saját jelszó).
+4. Az appban: Anyag → AI anyagjavaslat → Beállítás: a Worker címe (`https://ai-javaslat.<fiók>.workers.dev`) és a jelszó.
+
+**Helyszíni fotók:** a leírás alatti „Fotók hozzáadása (max. 6)” gombbal telefonon a kamerával vagy a galériából csatolhatók képek (kazánház, strang, meglévő csövek, fürdőszoba). Bélyegképként látszanak, a × törli őket; 6 fotó után több nem adható hozzá. Az app a küldés előtt átméretezi őket (hosszabbik oldal legfeljebb 1200 px) és JPEG-be tömöríti (0,78 minőség), így egy kép jellemzően 100–250 kB. A fotók csak a memóriában vannak (nem foglalják a böngésző tárhelyét), új vagy másik ajánlat megnyitásakor törlődnek. Fotóval akkor is kérhető javaslat, ha az anyaglista és a leírás üres; az AI a képen látható csatlakozásokat, csőtípusokat és a hiányzó átalakítókat is figyelembe veszi.
+
+## Anyaglista szerkesztése ajánlatonként
+
+A lista a képernyőn is márkánként csoportosítva és ábécérendben jelenik meg, mint a boltnak küldött levélben.
+
+Az Anyag lépés listájában minden tétel mennyisége átírható, és a × gombbal törölhető. Ez csak az adott ajánlatra vonatkozik, a kiállás-csomagok nem változnak. Az átírt tételnél látszik a lista szerinti mennyiség és a „visszaállít” gomb; a törölt tételek a lista alatt („Törölt tételek ennél az ajánlatnál”) visszahozhatók. A kézi módosítás az ajánlattal együtt mentődik, és a boltnak küldött e-mailbe, az árakba és az ajánlatba is így kerül. Plusz tételnél a plusz tétel mennyisége változik, a törlés pedig magát a plusz tételt törli.
+
+Ha ugyanaz a tétel két néven kerül a listára (pl. kézzel felvett „Rehau 20-as cső”, vagy a bolt PDF-jéből jött „RPP 1/2´´ kék rézmenetes próbadugó” a csomagban lévő „RPP 1/2 col próbadugó” mellett), a lista fölött egy helyen, sárga dobozban jelennek meg a párok („Valószínűleg ugyanaz a tétel, két néven”), egyenként „Összevonás” / „Nem ugyanaz” gombbal, és „Mind összevonása” gombbal. Kézi/AI tételnél a mennyiségek összeadódnak; a bolt PDF-jéből jött tételnél a listatétel megkapja a bolti árat, és a bolt mennyisége lesz az irányadó (a PDF eltávolításakor ez is visszaáll). Az alapkönyvtár tételei egymás között nem jeleznek; a méretnek pontosan egyeznie kell (idomoknál a méretsor sorrendje is), rövid névnél minden szónak („kombinált sarokszelep” ≠ „sarokszelep”).
+
+## Bevételszámláló
+
+Az Ajánlatok oldal tetején a „Bevétel” kártya a **teljesült** munkákat mutatja: egy elfogadott ajánlat a beírt kivitelezés utolsó napján (kezdés + napok − 1) kerül be a bevételbe és a profitba, ha nincs időpont, akkor amikor „Kész” állapotba kerül. Addig „várható”: a kártya külön mutatja a még hátralévő, elfogadott munkák összegét (és hogy ebből mennyi nincs dátumhoz kötve). A **havi bontás** hónaponként a bevételt (sávval) és a profitot mutatja, az előre beírt hónapoknál a várható összeget. A „+ Bevétel” / „− Levonás” kézi tételek (ajánlat nélküli munka, korrekció) a saját dátumukon számítanak bevételnek és profitnak. A „Profit a teljesült munkákon” mutató is így számol; mellette az „Elfogadott érték” az elfogadott ajánlatok teljes összege.
+
+## Sablonok, másolás, egy gombos küldés, napi teendők
+
+- **Sablonok** (Projekt lépés teteje): a mostani munka elmenthető névvel (pl. „Panel fürdő”); betöltéskor új ajánlat indul a kiállásokkal, munkákkal, plusz és kézzel átírt tételekkel – ügyfél, időpont, bolti árak és PDF-ek nélkül. A sablonok törölhetők, és bekerülnek a biztonsági mentésbe.
+- **Másolás** (Ajánlatok listában): egy korábbi ajánlatból ugyanígy új ajánlat indul.
+- **„Kész: PDF és küldés”** (Ajánlat lépés): elmenti az ajánlatot, „Ajánlat elküldve” állapotba teszi, megnyitja a PDF-mentést, utána egy gombbal a levelet az ügyfélnek (a PDF-et a gemkapoccsal kell csatolni).
+- **Teendők** (Ajánlatok teteje): mai/holnapi és a következő 7 nap időpontjai (felmérés, kivitelezés – a több napos kivitelezés minden napján), a 3+ napja elküldött, döntés nélküli ajánlatok („Hívd fel”), a 2+ napja a boltnak elküldött anyaglisták, és a 7+ napja változatlan felmérések. Rákoppintva megnyílik az ajánlat; a × mára elrejti.
+
+## Ügyfélajánlat (PDF)
+
+Profi, kompakt felépítés, a munkából generált tartalommal: fejléc (név, titulus, elérhetőség, ajánlatszám, kelt, érvényesség), megrendelő és munkahely, megszólítás (magázó vagy tegező, az ajánlatonként választható) és bevezető, a szakmai indoklás, majd
+1. **A munka tartalma** ütemenként (Alapszerelés – a burkolás előtt, Szerelvényezés – a burkolás után, Fűtéstechnika, Egyéb munkák), pontokba szedve, ütemenkénti munkadíjjal (vagy tételesen),
+2. **Anyag és műszaki tartalom**: a beszerzés módja, az anyagár dátuma és a beépülő anyag közérthetően, felhasználás szerint csoportosítva (Vízvezeték, Lefolyó, Csőszigetelés, Elzárók és bekötések, WC, Fűtés, Rögzítés és segédanyagok), rövid, nem szakmai leírással; a fő (prémium) gyártó kiemelve, a sor elején (pl. „REHAU vízvezeték – …”); alatta a „Főbb berendezések és termékek” névvel és márkával (pl. Hajdu villanybojler, Geberit AP116 WC-tartály, Alföldi WC-csésze): a berendezések és szaniterek a nevük alapján, és minden 20 000 Ft feletti egységárú tétel, legfeljebb 8, a legnagyobb értékű elöl; alatta (alapból bekapcsolva, az „Anyaglista az ajánlaton” választóval) a **részletes anyaglista**: a bolti PDF szerinti tételek mennyiséggel, kompaktan, kis betűvel, két oszlopban, márkánként csoportosítva (az egytételes márkák az „Egyéb” csoportban, teljes névvel); választható helyette a tételes melléklet árakkal (külön oldalon) vagy semmi,
+3. **Összesítés** (ütemek, anyag, végösszeg, ÁFA-mentesség),
+4. **Feltételek**: kezdés, kivitelezési idő, fizetés, garancia, mit nem tartalmaz, érvényesség; zárás és aláírás.
+
+Az állandó szövegek (titulus, anyagbeszerzés, fizetés, garancia, „nem tartalmazza”) az Ajánlat adatai → „Az ajánlat állandó szövegei” alatt állíthatók; üresen az alapszöveg kerül be (a fizetés üresen kimarad). Az Ügyfélajánlat kártyán élő előnézet látható.
+
+**A munka leírása az anyaglistából:** az Ügyfélajánlat csempe tetején az app az anyaglista tételeiből javasol munkaleírásokat: *Vízszerelés* (egyben), *Alapszerelés – a burkolás előtt* (vízvezeték pl. „Rehau ötrétegű csőrendszerrel”, vízkiállások száma a falikorongokból, lefolyó, csőszigetelés, falba épülő WC-tartály, mosógép-csatlakozó, folyóka), *Szerelvényezés – a burkolás után* (WC-csésze, mosdó, csaptelepek, bojler, sarokszelepek), *Fűtésszerelés*, *Kültéri munkák* – csak azt, amihez van anyag. Egy vagy több bejelölhető (a „Vízszerelés egyben” és az ütemenkénti leírás kizárja egymást): a pontjai a „Munka tartalma” részbe kerülnek (ha a munkadíjból már van ilyen ütem, annak pontjai közé, különben külön blokkban összeg nélkül), és a bevezető kiegészül: „Az ajánlat a következő munkákat tartalmazza: alapszerelés és szerelvényezés.” A választás az ajánlattal mentődik.
+
+**Kézi átírás:** az Ajánlat lépésnél a „Szöveg szerkesztése” gombbal az előnézetben bármelyik szöveg átírható (koppintás a szövegre, gépelés), a „Kész” gomb lezárja. A PDF és a „Kész: PDF és küldés” ezt a változatot használja, és az ajánlattal együtt mentődik. Ha utána az ajánlat adatai változnak (tételek, árak, szövegek), a kézzel írt változat nem frissül: erre figyelmeztetés jelenik meg, és az „Eredeti visszaállítása” újra a számolt ajánlatot adja.
+
+**Ha elrontottad:** szerkesztés közben a „Mégse – mostani módosítások elvetése” mindent (szöveget és átírt összeget) visszaállít arra, ahogy a „Szöveg szerkesztése” megnyomása előtt volt. Az „Újrakezdés az eredetiből” a számolt ajánlatot hozza vissza; ha összeget is átírtál, megkérdezi, hogy azok maradjanak-e.
+
+**Összeg módosítása az ajánlaton:** szerkesztés közben az összegek pontozott aláhúzással látszanak. Egy ütem összegére (pl. Alapszerelés) koppintva megadható, mennyi legyen az ajánlaton (pl. 100 000 helyett 120 000 Ft). A különbség „Egyeztetett módosítás” sorként kerül az ütembe, így a munkadíj összesen, az összesítő, a végösszeg, a felső összegek, a mentett ajánlat és a profit is újraszámolódik, a kézzel átírt szöveg megmarad. A különbség tárolódik, így ha később új tétel kerül az ütembe, annak ára hozzáadódik. Az ablakban az „Eredeti visszaállítása” törli a módosítást. Az anyag és a végösszeg számolt érték, azokat az árak, illetve az ütemek módosítják.
+
+## Ajánlatok felvétele kézzel vagy PDF-ből
+
+Az Ajánlatok oldal tetején az „Ajánlat felvétele” gombbal máshol készült vagy korábban elfogadott ajánlatok is felvehetők. A leggyorsabb: ügyfél, munkadíj és az anyag összege (bruttó), ha kell a beszerzési ár a profithoz és a kivitelezés kezdete – tételes anyag nélkül is. Részletesen: ügyfél, dátum, állapot (alapból „Elfogadva”), cím; az anyag a régi ajánlat vagy a bolti árajánlat PDF-jéből olvasható be (név, mennyiség, egység, bruttó egységár – átírható, a pipával kihagyható, „+ Tétel”-lel kézzel bővíthető), a munkadíj kézzel írható (több sorban is). A „Kedvezményes PDF” gombbal a kedvezményes (beszerzési) árajánlat is feltölthető: tételenként beírja a kedvezményes egységárat (a bolti néven vagy hasonló néven párosítva), és ebből számolja az „Anyag beszerzési ára összesen” mezőt, alatta az anyaghasznot és a profitot. Ugyanígy az „Anyag összesen, bruttó” mező is magától kitöltődik a tételek bolti árából (mennyiség × bolti ár, csak a bepipált tételek). Kézzel átírva az marad érvényes (pl. kerekített régi ajánlatnál), üresre törölve újra számol. Ahol nincs kedvezményes ár, ott a bolti ár számít beszerzésnek. Az összeg kézzel felülírható; üresre törölve újra számol. Mentéskor az ajánlatok közé kerül („régi” jelöléssel), beleszámít a statisztikába és a bevételbe; a „Megnyitás” ugyanebben az ablakban szerkeszti. Bepipálva a tételek neve és ára a tudástárba (ármemória, névjavaslatok, AI) is bekerül, a dátumával – a régebbi ár nem írja felül az újabbat. A „Másolás” egy régi ajánlat anyagából új ajánlatot indít.
+
+Felvételi mód: **Teljes ajánlat** (alapértelmezett) – a munka teljes értékű, szerkeszthető ajánlatként kerül be (anyag plusz tételként a PDF áraival, munkadíj kézi munkadíj-sorként, a megadott állapottal; a kivitelezés kezdete és napjai a naptárba és a Teendők közé kerülnek, az ügyfél PDF újra elkészíthető), vagy **Lezárt munka** – csak nyilvántartás a statisztikához és a bevételhez. Egy lezártként felvett ajánlat később teljessé alakítható (Megnyitás → Felvétel módja: Teljes).
+
+## Kézi munkadíj ajánlatonként
+
+A Projekt lépés alján a „Kézi munkadíj – ennél az ajánlatnál” kártyán összegként is megadható munkadíj (több sorban, pl. „Alapszerelés 420 000”, „Szerelvényezés 80 000”). Hozzáadódik a csempékből számolt munkadíjhoz, és az ügyfélajánlaton a megnevezés szerinti ütembe kerül (szerelvényezés, fűtés, egyéb, különben alapszerelés).
+
+## PDF készítése
+
+Az „Ügyfélajánlat PDF”, a „Belső összesítő PDF” és a „Kész: PDF és küldés” gomb a PDF-fájlt magában az appban készíti el (html2canvas + jsPDF, `vendor/pdfgen/`, MIT licenc), mert a kezdőképernyőről indított webappban (iPhone) a nyomtatás nem működik. Az oldaltörés a szakaszok, pontok és sorok határán történik. Számítógépen a fájl letöltődik; telefonon a „Megosztás / mentés” gombbal a Fájlokba menthető vagy közvetlenül e-mailhez (Mail, Gmail), Viberhez csatolható – a „Kész: PDF és küldés” „PDF küldése” gombja a levél tárgyát és szövegét is átadja. Ha a PDF-készítés nem sikerülne, a nyomtatás menü nyílik meg.
+
+## Társ: a profit megosztása
+
+A Bevétel kártyán a „Társ / megosztás” gombbal megadható a társ neve és a része a munkadíjból (pl. 40%, ha 60–40%-ban osztoztok); az anyagon szerzett haszon nem oszlik meg, az a tiéd. Ezután a kártyán „Közös / [te] / [társ]” nézet választható: a saját nézetben a nagy szám az adott személy profitja (a teljesült munkákból), mellette a várható része, és a havi bontás is személyenként. Közös nézetben a profit mellett a megosztás is látszik, és a „Profit a teljesült munkákon” mutató is. Ajánlatonként felülírható a társ része (Ajánlat adatai: pl. 0, ha egyedül csináltad); a belső összesítő is mutatja a két részt. A kézi bevételtételeknél választható, kié (közös – a munkadíj arányában –, a tiéd vagy a társé). A beállítás bekerül a biztonsági mentésbe.
+
+## Célok
+
+A Bevétel kártyán a „+ Cél” gombbal havi, éves vagy egyedi időszakra (kezdő- és zárónappal) szóló cél állítható bevételre, közös profitra, vagy (társ beállítása esetén) a saját vagy a társ profitjára. A kártya tetején célonként sáv mutatja, hol tartotok a teljesült munkák alapján (halványan a várható rész is), a függőleges vonal pedig azt, hogy az eltelt időhöz képest hol kellene tartani; alatta: elért / cél, hátralévő összeg, és hogy ütem szerint mennyivel vagytok előrébb vagy lemaradva. A „Számolás kezdete” (új célnál alapból a mai nap) előtt teljesült munkák nem számítanak, és az ütem is ettől a naptól indul. Rákoppintva a cél átírható vagy törölhető. A célok a biztonsági mentésbe is bekerülnek.
