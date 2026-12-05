@@ -942,6 +942,12 @@
       background: var(--ok-bg); color: var(--ok); vertical-align: 2px; }
     .modul-jel.sajat { background: var(--accent-soft); color: var(--accent); }
     .modul-javasolt-gomb { width: 100%; margin: 0 0 8px; text-align: left; }
+    .cso-rendszer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; }
+    .cso-rendszer-cim { font-weight: 600; font-size: .9rem; }
+    .szegmens { display: inline-flex; border: 1px solid var(--accent); border-radius: 10px; overflow: hidden; }
+    .szegmens button { border: 0; border-radius: 0; background: transparent; color: var(--accent); padding: 7px 18px; min-height: 38px; }
+    .szegmens button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+    .cso-rendszer-leiras { flex-basis: 100%; font-size: .82rem; }
     .csomagok { margin: 0 0 10px; }
     .csomag-cim { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 5px; }
     .csomag-sor { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1320,6 +1326,12 @@
     <div class="szakasz-racs">
     <section class="kartya szakasz racs-szeles" data-szakasz="anyaglista">
       <h2 data-ikon="dokumentum">Anyaglista</h2>
+      <div class="cso-rendszer" id="cso-rendszer">
+        <input type="hidden" form="projekt" name="csoRendszer" value="rehau">
+        <span class="cso-rendszer-cim">Cső és idomok</span>
+        <div class="szegmens" role="group" aria-label="Csőrendszer"><button type="button" data-cso-rendszer="rehau" aria-pressed="true">Rehau</button><button type="button" data-cso-rendszer="comap" aria-pressed="false">Comap</button></div>
+        <span class="muted cso-rendszer-leiras" id="cso-rendszer-leiras"></span>
+      </div>
       <div class="actions anyag-gombok" id="anyag-gombok">
         <a id="email" class="button fo-gomb" href="#" data-ikon="level">E-mail a boltnak</a>
         <button type="button" id="megoszt" class="button" data-ikon="level" hidden>Megosztás</button>
@@ -1699,6 +1711,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=d0adbbc2cf"></script>
+<script type="module" src="dist/app.js?v=5813459409"></script>
 </body>
 </html>

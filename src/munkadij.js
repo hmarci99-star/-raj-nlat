@@ -55,6 +55,7 @@ export function uresProjekt() {
     kulsoVizFm: 0,
     kulsoSzennyvizFm: 0,
     gerinc: { 16: 0, 20: 0 },
+    csoRendszer: 'rehau', // a cső és az idomok gyártója az anyaglistán: 'rehau' | 'comap'
     hotermelo: 'nincs',
     puffer: false,
     felarHoszivattyunal: false,

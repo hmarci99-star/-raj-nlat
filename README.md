@@ -156,6 +156,8 @@ Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, 
 
 Az e-mailben (és a Másolás / Megosztás gombbal) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
 
+**Cső és idomok: Rehau vagy Comap.** Az Anyaglista kártya tetején választható, ajánlatonként mentve (alapból Rehau). Comapnál a Rautitan cső Comap MultiSkin ötrétegű csőre, a PX/RX idomok és falikorongok Comap SkinPress megfelelőire cserélődnek (az azonos tételek összevonva); a toldóhüvely és az O-tartók kimaradnak, mert a Comaphoz nem kellenek. Az ügyfélajánlatban ilyenkor a gyártó Comap, a „német, prémium minőségű” kiemelés nélkül.
+
 ## Utókalkuláció és profit/munkanap
 
 Az Ajánlatok listában egy elfogadott munkát lenyitva az **Utókalkuláció** gombbal a munka után beírható a tényleges anyagköltség (a boltnak fizetett), a pótmunka (amit az ügyfél pluszban fizet) és az egyéb költség (fuvar, gépbérlés, segítő), plusz megjegyzés; az ablak élőben mutatja a valós profitot, az eltérést az ajánlotthoz képest és a profit/munkanapot. Ami üres, ott az ajánlat szerinti érték marad. Mentés után a listában „VALÓS” jelöléssel a valós profit látszik, és ezzel számol a bevétel, a profit, a társ része, a cél és a statisztika is (a pótmunka a munkadíjhoz és a végösszeghez adódik). A Bevétel oldalon új mutató: **Profit / munkanap** – az elvégzett munkák átlaga a kezdéssel és napokkal megadott munkákból.

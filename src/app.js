@@ -1,6 +1,6 @@
 import { parseMunkadijTabla } from './csv.js';
 import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProjekt } from './munkadij.js';
-import { parseKonyvtar, gyujtAnyaglista, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
+import { parseKonyvtar, gyujtAnyaglista, csoRendszerre, CSO_RENDSZEREK, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas, pdfOsszevetes } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
 import { ugyfelAjanlatHtml, ny2StilusCsere, PDF_FELEPITESEK, PDF_SZINEK, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
@@ -1204,7 +1204,14 @@ Köszönöm szépen előre is.
 ${lista}
 `;
 
+function csoRendszerGombok() {
+  const v = form.elements.csoRendszer?.value || 'rehau';
+  for (const g of document.querySelectorAll('[data-cso-rendszer]')) g.setAttribute('aria-pressed', String(g.dataset.csoRendszer === v));
+  kiir('cso-rendszer-leiras', CSO_RENDSZEREK.find((r) => r.kod === v)?.leiras ?? '');
+}
+
 function megjelenitAnyag() {
+  csoRendszerGombok();
   const e = allapot.anyag;
   kiir('jelveny-anyag', e.sorok.length ? String(e.sorok.length) : '');
   const szoveg = anyaglistaSzoveg(e.sorok);
@@ -5449,6 +5456,8 @@ function frissit() {
         else allapot.anyag.sorok.push({ ...t, mennyiseg: q });
       }
     }
+    // a választott csőrendszer (Comapnál a Rehau cső és idomok helyett Comap, toldóhüvely és O-tartó nélkül)
+    allapot.anyag.sorok = csoRendszerre(allapot.anyag.sorok, p.csoRendszer);
     for (const t of allapot.plusz) {
       if (!(t.mennyiseg > 0)) continue;
       const meglevo = allapot.anyag.sorok.find((s) => tetelKulcs(s) === tetelKulcs(t));
@@ -5636,6 +5645,12 @@ async function indit() {
   navigator.storage?.persist?.().catch(() => {});
 
   form.addEventListener('input', frissit);
+  $('cso-rendszer').addEventListener('click', (ev) => {
+    const g = ev.target.closest('[data-cso-rendszer]');
+    if (!g) return;
+    form.elements.csoRendszer.value = g.dataset.csoRendszer;
+    form.dispatchEvent(new Event('input')); // mint a többi mező: frissítés és automatikus mentés
+  });
   if (navigator.share) {
     $('megoszt').hidden = false;
     $('megoszt').addEventListener('click', async () => {

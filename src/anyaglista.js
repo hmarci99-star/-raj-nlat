@@ -178,3 +178,42 @@ export function anyaglistaSzoveg(sorok) {
     .map((cs) => cs.sorok.map((s) => `${s.cikk} – ${String(s.mennyiseg).replace('.', ',')} ${s.egyseg}`).join('\n'))
     .join('\n\n');
 }
+
+// ---- Csőrendszer: Rehau (alap) vagy Comap ----
+// A Comap préselt idomaihoz nem kell toldóhüvely, és a Rehau O-tartók (falikorong-tartók) sem: ezek kimaradnak.
+// A cső és az idomok a Comap megfelelőjére cserélődnek (a méret megmarad).
+export const CSO_RENDSZEREK = [
+  { kod: 'rehau', nev: 'Rehau', leiras: 'Rautitan Stabil cső, PX idomok toldóhüvellyel' },
+  { kod: 'comap', nev: 'Comap', leiras: 'MultiSkin ötrétegű cső, préselt idomok – toldóhüvely és O-tartó nélkül' },
+];
+const COMAP_CSO = { 16: '16x2', 20: '20x2', 25: '26x3', 26: '26x3', 32: '32x3' };
+
+// Egy Rehau tétel Comap megfelelője; null = Comapnál nem kell (toldóhüvely, O-tartó); a nem Rehau tétel változatlan.
+export function comapTetel(cikk) {
+  const c = String(cikk);
+  if (!/^rehau\b/i.test(c)) return c;
+  if (/toldóhüvely|\bO\b.*tartó/i.test(c)) return null;
+  let m;
+  if ((m = /(?:Rautitan|Stabil|ötrétegű)[^,]*?cső\s+(\d+)/i.exec(c))) return `Comap MultiSkin ötrétegű cső ${COMAP_CSO[m[1]] ?? m[1]} mm`;
+  if ((m = /PX\s+(\d+)-(\d+)-(\d+)\s+T-idom/i.exec(c))) return `Comap SkinPress szűkített T-idom ${m[1]}-${m[2]}-${m[3]}`;
+  if ((m = /PX\s+(\d+)\s+T-idom/i.exec(c))) return `Comap SkinPress T-idom ${m[1]}`;
+  if ((m = /RX\+?\s+(\d+)-(?:os|as|es)\s+falikorong\s*(\([^)]*\))?/i.exec(c))) return `Comap SkinPress falikorong ${m[1]}x1/2 col`;
+  if ((m = /PX\s+(\d+)(?:-(\d+))?\s+(könyök|toldóidom)/i.exec(c))) return `Comap SkinPress ${m[3]} ${m[1]}${m[2] ? `-${m[2]}` : ''}`;
+  // egyéb Rehau idom: a márka cseréje, a többi marad
+  return c.replace(/^rehau\s+(?:R?PX|RX\+?)?\s*/i, 'Comap SkinPress ');
+}
+
+// Az anyaglista sorai a választott csőrendszerrel (az azonos tételek összevonva).
+export function csoRendszerre(sorok, rendszer = 'rehau') {
+  if (rendszer !== 'comap') return sorok;
+  const ki = new Map();
+  for (const s of sorok) {
+    const cikk = comapTetel(s.cikk);
+    if (cikk === null) continue;
+    const kulcs = `${cikk}|${s.egyseg}`;
+    const m = ki.get(kulcs);
+    if (m) m.mennyiseg = Math.round((m.mennyiseg + s.mennyiseg) * 1000) / 1000;
+    else ki.set(kulcs, { ...s, cikk });
+  }
+  return [...ki.values()];
+}
