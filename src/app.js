@@ -109,7 +109,7 @@ const allapot = {
   kezdoMind: false, // a Kezdőlapon a „Teendők” összes sora látszik
   kezdoLejart: false, // a lejárt teendők kinyitva (alapból egy sorba összecsukva)
   ajanlatKereses: '',
-  nyitottAjanlat: null, // a listában lenyitott ajánlat (gombokkal)
+  adatlapId: null, // az ügyfél-adatlapon mutatott ajánlat
   ajanlatCsoportAllapot: {}, // csoportonként: true = csukva, false = nyitva (a felhasználó állította)
   ajanlatEv: 'mind',
   projekt: null,
@@ -173,7 +173,7 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'naptar', 'bevetel', 'tartozasok', 'szef', 'beallitasok'];
+const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'naptar', 'bevetel', 'tartozasok', 'szef', 'beallitasok'];
 
 function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
@@ -186,7 +186,7 @@ function nezetValtas(nev, gorget = true) {
   try { localStorage.setItem(NEZET_KULCS, nev); } catch { /* nem kötelező */ }
   const ful = document.querySelector(`.ful[data-nezet="${nev}"]`);
   const cim = ful ? [...ful.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '';
-  kiir('oldal-cim', cim || 'Árajánlat');
+  kiir('oldal-cim', nev === 'adatlap' ? 'Ügyfél' : cim || 'Árajánlat');
   menuZaras();
   szakaszOsszegzes();
   if (nev === 'ajanlatok') naptarBetoltes();
@@ -196,7 +196,8 @@ function nezetValtas(nev, gorget = true) {
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
   // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
-  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', beallitasok: 'tobb' }[nev] ?? nev;
+  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', beallitasok: 'tobb', adatlap: 'ajanlatok' }[nev] ?? nev;
+  if (nev === 'adatlap') megjelenitAdatlap();
   for (const t of document.querySelectorAll('[data-tab]')) {
     if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   }
@@ -4968,7 +4969,7 @@ function folytatasCsempe({ vanMunka, nev, lepes, lepesNev }) {
     sorok.push(`<button type="button" class="folytatas-sor aktualis" data-kezdo-ugras="${lepes}">${escape(nev || 'Új ajánlat')} <span class="muted">· ${escape(lepesNev)}</span></button>`);
   }
   for (const r of legutobbiAjanlatok(allapot.ajanlatok, allapot.aktualisId, 3 - sorok.length)) {
-    sorok.push(`<button type="button" class="folytatas-sor" data-ajanlat-muvelet="megnyit" data-id="${r.id}">${escape(r.ugyfel || 'Névtelen ajánlat')} <span class="muted">· ${escape(allapotAdat(r.allapot).nev)}</span></button>`);
+    sorok.push(`<button type="button" class="folytatas-sor" data-adatlap="${r.id}">${escape(r.ugyfel || 'Névtelen ajánlat')} <span class="muted">· ${escape(allapotAdat(r.allapot).nev)}</span></button>`);
   }
   if (!sorok.length) {
     return `<button type="button" class="kezdo-csempe" data-kezdo-ugras="projekt" data-nezet="projekt"><span class="fej-ikon">${ikon('ceruza')}</span><b>Folytatás</b><span class="muted">nincs folyamatban lévő ajánlat</span></button>`;
@@ -4991,7 +4992,7 @@ function kezdoKereses() {
         <span class="muted">${escape(datumRovid(f.datum))}${f.ido ? ` ${escape(f.ido)}` : ''}${f.kesz ? ' · kész' : ''}${f.megjegyzes ? ` · ${escape(f.megjegyzes)}` : ''}</span></span></button><span class="kezdo-talalat-tipus">Feladat</span></li>`;
     }
     const r = x.elem;
-    return `<li class="kezdo-elem kapcsolattal"><button type="button" class="kezdo-sor" data-ajanlat-muvelet="megnyit" data-id="${r.id}"><span class="kezdo-szoveg"><b>${escape(r.ugyfel || 'Névtelen ajánlat')}</b>
+    return `<li class="kezdo-elem kapcsolattal"><button type="button" class="kezdo-sor" data-adatlap="${r.id}"><span class="kezdo-szoveg"><b>${escape(r.ugyfel || 'Névtelen ajánlat')}</b>
       <span class="muted">${[r.cim, allapotAdat(r.allapot).nev].filter(Boolean).map(escape).join(' · ')}</span></span></button>${kapcsolatGombok(r.id)}</li>`;
   }).join('') : '<li class="ures muted">Nincs találat.</li>';
 }
@@ -5207,6 +5208,7 @@ function megjelenitAjanlatok() {
   megjelenitTeendok();
   megjelenitBevetel();
   if (!$('nezet-szef').hidden) megjelenitSzef();
+  if (!$('nezet-adatlap').hidden) megjelenitAdatlap();
   $('bevetel-ev').innerHTML = `<label class="ev-valaszto"><span>Időszak</span>
       <select id="ajanlat-ev">${['mind', ...evLista].map((e) => `<option value="${e}"${e === allapot.ajanlatEv ? ' selected' : ''}>${e === 'mind' ? 'Összes év' : e}</option>`).join('')}</select>
     </label>`;
@@ -5243,34 +5245,14 @@ function megjelenitAjanlatok() {
     const mikor = elf
       ? (ido ? `Kezdés: ${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} munkanap` : ''}` : 'Kezdés: még nincs megadva')
       : (r.datum ? `Ajánlat: ${datumRovid(r.datum)}` : '');
-    const nyitva = allapot.nyitottAjanlat === r.id;
-    return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}${nyitva ? ' nyitva' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
-      <button type="button" class="ak-sor" data-ak-nyit="${r.id}" aria-expanded="${nyitva}">
+    return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
+      <button type="button" class="ak-sor" data-ak-nyit="${r.id}" aria-label="${escape(r.ugyfel || 'Névtelen ajánlat')} – adatlap">
         <span class="ak-bal"><span class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>${r.regi ? ' <span class="cimke">régi</span>' : ''}</span>
           <span class="ak-mikor${elf && !ido ? ' ak-hiany' : ''}">${escape(mikor)}</span>
           ${r.cim ? `<span class="ak-hely">${escape(r.cim)}</span>` : ''}</span>
         <span class="ak-jobb"><span class="ak-osszeg ak-profit-fo" title="${r.utokalk ? 'Valós profit (utókalkuláció)' : 'Profit'}">${r.utokalk ? '<span class="valos-cimke">valós</span> ' : ''}${penz(profit(valosOsszeg(r)))}</span>
           <span class="ak-vegosszeg">végösszeg ${penz(valosOsszeg(r).vegosszeg ?? 0)}</span>${allapotCimke(r.allapot)}</span>
       </button>
-      ${nyitva && elf ? `<div class="ak-ido">
-        <div class="mezo"><span>Időszak</span><input type="hidden" data-ak-kezd="${r.id}" value="${escape(ido?.kezd ?? '')}">
-          <button type="button" class="button iv-gomb" data-ak-idoszak="${r.id}" data-ikon="naptar">${ido ? escape(idoszakRovid(ido.kezd, ido.vege)) : 'Kiválasztás'}</button></div>
-        <label class="mezo"><span>Kezdés ideje</span><input type="time" data-ak-kezdes-ido="${r.id}" value="${escape(ido?.ido ?? '')}"></label>
-        <label class="mezo"><span>Hány munkanap?</span><input type="number" min="1" step="1" inputmode="numeric" data-ak-napok="${r.id}" value="${ido?.napok ?? ''}" placeholder="pl. 3"></label>
-        <button type="button" class="kicsi" data-ak-ido-ment="${r.id}">Mentés</button>
-      </div>` : ''}
-      ${nyitva && elf ? `<div class="ak-utokalk"><span>${r.utokalk
-        ? `Ajánlott profit ${penz(profit(r.osszeg))} → <b>valós ${penz(profit(valosOsszeg(r)))}</b>${profitMunkanapra(r) !== null ? ` · ${penz(profitMunkanapra(r))}/munkanap` : ''}`
-        : `${profitMunkanapra(r) !== null ? `${penz(profitMunkanapra(r))}/munkanap (ajánlat szerint) · ` : ''}A munka után írd be a valós számokat.`}</span>
-        <button type="button" class="kicsi button" data-ak-utokalk="${r.id}" data-ikon="vegosszeg">Utókalkuláció</button></div>` : ''}
-      ${nyitva ? `<div class="ak-muveletek">
-        ${kapcsolatGombok(r.id)}
-        ${allapotValasztoHtml(r)}
-        <button type="button" class="kicsi" data-ajanlat-muvelet="megnyit" data-id="${r.id}">${r.id === allapot.aktualisId ? 'Szerkesztés alatt' : 'Megnyitás'}</button>
-        <button type="button" class="kicsi button" data-ajanlat-muvelet="masol" data-id="${r.id}" aria-label="Másolás új ajánlatként: ${escape(r.ugyfel || 'névtelen ajánlat')}">Másolás</button>
-        <button type="button" class="kicsi button ak-torles" data-ajanlat-muvelet="torol" data-id="${r.id}" aria-label="Törlés: ${escape(r.ugyfel || 'névtelen ajánlat')}">Törlés</button>
-        ${r.szam ? `<span class="muted ak-szam">#${escape(r.szam)}</span>` : ''}
-      </div>` : ''}
     </li>`;
   };
   const csoportok = listaCsoportok(szurt, maISO());
@@ -5285,6 +5267,71 @@ function megjelenitAjanlatok() {
   }).join('')
     : `<li class="ures-lista">${lista.length ? (kereses ? `Nincs találat erre: „${escape(kereses)}”.` : 'Ebben a szűrésben nincs ajánlat.') : 'Még nincs mentett ajánlat. Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal kerül ide.'}</li>`;
   if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
+}
+
+// ---- Ügyfél-adatlap: egy ajánlat minden adata egy helyen (a szerkesztés innen indul) ----
+function adatlapNyitas(id) {
+  const r = allapot.ajanlatok.find((x) => x.id === id);
+  if (!r) return;
+  if (r.regi) { regiAjanlatSzerkeszto(r); return; } // régi (beolvasott) ajánlat: saját szerkesztő
+  allapot.adatlapId = id;
+  nezetValtas('adatlap');
+}
+
+function megjelenitAdatlap() {
+  const hol = $('adatlap');
+  const r = allapot.ajanlatok.find((x) => x.id === allapot.adatlapId);
+  if (!r) { hol.innerHTML = '<p class="muted">Ez az ajánlat már nincs meg.</p>'; return; }
+  const u = ugyfelAdatai(r.id);
+  const ido = kivitelezesIdo(r);
+  const elf = elfogadott(r.allapot);
+  const vo = valosOsszeg(r);
+  const csoport = allapotAdat(r.allapot).csoport;
+  const sor = (cim, ertek, oszt = '') => (ertek ? `<div class="adatlap-sor"><span>${escape(cim)}</span><b class="${oszt}">${ertek}</b></div>` : '');
+  const napNev = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${iso}T12:00:00`));
+  const tartozasLista = tartozasok().filter((t) => t.ajanlatId === r.id && !t.kifizetve);
+  const pmn = profitMunkanapra(r);
+  kiir('oldal-cim', r.ugyfel || 'Névtelen ajánlat');
+  hol.innerHTML = `
+    <button type="button" class="link-gomb adatlap-vissza" data-adatlap-vissza>‹ Ajánlatok</button>
+    <section class="kartya adatlap-kartya">
+      <div class="adatlap-fej"><div><h2>${escape(r.ugyfel || 'Névtelen ajánlat')}</h2>
+        <span class="muted">${[u.munkaHelye || u.cim || r.cim, u.telefon].filter(Boolean).map(escape).join(' · ')}</span></div>${allapotCimke(r.allapot)}</div>
+      ${kapcsolatGombok(r.id) ? `<div class="adatlap-kapcsolat">${kapcsolatGombok(r.id)}</div>` : ''}
+    </section>
+    ${csoport === 'elkuldve' ? `<div class="adatlap-dontes"><button type="button" data-adatlap-dontes="${r.id}" data-allapot="elfogadva">Elfogadta</button>
+      <button type="button" class="button" data-adatlap-dontes="${r.id}" data-allapot="elutasitva">Nem fogadta el</button></div>` : ''}
+    <section class="kartya adatlap-kartya">
+      <h3>Ajánlat${r.szam ? ` <span class="muted">#${escape(r.szam)}</span>` : ''}</h3>
+      ${sor('Végösszeg', penz(vo.vegosszeg ?? 0))}
+      ${sor(r.utokalk ? 'Profit (valós)' : 'Profit', penz(profit(vo)), 'ok-szoveg')}
+      ${pmn !== null ? sor('Profit / munkanap', penz(pmn)) : ''}
+      ${sor('Kelte', r.datum ? escape(datumRovid(r.datum)) : '')}
+      ${sor('Kivitelezés', ido ? escape(`${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} munkanap` : ''}`) : elf ? '<span class="ak-hiany">még nincs megadva</span>' : '')}
+      <label class="mezo adatlap-allapot"><span>Állapot</span>${allapotValasztoHtml(r)}</label>
+    </section>
+    ${elf ? `<section class="kartya adatlap-kartya"><h3>Kivitelezés</h3><div class="ak-ido">
+        <div class="mezo"><span>Időszak</span><input type="hidden" data-ak-kezd="${r.id}" value="${escape(ido?.kezd ?? '')}">
+          <button type="button" class="button iv-gomb" data-ak-idoszak="${r.id}" data-ikon="naptar">${ido ? escape(idoszakRovid(ido.kezd, ido.vege)) : 'Kiválasztás'}</button></div>
+        <label class="mezo"><span>Kezdés ideje</span><input type="time" data-ak-kezdes-ido="${r.id}" value="${escape(ido?.ido ?? '')}"></label>
+        <label class="mezo"><span>Hány munkanap?</span><input type="number" min="1" step="1" inputmode="numeric" data-ak-napok="${r.id}" value="${ido?.napok ?? ''}" placeholder="pl. 3"></label>
+        <button type="button" class="kicsi" data-ak-ido-ment="${r.id}">Mentés</button></div>
+      <div class="ak-utokalk"><span>${r.utokalk
+        ? `Ajánlott profit ${penz(profit(r.osszeg))} → <b>valós ${penz(profit(vo))}</b>`
+        : 'A munka után írd be a valós számokat (tényleges anyag, pótmunka, egyéb költség).'}</span>
+        <button type="button" class="kicsi button" data-ak-utokalk="${r.id}" data-ikon="vegosszeg">Utókalkuláció</button></div></section>` : ''}
+    <div class="adatlap-gombok">
+      <button type="button" data-ajanlat-muvelet="megnyit" data-id="${r.id}" data-ikon="ceruza">Szerkesztés</button>
+      <button type="button" class="button" data-adatlap-pdf="${r.id}" data-ikon="level">PDF és küldés</button>
+    </div>
+    ${tartozasLista.length ? `<section class="kartya adatlap-kartya"><h3>Hozzá tartozik</h3>
+      ${tartozasLista.map((t) => `<button type="button" class="adatlap-sor adatlap-gomb-sor" data-tartozas-szerk="${t.id}"><span>${escape(t.irany === 'nekem' ? `Pénz jár: ${t.kinek || 'ügyfél'}` : `Fizetni: ${t.kinek || 'bolt'}`)}</span>
+        <b>${penz(Number(t.osszeg) || 0)}${t.hatarido ? ` <span class="muted">· ${escape(datumRovid(t.hatarido))}</span>` : ''}</b></button>`).join('')}</section>` : ''}
+    <div class="adatlap-lab">
+      <button type="button" class="link-gomb" data-ajanlat-muvelet="masol" data-id="${r.id}">Másolás új ajánlatként</button>
+      <button type="button" class="link-gomb ak-torles" data-ajanlat-muvelet="torol" data-id="${r.id}">Törlés</button>
+    </div>`;
+  ikonozas();
 }
 
 // Rövid időszak: "febr. 1–3.", "febr. 26. – márc. 2.", egy napnál "febr. 1."
@@ -5305,7 +5352,7 @@ function ajanlatEsemenyek() {
   document.addEventListener('click', async (ev) => {
     const tNyit = ev.target.closest('[data-teendo-nyit]');
     const tRejt = ev.target.closest('[data-teendo-rejt]');
-    if (tNyit) { await ajanlatMegnyitasa(tNyit.dataset.teendoNyit); return; }
+    if (tNyit) { adatlapNyitas(tNyit.dataset.teendoNyit); return; }
     if (tRejt) {
       const rejtve = Object.fromEntries(Object.entries(betoltMentett(TEENDO_REJTVE_KULCS) ?? {}).filter(([, d]) => d === maISO()));
       rejtve[tRejt.dataset.teendoRejt] = maISO();
@@ -5353,6 +5400,7 @@ function ajanlatEsemenyek() {
         if (eid && r.gnaptarKulcs && gnaptarBe() && vanToken()) esemenyTorol(gnaptarBeallitas().naptarId, eid).catch(() => {}).finally(() => { naptarCache.mikor = 0; });
         allapot.ajanlatok = allapot.ajanlatok.filter((x) => x.id !== r.id);
         if (allapot.aktualisId === r.id) allapot.aktualisId = null;
+        if (allapot.adatlapId === r.id) { allapot.adatlapId = null; nezetValtas('ajanlatok'); }
         ajanlatokMentese();
         megjelenitAjanlatAllapot();
         megjelenitAjanlatok();
@@ -5378,7 +5426,14 @@ function ajanlatEsemenyek() {
     const idoMent = ev.target.closest('[data-ak-ido-ment]');
     if (idoMent) { await ajanlatIdoMentes(idoMent.dataset.akIdoMent); return; }
     const ny = ev.target.closest('[data-ak-nyit]');
-    if (ny) { allapot.nyitottAjanlat = allapot.nyitottAjanlat === ny.dataset.akNyit ? null : ny.dataset.akNyit; megjelenitAjanlatok(); return; }
+    if (ny) { adatlapNyitas(ny.dataset.akNyit); return; }
+    const al = ev.target.closest('[data-adatlap]');
+    if (al) { adatlapNyitas(al.dataset.adatlap); return; }
+    const ad = ev.target.closest('[data-adatlap-dontes]');
+    if (ad) { ajanlatAllapotAllit(ad.dataset.adatlapDontes, ad.dataset.allapot); megjelenitAdatlap(); return; }
+    const ap = ev.target.closest('[data-adatlap-pdf]');
+    if (ap) { await ajanlatMegnyitasa(ap.dataset.adatlapPdf); if (allapot.aktualisId === ap.dataset.adatlapPdf) $('also-kuldes').click(); return; }
+    if (ev.target.closest('[data-adatlap-vissza]')) { nezetValtas('ajanlatok'); return; }
     const cs = ev.target.closest('[data-ak-csoport]');
     if (cs) { allapot.ajanlatCsoportAllapot[cs.dataset.akCsoport] = cs.getAttribute('aria-expanded') === 'true'; megjelenitAjanlatok(); }
   });

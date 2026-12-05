@@ -329,6 +329,30 @@
     .penz-fulek .jelveny { position: static; }
     .penz-fulek .jelveny:empty { display: none; }
     .penz-fulek button .ikon { width: 16px; height: 16px; margin: 0; }
+    /* Ügyfél-adatlap */
+    .adatlap { display: grid; gap: 10px; }
+    .adatlap-vissza { justify-self: start; font-size: .9rem; }
+    .adatlap-kartya h3 { margin: 0 0 6px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    .adatlap-fej { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .adatlap-fej h2 { margin: 0 0 2px; font-size: 1.3rem; }
+    .adatlap-kapcsolat { margin-top: 10px; }
+    .adatlap-kapcsolat .kapcsolat-gombok { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+    .adatlap-kapcsolat .kapcsolat-gomb { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border-radius: var(--radius);
+      font-weight: 600; text-decoration: none; color: var(--text); }
+    .adatlap-kapcsolat .kapcsolat-gomb.hivas::after { content: 'Hívás'; }
+    .adatlap-kapcsolat .kapcsolat-gomb:not(.hivas)::after { content: 'Útvonal'; }
+    .adatlap-sor { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+    .adatlap-sor > span { color: var(--muted); }
+    .adatlap-sor b { font-variant-numeric: tabular-nums; text-align: right; }
+    .adatlap-gomb-sor { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .adatlap-gomb-sor:last-child { border-bottom: 0; }
+    .adatlap-allapot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+    .adatlap-allapot > span { color: var(--muted); font-size: .92rem; }
+    .adatlap-allapot select { width: auto; min-width: 0; }
+    .adatlap-dontes, .adatlap-gombok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .adatlap-lab { display: flex; justify-content: space-between; gap: 10px; padding: 4px 2px 8px; }
+    .adatlap .ak-ido { padding: 0; border: 0; }
+    .adatlap .ak-utokalk { margin-top: 10px; }
     /* Széf: takarva, amíg meg nem nyitod */
     .szef-kartya { display: grid; gap: 10px; }
     .szef-fej { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1669,6 +1693,9 @@
     <section class="kartya" id="tartozas-lista"></section>
   </div>
 
+  <!-- Ügyfél-adatlap: egy ajánlat minden adata egy helyen -->
+  <div class="nezet" id="nezet-adatlap" hidden><div class="adatlap" id="adatlap"></div></div>
+
   <!-- Széf: az anyagon maradó haszon, külön a profittól -->
   <div class="nezet" id="nezet-szef" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
@@ -1848,6 +1875,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=06cc43a60e"></script>
+<script type="module" src="dist/app.js?v=0d6053b450"></script>
 </body>
 </html>
