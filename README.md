@@ -243,6 +243,15 @@ Az Anyag lépés listájában minden tétel mennyisége átírható, és a × go
 
 Ha ugyanaz a tétel két néven kerül a listára (pl. kézzel felvett „Rehau 20-as cső”, vagy a bolt PDF-jéből jött „RPP 1/2´´ kék rézmenetes próbadugó” a csomagban lévő „RPP 1/2 col próbadugó” mellett), a lista fölött egy helyen, sárga dobozban jelennek meg a párok („Valószínűleg ugyanaz a tétel, két néven”), egyenként „Összevonás” / „Nem ugyanaz” gombbal, és „Mind összevonása” gombbal. Kézi/AI tételnél a mennyiségek összeadódnak; a bolt PDF-jéből jött tételnél a listatétel megkapja a bolti árat, és a bolt mennyisége lesz az irányadó (a PDF eltávolításakor ez is visszaáll). Az alapkönyvtár tételei egymás között nem jeleznek; a méretnek pontosan egyeznie kell (idomoknál a méretsor sorrendje is), rövid névnél minden szónak („kombinált sarokszelep” ≠ „sarokszelep”).
 
+## Ajánlat-modulok
+
+Az Ajánlat oldalon, az Ügyfélajánlat részben kiválasztható szöveges blokkok (Külső közművek, Víz alapszerelés, Fűtés alapszerelés: radiátoros, Padlófűtés, Kazánházi gépészet, Szerelvényezés, Üzembe helyezés és átadás). Mindegyik: egy mondat a munkáról, „Tartalmazza” és „Nem tartalmazza” pontok, ár nélkül.
+- A bejelöltek a munka sorrendjében adják az ügyfélajánlat „A munka tartalma” részét, és a bevezető mondat is felsorolja őket. A munkadíj összege, a tételes munkadíj (ha be van kapcsolva) és az összesítő ugyanúgy marad.
+- „Javasolt” jelölés és egy koppintásos bejelölés a projekt munkadíj-sorai alapján (alapszerelés, radiátor, padlófűtés, kazán, szerelvények → mellé az átadás).
+- A ceruzával bármelyik modul szövege átírható (minden ajánlatra érvényes; „Eredeti visszaállítása”), az alapmodul elrejthető (a Beállításokban visszahozható), és saját modul vehető fel, választható hellyel a sorrendben.
+- Modul nélkül az ajánlat a korábbi módon (az anyaglista alapján) készül. A szövegek a biztonsági mentésbe is bekerülnek.
+- Kód: `src/modulok.js`.
+
 ## Tartozások
 
 Külön menüpont (Nyilvántartás csoport): az átutalásos anyagszámlák és a nekem járó, még ki nem fizetett összegek.

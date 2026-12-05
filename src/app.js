@@ -17,6 +17,7 @@ import { frissitesFigyeles, frissites } from './frissites.js';
 import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok, gyorsFeladat } from './feladatok.js';
 import { globalKereses, legutobbiAjanlatok } from './kereses.js';
 import { szinkronTeendo } from './gszinkron.js';
+import { ALAP_MODULOK, modulLista, valasztottModulok, modulJavaslat, modulRovidNev } from './modulok.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
@@ -41,6 +42,7 @@ const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
 const FELADAT_KULCS = 'arajanlat.feladatok'; // saját feladatok: [{ id, nev, datum, ido?, megjegyzes?, kesz?, naptarEsemeny? }]
 const TARTOZAS_KULCS = 'arajanlat.tartozasok'; // [{ id, irany: 'en'|'nekem', kinek, osszeg, datum, hatarido, ajanlatId?, megjegyzes?, kifizetve?, kifizetveDatum?, pdf?: { id, nev, meret } } – a PDF maga az IndexedDB-ben]
+const MODUL_KULCS = 'arajanlat.modulok'; // ajánlat-modulok: { felulirasok: { [kod]: modul }, rejtett: [kod], sajat: [modul] }
 const DRIVE_KULCS = 'arajanlat.drive'; // { mappaId, utolso: ms, fajl, auto }
 const GNAPTAR_KULCS = 'arajanlat.gnaptar'; // { clientId, naptarId } – a Google Naptár összekötés beállítása (nem titkos)
 const AI_KULCS = 'arajanlat.ai'; // { url, jelszo, modell } – csak ezen az eszközön, a mentésbe nem kerül
@@ -2886,11 +2888,126 @@ function ugyfelEmailFrissites() {
   $('email-ugyfel').title = level.cimzett ? `Címzett: ${level.cimzett}` : 'Az ügyfél e-mail címét az Ajánlat adatainál adhatod meg';
 }
 
+// ---- Ajánlat-modulok: kiválasztható szöveges blokkok a „Munka tartalma” részbe ----
+const modulBeallitas = () => betoltMentett(MODUL_KULCS) ?? {};
+const aktivModulok = () => modulLista(modulBeallitas());
+const modulKodok = () => String(adatokForm.elements['ajanlat.modulok']?.value || '').split(',').filter(Boolean);
+
+function modulKodokBeallit(kodok) {
+  adatokForm.elements['ajanlat.modulok'].value = [...new Set(kodok)].join(',');
+  adatokForm.dispatchEvent(new Event('input'));
+  megjelenitKimenetek();
+}
+
+function megjelenitModulValaszto() {
+  const hol = $('modul-valaszto');
+  if (!hol) return;
+  const lista = aktivModulok();
+  const valasztott = modulKodok();
+  const javasolt = modulJavaslat(allapot.munkadij?.sorok ?? []).filter((k) => lista.some((m) => m.kod === k));
+  const hianyzo = javasolt.filter((k) => !valasztott.includes(k));
+  hol.innerHTML = `<div class="munka-javaslat"><h3>Ajánlat-modulok</h3>
+    <p class="megj">Jelöld be, mely munkák kerüljenek az ajánlatba: mindegyik egy rövid leírás, mit tartalmaz és mit nem. A bejelöltek a munka sorrendjében adják a „Munka tartalma” részt.</p>
+    ${hianyzo.length ? `<button type="button" class="kicsi modul-javasolt-gomb" data-modul-javasolt data-ikon="szikra">A projekt alapján javasolt: ${escape(lista.filter((m) => hianyzo.includes(m.kod)).map((m) => modulRovidNev(m)).join(', '))} – bejelölöm</button>` : ''}
+    <div class="mj-lista">${lista.map((m) => {
+      const be = valasztott.includes(m.kod);
+      return `<div class="mj-opcio modul-opcio${be ? ' valasztva' : ''}"><label class="modul-cimke"><input type="checkbox" data-modul="${m.kod}"${be ? ' checked' : ''}>
+        <span><b>${escape(m.cim)}${javasolt.includes(m.kod) ? ' <span class="modul-jel">javasolt</span>' : ''}${m.modositott || !m.alap ? ' <span class="modul-jel sajat">saját</span>' : ''}</b>
+        <span class="muted">${escape(m.leiras || '')}</span></span></label>
+        <button type="button" class="link-gomb modul-szerk" data-modul-szerk="${m.kod}" aria-label="Szöveg szerkesztése: ${escape(m.cim)}">${ikon('ceruza')}</button></div>`;
+    }).join('')}</div>
+    <div class="modul-lab"><button type="button" class="kicsi button" data-modul-uj data-ikon="plusz">Saját modul</button>
+      ${valasztott.length ? `<button type="button" class="link-gomb" data-modul-mind-ki>Kijelölés törlése</button>` : ''}</div></div>`;
+  ikonozas();
+}
+
+function modulAblak(kod = null) {
+  const b = modulBeallitas();
+  const m = kod ? aktivModulok().find((x) => x.kod === kod) : { cim: '', leiras: '', tartalmazza: [], nemTartalmazza: [], alap: false };
+  if (!m) return;
+  szerkesztoAblak({
+    cim: kod ? 'Modul szövege' : 'Saját modul',
+    leiras: 'Egy mondat arról, mi a munka, majd mit tartalmaz és mit nem. Árat nem tartalmaz. Minden ajánlatra érvényes.',
+    torzs: `<label class="mezo"><span>Cím</span><input name="cim" required value="${escape(m.cim)}" placeholder="Pl. Bontás és előkészítés"></label>
+      <label class="mezo"><span>Mi a munka? (egy mondat)</span><textarea name="leiras" rows="2">${escape(m.leiras ?? '')}</textarea></label>
+      <label class="mezo"><span>Tartalmazza (soronként egy pont)</span><textarea name="tartalmazza" rows="5">${escape(m.tartalmazza.join('\n'))}</textarea></label>
+      <label class="mezo"><span>Nem tartalmazza (soronként egy pont)</span><textarea name="nemTartalmazza" rows="4">${escape(m.nemTartalmazza.join('\n'))}</textarea></label>
+      ${m.alap ? '' : `<label class="mezo"><span>Helye az ajánlatban</span><select name="hely"><option value="0">Elsőként</option>
+        ${aktivModulok().filter((x) => x.kod !== kod).map((x) => `<option value="${x.sorrend + 0.1}"${(m.sorrend === undefined ? x.kod === aktivModulok().filter((y) => y.kod !== kod).at(-1)?.kod : x.sorrend < m.sorrend && !aktivModulok().some((y) => y.kod !== kod && y.sorrend > x.sorrend && y.sorrend < m.sorrend)) ? ' selected' : ''}>${escape(x.cim)} után</option>`).join('')}</select></label>`}`,
+    modositott: Boolean(m.alap && m.modositott),
+    visszaallitas: () => { const fel = { ...(b.felulirasok ?? {}) }; delete fel[kod]; ment(MODUL_KULCS, { ...b, felulirasok: fel }); modulValtozas(); },
+    torles: kod ? { felirat: m.alap ? 'Modul elrejtése' : 'Modul törlése', kerdes: m.alap ? 'Elrejted ezt a modult a listából? (A Beállításokban visszahozható.)' : 'Törlöd ezt a saját modult?', vegrehajt: () => {
+      if (m.alap) ment(MODUL_KULCS, { ...b, rejtett: [...new Set([...(b.rejtett ?? []), kod])] });
+      else ment(MODUL_KULCS, { ...b, sajat: (b.sajat ?? []).filter((x) => x.kod !== kod) });
+      modulKodokBeallit(modulKodok().filter((k) => k !== kod));
+      modulValtozas();
+    } } : null,
+    mentes: (urlap) => {
+      const e = urlap.elements;
+      const uj = { cim: e.cim.value.trim(), leiras: e.leiras.value.trim(), tartalmazza: e.tartalmazza.value.split('\n'), nemTartalmazza: e.nemTartalmazza.value.split('\n') };
+      if (!uj.cim) return false;
+      if (m.alap) ment(MODUL_KULCS, { ...b, felulirasok: { ...(b.felulirasok ?? {}), [kod]: uj } });
+      else {
+        const sajat = [...(b.sajat ?? [])];
+        const i = sajat.findIndex((x) => x.kod === kod);
+        // a helye: a választott modul után (köztes sorszám), így a munka sorrendjében jelenik meg
+        const hely = Number(e.hely?.value);
+        const sorrend = (Number.isFinite(hely) && hely > 0 ? hely : 0.5) + 0.001 * (i >= 0 ? i : sajat.length);
+        if (i >= 0) sajat[i] = { ...sajat[i], ...uj, sorrend }; else sajat.push({ kod: `sajat-${ujAzonosito()}`, ...uj, sorrend });
+        ment(MODUL_KULCS, { ...b, sajat });
+        if (i < 0) modulKodokBeallit([...modulKodok(), sajat.at(-1).kod]);
+      }
+      modulValtozas();
+      return true;
+    },
+  });
+}
+
+function modulValtozas() {
+  driveAutoUtemez();
+  megjelenitKimenetek();
+  megjelenitModulBeallitas();
+}
+
+// Beállítások: az elrejtett alapmodulok visszahozása.
+function megjelenitModulBeallitas() {
+  const hol = $('modul-rejtett');
+  if (!hol) return;
+  const rejtett = ALAP_MODULOK.filter((m) => (modulBeallitas().rejtett ?? []).includes(m.kod));
+  hol.innerHTML = rejtett.length ? `<p class="megj" style="margin:6px 0 4px">Elrejtett ajánlat-modulok:</p>${rejtett.map((m) => `<button type="button" class="kicsi button" data-modul-vissza="${m.kod}" data-ikon="plusz">${escape(m.cim)}</button>`).join(' ')}` : '';
+  ikonozas();
+}
+
+function modulEsemenyek() {
+  $('modul-valaszto').addEventListener('change', (ev) => {
+    const cb = ev.target.closest('[data-modul]');
+    if (!cb) return;
+    const lista = modulKodok().filter((k) => k !== cb.dataset.modul);
+    if (cb.checked) lista.push(cb.dataset.modul);
+    modulKodokBeallit(lista);
+  });
+  $('modul-valaszto').addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-modul-javasolt]')) { modulKodokBeallit([...modulKodok(), ...modulJavaslat(allapot.munkadij?.sorok ?? [])]); return; }
+    if (ev.target.closest('[data-modul-uj]')) { modulAblak(); return; }
+    if (ev.target.closest('[data-modul-mind-ki]')) { modulKodokBeallit([]); return; }
+    const sz = ev.target.closest('[data-modul-szerk]');
+    if (sz) modulAblak(sz.dataset.modulSzerk);
+  });
+  document.addEventListener('click', (ev) => {
+    const v = ev.target.closest('[data-modul-vissza]');
+    if (!v) return;
+    const b = modulBeallitas();
+    ment(MODUL_KULCS, { ...b, rejtett: (b.rejtett ?? []).filter((k) => k !== v.dataset.modulVissza) });
+    modulValtozas();
+  });
+  megjelenitModulBeallitas();
+}
+
 // Az anyaglista alapján javasolt munkaleírások (Vízszerelés, Alapszerelés, Szerelvényezés…), egy vagy több választható.
 function megjelenitMunkaJavaslat(a) {
   const hol = $('munka-javaslat');
   const javaslatok = munkaJavaslatok(a.anyag);
-  if (!javaslatok.length) { hol.innerHTML = ''; return; }
+  if (!javaslatok.length || modulKodok().length) { hol.innerHTML = ''; return; } // modulokkal a munka tartalmát azok adják
   const valasztott = String(adatokForm.elements['ajanlat.munkaLeiras'].value || '').split(',').filter(Boolean);
   hol.innerHTML = `<div class="munka-javaslat"><h3>A munka leírása az anyaglista alapján</h3>
     <p class="megj">Az anyaglistából ezeket a munkákat ismertem fel. Jelöld be, melyik szerepeljen az ajánlatban (egy vagy több) – a pontjai a „Munka tartalma” részbe és a bevezetőbe kerülnek.</p>
@@ -2927,6 +3044,7 @@ function megjelenitKimenetek() {
   $('anyag-ures').hidden = Boolean(allapot.anyag?.sorok?.length) || allapot.plusz.length > 0;
   if (!allapot.munkadij) return;
   const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak);
+  megjelenitModulValaszto();
   megjelenitMunkaJavaslat(a);
   ugyfelEmailFrissites();
   // A fülön: hány tételnek van már bolti ára (a teljes listából).
@@ -3420,7 +3538,7 @@ function munkaBetoltes(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', telefon: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', kezdesIdo: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', kezdesIdo: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   $('bolt-valasz').value = '';
@@ -5104,7 +5222,7 @@ function ajanlatEsemenyek() {
 function mentesTartalom() {
   if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
   return exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok() });
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas() });
 }
 
 // Biztonsági mentés visszatöltése (fájlból vagy a Google Drive-ról): az ajánlatok összefésülve, a beállítások
@@ -5145,6 +5263,7 @@ function mentesBetoltese(szoveg) {
   if (r.beallitasok.tars?.tarsNev && !tarsBeallitas()) ment(TARS_KULCS, r.beallitasok.tars);
   if (Array.isArray(r.beallitasok.celok) && !celok().length) ment(CEL_KULCS, r.beallitasok.celok);
   if (Array.isArray(r.beallitasok.feladatok) && !feladatok().length) ment(FELADAT_KULCS, r.beallitasok.feladatok);
+  if (r.beallitasok.modulok && typeof r.beallitasok.modulok === 'object' && !betoltMentett(MODUL_KULCS)) ment(MODUL_KULCS, r.beallitasok.modulok);
   { const meglevo = tartozasok(); const uj = (r.beallitasok.tartozasok ?? []).filter((x) => x?.id && !meglevo.some((y) => y.id === x.id)); if (uj.length) ment(TARTOZAS_KULCS, [...meglevo, ...uj]); }
   { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
   ment(BEVETEL_KULCS, allapot.bevetelek);
@@ -5205,6 +5324,7 @@ function ugyfelAjanlatOpciok(p = allapot.projekt ?? olvas()) {
   return {
     szakaszok: Object.fromEntries(allapot.sajatMunkak.map((m) => [m.kod, munkaSzakasz(m)])),
     kiallasok: osszesKiallas().filter((t) => Number(p.kiallasok?.[t.kod]) > 0).map((t) => ({ nev: kiallasCimke(t.nev), db: Number(p.kiallasok[t.kod]) })),
+    modulok: valasztottModulok(adatokForm.elements['ajanlat.modulok']?.value, aktivModulok()),
   };
 }
 
@@ -5437,6 +5557,7 @@ async function indit() {
   gnaptarEsemenyek();
   driveEsemenyek();
   munkaJavaslatEsemeny();
+  modulEsemenyek();
   kezdolapEsemenyek();
   feladatEsemenyekBekotes();
   tartozasEsemenyekBekotes();

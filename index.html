@@ -927,6 +927,20 @@
     .mj-opcio > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .mj-opcio .muted { font-size: .8rem; }
     .mj-elonezet { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+    .modul-opcio { align-items: center; padding: 0 4px 0 0; }
+    .modul-cimke { display: flex; gap: 10px; align-items: flex-start; flex: 1; min-width: 0; padding: 8px 0 8px 10px; cursor: pointer; }
+    .modul-cimke input { margin-top: 3px; flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+    .modul-cimke > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .modul-cimke .muted { font-size: .8rem; }
+    .modul-opcio:not(.valasztva) .modul-cimke .muted { display: none; } /* a leírás csak a bejelöltnél: rövidebb lista */
+    .modul-opcio:not(.valasztva) .modul-cimke { padding-top: 6px; padding-bottom: 6px; }
+    .modul-szerk { flex: none; padding: 8px; color: var(--muted); }
+    .modul-szerk svg { width: 18px; height: 18px; }
+    .modul-jel { display: inline-block; font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 6px; border-radius: 999px;
+      background: var(--ok-bg); color: var(--ok); vertical-align: 2px; }
+    .modul-jel.sajat { background: var(--accent-soft); color: var(--accent); }
+    .modul-javasolt-gomb { width: 100%; margin: 0 0 8px; text-align: left; }
+    .modul-lab { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
     .mj-opcio.valasztva { border-color: var(--accent); background: var(--accent-soft); }
     .ny2-papir.szerkesztheto [data-ossz] { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; border-radius: 4px; }
     .ny2-papir.szerkesztheto [data-ossz]:hover { background: #fff3c4; }
@@ -957,6 +971,10 @@
     .ny2 h3 { font-size: 10.5pt; margin: 0; text-transform: none; letter-spacing: 0; color: #1c2430; }
     .ny2-osszeg { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .ny2 ul { margin: 3px 0 0; padding-left: 18px; }
+    .ny2-modul-leiras { margin: 2px 0 4px; }
+    .ny2-modul-cimke { font-weight: 700; font-size: 9pt; color: var(--ny-kek); margin-top: 4px; }
+    .ny2-modul-cimke.nem { color: var(--ny-szurke); }
+    .ny2-modul-nem { color: var(--ny-szurke); }
     .ny2 li { margin: 1px 0; }
     .ny2-reszosszeg { display: flex; justify-content: space-between; font-weight: 700; padding-top: 5px; border-top: 1px solid var(--ny-vonal); margin-top: 4px; }
     .ny2-rendszerek { columns: 1; }
@@ -1395,6 +1413,8 @@
     <section class="kartya szakasz" data-szakasz="ugyfelajanlat">
       <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
       <input type="hidden" form="adatok" name="ajanlat.munkaLeiras">
+      <input type="hidden" form="adatok" name="ajanlat.modulok">
+      <div id="modul-valaszto"></div>
       <div id="munka-javaslat"></div>
       <div id="ugyfel"></div>
       <details class="reszlet kinezet-reszlet" id="kinezet-reszlet">
@@ -1517,6 +1537,8 @@
         <label class="mezo"><span>Nem tartalmazza</span><textarea form="adatok" name="vallalkozo.nemTartalmaz" rows="3"
           placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
         <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével).</p>
+        <p class="megj">Az ajánlat-modulok (Víz alapszerelés, Padlófűtés…) szövegét az Ajánlat oldalon, a modul melletti ceruzával írhatod át.</p>
+        <div id="modul-rejtett"></div>
     </section>
     <section class="kartya szakasz beallitas-mezok" id="gnaptar-beallitas" data-szakasz="gnaptar">
       <h2 data-ikon="naptar">Google Naptár</h2>
@@ -1629,6 +1651,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=7ce15e9fe5"></script>
+<script type="module" src="dist/app.js?v=b224a0af04"></script>
 </body>
 </html>

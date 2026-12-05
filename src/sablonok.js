@@ -1,6 +1,7 @@
 // Nyomtatható (PDF-be menthető) sablonok: ügyfélajánlat és belső összesítő.
 // Bemenet: az ajanlat() eredménye és az ajánlat adatai (vállalkozó, ügyfél, dátum).
 
+import { modulRovidNev } from './modulok.js';
 import { SZERELVENY_KODOK } from './munkadij.js';
 import { markaCsoportok, anyagMarka } from './anyaglista.js';
 import { profitOsztas } from './bevetel.js';
@@ -348,7 +349,10 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const javaslatok = munkaJavaslatok(a.anyag);
   const valasztottMunkak = String(aj.munkaLeiras ?? '').split(',').filter(Boolean);
   const utemek = utemekJavaslattal(munkaUtemek(a.munkadij, opciok), javaslatok, valasztottMunkak);
-  const munkaNevek = javaslatok.filter((j) => valasztottMunkak.includes(j.kod)).map((j) => j.cim.split(' – ')[0].toLowerCase());
+  // a kiválasztott ajánlat-modulok (szöveges blokkok): ha vannak, ezek adják a munka tartalmát és a bevezető felsorolását
+  const modulok = opciok.modulok ?? [];
+  const munkaNevek = modulok.length ? modulok.map(modulRovidNev)
+    : javaslatok.filter((j) => valasztottMunkak.includes(j.kod)).map((j) => j.cim.split(' – ')[0].toLowerCase());
   const tetelesMunka = aj.munkadijTetelesen === 'igen';
   // 'igen': kompakt részletes lista (tételek, mennyiség) az anyag részben; 'arakkal': tételes melléklet árakkal, külön oldalon
   const reszletesAnyag = aj.anyagTetelesen === 'igen';
@@ -363,7 +367,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const idotartam = aj.kivitelezesiIdo || (napok ? `${napok} munkanap` : '');
   const bevezeto = aj.bevezeto?.trim()
     || `Köszönöm a megkeresést. A helyszíni felmérés és a megbeszéltek alapján ${tegez ? 'elküldöm' : 'az alábbiakban küldöm'} az ajánlatot${hely ? ` a(z) ${hely} címen végzendő munkára` : ''}.${munkaNevek.length
-      ? ` Az ajánlat a következő munkákat tartalmazza: ${munkaNevek.length > 1 ? `${munkaNevek.slice(0, -1).join(', ')} és ${munkaNevek.at(-1)}` : munkaNevek[0]}.` : ''}`;
+      ? ` Az ajánlat a következő munkákat tartalmazza: ${munkaNevek.length > 1 ? `${munkaNevek.slice(0, -1).join(', ')}${munkaNevek.some((n) => / és /.test(n)) ? ', valamint' : ' és'} ${munkaNevek.at(-1)}` : munkaNevek[0]}.` : ''}`;
   const zaras = tegez
     ? 'Kérlek, nézd át az ajánlatot. Ha a tartalom és az ütemezés megfelel, jelezz vissza, és egyeztetjük a kezdés időpontját.'
     : 'Kérem, tekintse át az ajánlatot. Ha a tartalom és az ütemezés megfelel, jelezzen vissza, és egyeztetjük a kezdés időpontját.';
@@ -415,7 +419,17 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     </section>
     ${osszegElol ? osszesito : ''}
 
-    ${utemek.length ? `<section class="ny2-szakasz">
+    ${modulok.length ? `<section class="ny2-szakasz ny2-modulok">
+      <h2><span>1</span>A munka tartalma</h2>
+      ${modulok.map((m) => `<div class="ny2-utem ny2-modul">
+        <div class="ny2-utem-fej"><h3>${escape(m.cim)}</h3></div>
+        ${m.leiras ? `<p class="ny2-modul-leiras">${escape(m.leiras)}</p>` : ''}
+        ${m.tartalmazza.length ? `<div class="ny2-modul-cimke">Tartalmazza:</div><ul>${m.tartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul>` : ''}
+        ${m.nemTartalmazza.length ? `<div class="ny2-modul-cimke nem">Nem tartalmazza:</div><ul class="ny2-modul-nem">${m.nemTartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul>` : ''}
+      </div>`).join('')}
+      ${tetelesMunka ? utemek.filter((x) => x.sorok.length).map((x) => `<div class="ny2-utem"><div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3><span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>${munkaTabla(x)}</div>`).join('') : ''}
+      ${a.munkadij.osszesen ? `<div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span data-ossz="munkadij">${penz(a.munkadij.osszesen)}</span></div>` : ''}
+    </section>` : utemek.length ? `<section class="ny2-szakasz">
       <h2><span>1</span>A munka tartalma</h2>
       ${utemek.map((x) => `<div class="ny2-utem">
         <div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3>${x.osszeg === null ? '' : `<span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span>`}</div>
@@ -425,7 +439,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     </section>` : ''}
 
     ${a.anyag.length ? `<section class="ny2-szakasz">
-      <h2><span>${utemek.length ? 2 : 1}</span>Anyag és műszaki tartalom</h2>
+      <h2><span>${utemek.length || modulok.length ? 2 : 1}</span>Anyag és műszaki tartalom</h2>
       <p>${escape(v.anyagSzoveg || ALAP_ANYAG)}${escape(anyagDatum)}</p>
       ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) => (r.gyartok.length
         // a prémium gyártó elöl, kiemelve: "Rehau vízvezeték – …"
@@ -439,7 +453,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${osszegElol ? '' : osszesito}
 
     <section class="ny2-szakasz ny2-feltetelek">
-      <h2><span>${(utemek.length ? 1 : 0) + (a.anyag.length ? 1 : 0) + 1}</span>Feltételek</h2>
+      <h2><span>${(utemek.length || modulok.length ? 1 : 0) + (a.anyag.length ? 1 : 0) + 1}</span>Feltételek</h2>
       <dl>${feltetelek.map(([c, t]) => `<div><dt>${escape(c)}</dt><dd>${escape(t)}</dd></div>`).join('')}</dl>
     </section>
 
