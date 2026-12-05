@@ -193,7 +193,15 @@ function nezetValtas(nev, gorget = true) {
   if (nev === 'naptar') naptarNezetFrissites(true);
   if (nev === 'kezdolap') megjelenitKezdolap();
   if (nev === 'tartozasok') megjelenitTartozasok();
-  $('haz-gomb').hidden = nev === 'kezdolap'; // a fejlécben a házikó: vissza a Kezdőlapra
+  // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
+  $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
+  // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
+  const tab = { bevetel: 'penz', tartozasok: 'penz', beallitasok: 'tobb' }[nev] ?? nev;
+  for (const t of document.querySelectorAll('[data-tab]')) {
+    if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+  }
+  if (nev === 'bevetel' || nev === 'tartozasok') allapot.penzFul = nev;
+  for (const g of document.querySelectorAll('[data-penz]')) g.setAttribute('aria-pressed', String(g.dataset.penz === nev));
   $('kereses-gomb').hidden = nev !== 'kezdolap'; // a Kezdőlapon helyette a nagyító: keresés
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
@@ -286,6 +294,7 @@ function menuNyitas() {
   document.body.classList.add('menu-nyitva');
   $('menu-hatter').hidden = false;
   $('menu-gomb').setAttribute('aria-expanded', 'true');
+  document.querySelector('[data-tab="tobb"]')?.setAttribute('aria-expanded', 'true');
   (document.querySelector('.ful[aria-current="page"]') ?? document.querySelector('.ful'))?.focus({ preventScroll: true });
 }
 function menuZaras() {
@@ -293,6 +302,7 @@ function menuZaras() {
   document.body.classList.remove('menu-nyitva');
   $('menu-hatter').hidden = true;
   $('menu-gomb').setAttribute('aria-expanded', 'false');
+  document.querySelector('[data-tab="tobb"]')?.setAttribute('aria-expanded', 'false');
 }
 // A menügombon a döntésre váró ajánlatok száma (ugyanaz, mint az Ajánlatok menüpont mellett).
 const menuJelveny = () => kiir('jelveny-menu', $('jelveny-ajanlatok').textContent);
@@ -300,6 +310,21 @@ const menuJelveny = () => kiir('jelveny-menu', $('jelveny-ajanlatok').textConten
 function nezetek() {
   for (const f of document.querySelectorAll('.ful')) f.addEventListener('click', () => nezetValtas(f.dataset.nezet));
   $('menu-gomb').addEventListener('click', () => (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()));
+  // alsó menüsor: a fő oldalak egy koppintással; a Pénz a legutóbbi fülét (Bevétel / Tartozások) nyitja; a Több a menüt
+  for (const el of document.querySelectorAll('[data-tab-ikon]')) el.innerHTML = ikon(el.dataset.tabIkon);
+  $('also-menu').addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-tab]');
+    if (!t) return;
+    if (t.dataset.tab === 'tobb') { (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()); return; }
+    nezetValtas(t.dataset.tab === 'penz' ? (allapot.penzFul ?? 'bevetel') : t.dataset.tab);
+  });
+  for (const g of document.querySelectorAll('[data-penz]')) g.addEventListener('click', () => nezetValtas(g.dataset.penz));
+  // a jelvények másolatai (alsó menüsor, Pénz fülek) követik az eredetit
+  const jelvenyMasolas = () => { for (const m of document.querySelectorAll('[data-jelveny-masol]')) m.textContent = $(m.dataset.jelvenyMasol)?.textContent ?? ''; };
+  for (const id of new Set([...document.querySelectorAll('[data-jelveny-masol]')].map((m) => m.dataset.jelvenyMasol))) {
+    new MutationObserver(jelvenyMasolas).observe($(id), { childList: true, characterData: true, subtree: true });
+  }
+  jelvenyMasolas();
   $('menu-bezar').addEventListener('click', menuZaras);
   $('haz-gomb').addEventListener('click', () => nezetValtas('kezdolap'));
   $('also-kuldes').addEventListener('click', () => $('ajanlat-kesz').click());
