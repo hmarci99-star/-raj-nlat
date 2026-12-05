@@ -520,6 +520,8 @@
     .feladat-bevetel { color: var(--ok); font-weight: 700; }
     .feladat-pipa:active { background: var(--szin-feladat, #a855f7); }
     .kezdo-tobb { display: block; margin-top: 6px; font-size: .85rem; }
+    .kezdo-honap { cursor: pointer; }
+    .kezdo-honap:active { background: var(--kartya-aktiv, rgba(127,127,127,.08)); }
     .kezdo-honap .celok { margin-top: 10px; }
     .kezdo-honap-lab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .kezdo-honap .kezdo-szam { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
@@ -1228,7 +1230,7 @@
       </form>
       <div id="kezdo-ma-lista"></div>
     </section>
-    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap"></section>
+    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" data-kezdo-ugras="bevetel"></section>
   </div>
 
   <!-- 1. Projekt -->
@@ -1712,6 +1714,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=7c2bd099ac"></script>
+<script type="module" src="dist/app.js?v=6f5f53e4c1"></script>
 </body>
 </html>

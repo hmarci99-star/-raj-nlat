@@ -4964,8 +4964,9 @@ function kezdolapEsemenyek() {
     const d = ev.target.closest('[data-dontes]');
     if (d) { ajanlatAllapotAllit(d.dataset.dontes, d.dataset.allapot); return; }
     if (ev.target.closest('[data-gsz-csatlakozas]')) { allapot.gszHiba = ''; (vanToken() ? gnaptarAutoSzinkron() : gnaptarCsatlakozas()); return; }
-    const u = ev.target.closest('[data-kezdo-ugras]');
-    if (u) nezetValtas(u.dataset.kezdoUgras);
+    // a legközelebbi gomb dönt; a gombon kívül a kártya maga (pl. a hónap kártyája → Bevétel)
+    const u = ev.target.closest('button, a, input, select, textarea, label, [data-kezdo-ugras]');
+    if (u?.dataset.kezdoUgras) nezetValtas(u.dataset.kezdoUgras);
   });
 }
 
