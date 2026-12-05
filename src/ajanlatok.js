@@ -118,7 +118,7 @@ export function listaCsoportok(lista, ma) {
       else if (ido) {
         const [y, h] = ido.kezd.split('-');
         tesz(`ho-${y}-${h}`, `Kezdés ${y === ev ? '' : `${y}. `}${HONAPOK[Number(h) - 1]}`, a);
-      } else tesz('nincs-kezdes', 'Elfogadva, kezdés még nincs megadva', a);
+      } else tesz('nincs-kezdes', 'Elfogadva, nincs még kezdés', a);
     } else if (cs === 'elkuldve') tesz('dontes', 'Döntésre vár', a);
     else if (cs === 'elutasitva') tesz('elutasitva', 'Elutasított', a, true);
     else tesz('folyamatban', 'Folyamatban (felmérés, árajánlat készül)', a);

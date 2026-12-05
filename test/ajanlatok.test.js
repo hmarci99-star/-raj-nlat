@@ -84,7 +84,7 @@ test('lista csoportokra: most zajlik, következő munkák hónaponként, kezdés
     ['Most zajlik', 'most', false],
     ['Kezdés december', 'dec1,dec2', false],
     ['Kezdés 2027. január', 'jan', false],
-    ['Elfogadva, kezdés még nincs megadva', 'nincs', false],
+    ['Elfogadva, nincs még kezdés', 'nincs', false],
     ['Döntésre vár', 'kuldve', false],
     ['Folyamatban (felmérés, árajánlat készül)', 'felm', false],
     ['Befejezett munkák', 'lejart,kesz', true],

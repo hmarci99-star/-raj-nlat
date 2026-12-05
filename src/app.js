@@ -5275,18 +5275,19 @@ function megjelenitAjanlatok() {
   const sor = (r) => {
     const ido = kivitelezesIdo(r);
     const elf = elfogadott(r.allapot);
-    const napNev = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${iso}T12:00:00`));
-    // elfogadottnál a kivitelezés kezdése (és hossza), különben az ajánlat kelte
+    // kompakt, kétsoros: név + profit, alatta időpont · hely + végösszeg. A „Kezdés:” a csoport fejlécében már ott van.
+    const napNev = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(`${iso}T12:00:00`));
     const mikor = elf
-      ? (ido ? `Kezdés: ${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} munkanap` : ''}` : 'Kezdés: még nincs megadva')
-      : (r.datum ? `Ajánlat: ${datumRovid(r.datum)}` : '');
+      ? (ido ? `${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} nap` : ''}` : '')
+      : (r.datum ? datumRovid(r.datum) : '');
+    const info = [mikor && `<span class="ak-mikor">${escape(mikor)}</span>`, r.cim && `<span class="ak-hely">${escape(r.cim)}</span>`].filter(Boolean).join('<span class="ak-pont"> · </span>');
+    const o = valosOsszeg(r);
     return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
       <button type="button" class="ak-sor" data-ak-nyit="${r.id}" aria-label="${escape(r.ugyfel || 'Névtelen ajánlat')} – adatlap">
-        <span class="ak-bal"><span class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>${r.regi ? ' <span class="cimke">régi</span>' : ''}</span>
-          <span class="ak-mikor${elf && !ido ? ' ak-hiany' : ''}">${escape(mikor)}</span>
-          ${r.cim ? `<span class="ak-hely">${escape(r.cim)}</span>` : ''}</span>
-        <span class="ak-jobb"><span class="ak-osszeg ak-profit-fo" title="${r.utokalk ? 'Valós profit (utókalkuláció)' : 'Profit'}">${r.utokalk ? '<span class="valos-cimke">valós</span> ' : ''}${penz(profit(valosOsszeg(r)))}</span>
-          <span class="ak-vegosszeg">végösszeg ${penz(valosOsszeg(r).vegosszeg ?? 0)}</span>${['elfogadva', 'elkuldve', 'elutasitva'].includes(r.allapot) ? '' : allapotCimke(r.allapot)}</span>
+        <span class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>${r.regi ? ' <span class="cimke">régi</span>' : ''}${['elfogadva', 'elkuldve', 'elutasitva'].includes(r.allapot) ? '' : ` ${allapotCimke(r.allapot)}`}</span>
+        <span class="ak-osszeg ak-profit-fo" title="${r.utokalk ? 'Valós profit (utókalkuláció)' : 'Profit'}">${r.utokalk ? '<span class="valos-cimke">valós</span> ' : ''}${penz(profit(o))}</span>
+        <span class="ak-info">${info || '&nbsp;'}</span>
+        <span class="ak-vegosszeg" title="Végösszeg">össz. ${penz(o.vegosszeg ?? 0)}</span>
       </button>
     </li>`;
   };

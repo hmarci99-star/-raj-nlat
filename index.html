@@ -835,21 +835,20 @@
     .ak-csoport-fej[aria-expanded="true"] .nyil { transform: rotate(45deg); }
     .ak-csoport-db { margin-left: auto; color: var(--muted); font-weight: 500; font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .ajanlat-kartya { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 0; display: grid; }
-    .ak-sor { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 12px; border: 0; background: none; color: var(--text);
+    .ak-sor { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 1px; align-items: baseline; width: 100%; padding: 7px 12px; border: 0; background: none; color: var(--text);
       font: inherit; text-align: left; cursor: pointer; min-height: 0; border-radius: var(--radius); }
-    .ak-bal { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
-    .ak-nev { overflow-wrap: anywhere; }
-    .ak-mikor { font-size: .84rem; font-weight: 600; color: var(--accent); }
-    .ak-mikor.ak-hiany { color: var(--muted); font-weight: 400; font-style: italic; }
+    .ak-nev { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ak-nev .allapot { font-size: .62rem; padding: 1px 6px; vertical-align: 2px; }
+    .ak-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; color: var(--muted); }
+    .ak-pont { color: var(--muted); }
+    .ak-mikor { font-weight: 600; color: var(--accent); }
     .ajanlat-kartya:not([data-csoport="elfogadva"]) .ak-mikor { color: var(--muted); font-weight: 400; }
-    .ak-hely { font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
-    .ak-jobb { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; text-align: right; }
+    .ak-hely { color: var(--muted); }
     .ak-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .ak-profit { font-size: .78rem; color: var(--ok); font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .ak-osszeg.ak-profit-fo { color: var(--ok); font-size: 1.05rem; }
-    .ak-vegosszeg { font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ak-osszeg.ak-profit-fo { color: var(--ok); font-size: 1rem; text-align: right; }
+    .ak-vegosszeg { text-align: right; font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .ak-csoport-db b { color: var(--ok); font-weight: 700; }
-    .ak-jobb .allapot { font-size: .66rem; padding: 2px 7px; }
     .ajanlat-kartya.nyitva .ak-muveletek { padding: 0 12px 10px; }
     .ak-szam { margin-left: auto; font-size: .8rem; }
     .valos-cimke { font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 1px 5px; border-radius: 5px;
@@ -1884,6 +1883,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=f2c82afb2b"></script>
+<script type="module" src="dist/app.js?v=9e56e2800b"></script>
 </body>
 </html>

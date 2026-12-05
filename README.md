@@ -119,7 +119,7 @@ Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal az ajánlat
 - A logika a `src/ajanlatok.js`-ben van.
 
 
-**Lista sok ajánlatnál:** a lista csoportokra bomlik: *Most zajlik*, *Kezdés december / 2027. január…* (hónaponként, kezdés szerint sorban), *Elfogadva, kezdés még nincs megadva*, *Döntésre vár*, *Folyamatban*, *Befejezett munkák* és *Elutasított* (az utóbbi kettő alapból becsukva); a csoportfejen a darabszám és a **profit** összege. Egy ajánlat egy kompakt sor: név, elfogadottnál a **kivitelezés kezdése** és hossza (pl. „Kezdés: dec. 7., hétfő · 3 nap”), különben az ajánlat kelte, a hely, jobbra hangsúlyosan a **profit**, alatta kisebben a végösszeg és az állapot. Rákoppintva nyílik le az állapotválasztó és a Megnyitás / Másolás / Törlés. 6 ajánlattól kereső is van (név, cím, ajánlatszám, ékezet nélkül is), a szűrőkön a darabszám látszik.
+**Lista sok ajánlatnál:** a lista csoportokra bomlik: *Most zajlik*, *Kezdés december / 2027. január…* (hónaponként, kezdés szerint sorban), *Elfogadva, nincs még kezdés*, *Döntésre vár*, *Folyamatban*, *Befejezett munkák* és *Elutasított* (az utóbbi kettő alapból becsukva); a csoportfejen a darabszám és a **profit** összege. Egy ajánlat egy kompakt, kétsoros kártya: fent a név és jobbra hangsúlyosan a **profit**; alatta egy sorban elfogadottnál a **kivitelezés kezdése** és hossza (pl. „dec. 7., H 08:00 · 3 nap”), különben az ajánlat kelte, majd a hely, jobbra kisebben a végösszeg („össz.”). Az Elfogadva / Elküldve / Elutasítva állapotot a kártya színe mutatja (külön címke csak a többinél). Rákoppintva az ügyfél adatlapja nyílik. 6 ajánlattól kereső is van (név, cím, ajánlatszám, ékezet nélkül is), a szűrőkön a darabszám látszik.
 
 ## Futtatás
 
