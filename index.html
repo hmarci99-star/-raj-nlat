@@ -290,6 +290,8 @@
     .osszegek dd { font-size: 1.02rem; }
     .osszegek .fo dd { font-size: 1.14rem; }
     .also-kuldes { padding: 10px 16px; font-size: .95rem; }
+    /* keskeny kijelzőn a számok ne csússzanak egymásra */
+    @media (max-width: 400px) { .osszegek { gap: 8px; } .osszegek dd { font-size: .95rem; } .osszegek .fo dd { font-size: 1.02rem; } .also-kuldes { padding: 9px 12px; } }
     /* ---- Lépésjelző: Projekt → Anyag → Árak → Ajánlat ---- */
     .lepesjelzo { display: flex; max-width: 760px; margin: 2px auto 4px; gap: 0; position: relative; }
     body.osszegek-nelkul .lepesjelzo { display: none; }
@@ -382,6 +384,12 @@
     .kartya > h2 { font-size: .95rem; margin: 0 0 4px; display: flex; gap: 10px; align-items: center; }
     .kartya > h2 .muted { font-weight: 400; margin-left: auto; }
     /* Projekt: a szakaszok nagy csempék, alapból csukva; rákoppintva teljes szélességben nyílnak ki */
+    .racs-egyedul { grid-column: 1 / -1; }
+    /* az összecsukott csempén csak a cím és az összegzés: a magyarázó alcím kinyitva látszik */
+    .szakasz-racs .szakasz:not(.nyitva) h2 .muted { display: none; }
+    /* a Bevétel gombjai egy sorban, egyforma szélességben */
+    .actions.bevetel-gombok { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .actions.bevetel-gombok button { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
     .szakasz-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .szakasz-racs > #projekt { display: contents; }
     .szakasz-racs .szakasz.nyitva, .szakasz-racs > .racs-szeles { grid-column: 1 / -1; }
@@ -929,6 +937,15 @@
       font-size: 12px; background: var(--bg); padding: 8px; border-radius: 6px; }
     .reszlet { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
     .reszlet[open] summary { margin-bottom: 6px; }
+    /* az Ajánlat oldal lenyílói ugyanúgy néznek ki, mint a Munkadíj / Anyag sorok */
+    .szakasz .reszlet.doboz-reszlet { border-top: 0; padding-top: 0; margin: 6px 0; }
+    .doboz-reszlet > summary { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 9px; list-style: none;
+      border: 1px solid var(--line); background: var(--bg); color: var(--text); font-weight: 600; cursor: pointer; }
+    .doboz-reszlet > summary::-webkit-details-marker { display: none; }
+    .doboz-reszlet > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 2px;
+      border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(-45deg); transition: transform .15s; }
+    .doboz-reszlet[open] > summary::before { transform: rotate(45deg); }
+    .doboz-reszlet > summary .muted { margin-left: auto; font-weight: 500; font-size: .9rem; }
     .fajlnev { overflow-wrap: anywhere; }
     .bemasolas { margin-top: 12px; }
     .bemasolas summary { margin-bottom: 8px; }
@@ -995,7 +1012,10 @@
     .cso-rendszer-leiras { flex-basis: 100%; font-size: .82rem; }
     .csomagok { margin: 0 0 10px; }
     .csomag-cim { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 5px; }
-    .csomag-sor { display: flex; flex-wrap: wrap; gap: 6px; }
+    .csomag-sor { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px 2px; }
+    .csomag-sor::-webkit-scrollbar { display: none; }
+    .csomag { flex: none; }
+    .csomag-gomb span { white-space: nowrap; }
     .csomag { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 999px; background: var(--card); overflow: hidden; }
     .csomag.aktiv { border-color: var(--accent); background: var(--accent-soft); }
     .csomag-gomb { display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px 6px 10px; border: 0; border-radius: 0; background: none; color: var(--text, inherit); font-weight: 600; font-size: .85rem; min-height: 36px; }
@@ -1528,7 +1548,7 @@
       <div id="modul-valaszto"></div>
       <div id="munka-javaslat"></div>
       <div id="ugyfel"></div>
-      <details class="reszlet kinezet-reszlet" id="kinezet-reszlet">
+      <details class="reszlet doboz-reszlet kinezet-reszlet" id="kinezet-reszlet">
         <summary>Kinézet és felépítés <span class="muted" id="kinezet-osszegzes"></span></summary>
         <div class="kinezet-valaszto">
           <input type="hidden" form="adatok" name="vallalkozo.pdfSzin" id="pdf-szin">
@@ -1539,8 +1559,7 @@
       </details>
       <div id="ugyfel-elonezet"></div>
       <button type="button" id="ajanlat-kesz" data-ikon="level" hidden>Kész: PDF és küldés</button>
-      <p class="megj kuldes-tipp">Küldés: az alsó sáv <strong>PDF és küldés</strong> gombjával (elkészül a PDF, és megosztod e-mailben, Viberen, Messengeren…).</p>
-      <details class="reszlet tovabbi-lehetosegek">
+      <details class="reszlet doboz-reszlet tovabbi-lehetosegek">
         <summary>További lehetőségek</summary>
         <div class="actions">
           <button type="button" class="button" id="pdf-ugyfel" data-ikon="letolt">Csak a PDF letöltése</button>
@@ -1762,6 +1781,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=9d83985b68"></script>
+<script type="module" src="dist/app.js?v=5478c6ad59"></script>
 </body>
 </html>

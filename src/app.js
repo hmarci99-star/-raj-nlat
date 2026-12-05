@@ -200,7 +200,7 @@ function nezetValtas(nev, gorget = true) {
   document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'ajanlat'].includes(nev));
   $('also-kuldes').hidden = nev !== 'ajanlat'; // az Ajánlat oldalon az alsó sávban a fő gomb
   // a többi lépésnél az alsó sávban a Tovább gomb (mindig a hüvelykujj alatt)
-  const kov = { projekt: ['anyag', 'Tovább: Anyag és árak ›'], anyag: ['ajanlat', 'Tovább: Ajánlat ›'] }[nev];
+  const kov = { projekt: ['anyag', 'Tovább: Anyag ›'], anyag: ['ajanlat', 'Tovább: Ajánlat ›'] }[nev];
   $('also-tovabb').hidden = !kov;
   if (kov) { $('also-tovabb').dataset.cel = kov[0]; $('also-tovabb').textContent = kov[1]; }
   lepesjelzoFrissites(nev);
@@ -259,7 +259,7 @@ function kinezetFrissites() {
   const szin = PDF_SZINEK.find((x) => x.kod === v.pdfSzin) ?? PDF_SZINEK[0];
   if (!$('pdf-felepites').value) $('pdf-felepites').value = 'reszletes';
   for (const b of document.querySelectorAll('[data-pdf-szin]')) b.setAttribute('aria-pressed', String(b.dataset.pdfSzin === szin.kod));
-  kiir('kinezet-osszegzes', `· ${szin.nev.toLowerCase()}${v.pdfFelepites === 'osszeg-elol' ? ', végösszeg elöl' : ''}`);
+  kiir('kinezet-osszegzes', `${szin.nev.toLowerCase()}${v.pdfFelepites === 'osszeg-elol' ? ', végösszeg elöl' : ''}`);
 }
 
 // A fejléc alatti lépésjelző: a kész lépések pipát kapnak, az aktuális kiemelve, bármelyikre koppintva oda ugrik.
@@ -2916,7 +2916,7 @@ function megjelenitModulValaszto() {
   const javasolt = modulJavaslat(allapot.munkadij?.sorok ?? []).filter((k) => lista.some((m) => m.kod === k));
   const hianyzo = javasolt.filter((k) => !valasztott.includes(k));
   hol.innerHTML = `<div class="munka-javaslat"><h3>Ajánlat-modulok</h3>
-    <p class="megj">Jelöld be, mely munkák kerüljenek az ajánlatba: mindegyik egy rövid leírás, mit tartalmaz és mit nem. A bejelöltek a munka sorrendjében adják a „Munka tartalma” részt.</p>
+    <p class="megj">Jelöld be, mely munkák kerüljenek az ajánlatba (mit tartalmaz, mit nem) – a munka sorrendjében jelennek meg.</p>
     <div class="csomagok"><span class="csomag-cim">Csomagok</span><div class="csomag-sor">${csomagLista(modulBeallitas(), lista).map((c) => `<span class="csomag${csomagEgyezik(c, valasztott) ? ' aktiv' : ''}">
       <button type="button" class="csomag-gomb" data-csomag="${c.kod}" aria-pressed="${csomagEgyezik(c, valasztott)}" title="${escape(c.modulok.map((k) => lista.find((m) => m.kod === k)?.cim).join(', '))}">${ikon(c.ikon)}<span>${escape(c.nev)}</span><span class="csomag-db">${c.modulok.length}</span></button>
       <button type="button" class="csomag-torol" data-csomag-torol="${c.kod}" aria-label="${c.alap ? 'Elrejtés' : 'Törlés'}: ${escape(c.nev)}">×</button></span>`).join('')}
@@ -3079,14 +3079,15 @@ function megjelenitMunkaJavaslat(a) {
   const javaslatok = munkaJavaslatok(a.anyag);
   if (!javaslatok.length || modulKodok().length) { hol.innerHTML = ''; return; } // modulokkal a munka tartalmát azok adják
   const valasztott = String(adatokForm.elements['ajanlat.munkaLeiras'].value || '').split(',').filter(Boolean);
-  hol.innerHTML = `<div class="munka-javaslat"><h3>A munka leírása az anyaglista alapján</h3>
-    <p class="megj">Az anyaglistából ezeket a munkákat ismertem fel. Jelöld be, melyik szerepeljen az ajánlatban (egy vagy több) – a pontjai a „Munka tartalma” részbe és a bevezetőbe kerülnek.</p>
+  // modulok helyett: összecsukva, csak ha már választottál belőle, nyitva
+  hol.innerHTML = `<details class="reszlet doboz-reszlet"${valasztott.length ? ' open' : ''}><summary>Modulok nélkül: leírás az anyaglistából <span class="muted">${javaslatok.length} javaslat</span></summary><div class="munka-javaslat">
+    <p class="megj">Az anyaglistából ezeket a munkákat ismertem fel. A bejelöltek pontjai a „Munka tartalma” részbe és a bevezetőbe kerülnek.</p>
     <div class="mj-lista">${javaslatok.map((j) => {
       const be = valasztott.includes(j.kod);
       return `<label class="mj-opcio${be ? ' valasztva' : ''}"><input type="checkbox" data-mj="${j.kod}"${be ? ' checked' : ''}>
         <span><b>${escape(j.cim)}</b><span class="muted">${escape(j.leiras)}</span>
         <span class="mj-elonezet">${escape(j.pontok.slice(0, 3).join(' · '))}${j.pontok.length > 3 ? ` · +${j.pontok.length - 3}` : ''}</span></span></label>`;
-    }).join('')}</div></div>`;
+    }).join('')}</div></div></details>`;
 }
 
 function munkaJavaslatEsemeny() {
@@ -3738,6 +3739,28 @@ function szakaszokInit() {
   szakaszOsszegzes();
 }
 // Csukott csempén az összegzés: mennyi van megadva benne (vagy „nincs megadva”).
+// Kétoszlopos rácsokban a sorban egyedül maradt csempe kitölti a sort (ne lógjon fél szélességben).
+function racsPotlas() {
+  for (const racs of document.querySelectorAll('.szakasz-racs, .kpi-racs, .kezdo-racs')) {
+    if (!racs.offsetParent) continue;
+    const elemek = [...racs.children].filter((x) => !x.hidden && getComputedStyle(x).display !== 'none');
+    const szeles = racs.clientWidth * 0.75;
+    const egyedul = new Set();
+    let fel = null; // a sor elején álló fél szélességű elem
+    for (const x of elemek) {
+      // a már kiszélesített elem magától fél szélességű lenne
+      if (x.offsetWidth > szeles && !x.classList.contains('racs-egyedul')) { if (fel) egyedul.add(fel); fel = null; continue; }
+      fel = fel ? null : x;
+    }
+    if (fel) egyedul.add(fel);
+    // csak a tényleges változás módosít (különben a figyelő újra és újra lefutna)
+    for (const x of racs.children) x.classList.toggle('racs-egyedul', egyedul.has(x));
+  }
+}
+let racsIdozito = 0;
+new MutationObserver(() => { cancelAnimationFrame(racsIdozito); racsIdozito = requestAnimationFrame(racsPotlas); })
+  .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+
 function szakaszOsszegzes() {
   for (const sz of document.querySelectorAll('.szakasz[data-szakasz]')) {
     const hol = sz.querySelector('.szakasz-osszegzes');
@@ -5064,11 +5087,11 @@ function megjelenitBevetel() {
       <p style="margin:0">Profit: <strong>${penz(b.profit)}</strong>${tars ? ` (${escape(tars.sajatNev)} ${penz(b.en)} · ${escape(tars.tarsNev)} ${penz(b.tars)})` : ''} · Ebben a hónapban: <strong>${penz(b.honapban)}</strong></p>
       ${b.varhato ? `<p class="muted" style="margin:4px 0 0">Várható még (elfogadva, a munka még hátravan): ${penz(b.varhato)}${b.datumNelkul ? `, ebből ${penz(b.datumNelkul)} kivitelezési dátum nélkül` : ''}</p>` : ''}`}
     <p class="megj" style="margin:4px 0 0">Egy elfogadott ajánlat a beírt kivitelezés utolsó napján (vagy amikor „Kész” lesz) kerül be.</p>
-    <div class="actions kicsi-gombok">
+    <div class="actions kicsi-gombok bevetel-gombok">
       <button type="button" class="kicsi" data-bevetel-uj="1">+ Bevétel</button>
       <button type="button" class="kicsi button" data-bevetel-uj="-1">− Levonás</button>
       <button type="button" class="kicsi button" data-cel-uj>+ Cél</button>
-      <button type="button" class="kicsi button" data-tars-beallitas>${tars ? 'Megosztás' : 'Társ / megosztás'}</button>
+      <button type="button" class="kicsi button" data-tars-beallitas>${tars ? 'Megosztás' : 'Társ'}</button>
     </div>
     ${honapok ? lenyilo('havi-bevetel', 'Havi bontás', '', `<table class="havi-tabla"><thead><tr><th>Hónap</th>${sajat ? `<th class="num">${escape(nev)}</th><th class="num">Teljes profit</th>` : '<th class="num">Bevétel</th><th class="num">Profit</th>'}</tr></thead>
       <tbody>${honapok}</tbody></table>`, true) : ''}
