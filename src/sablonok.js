@@ -154,8 +154,9 @@ const ANYAG_CSOPORTOK = [
   { kod: 'rogzites', cim: 'Rögzítés és segédanyagok', minta: /tarto|bilincs|beutoszeg|dubel|tipli|csavar|szalag|purhab|ragaszto|gipsz|szilikon|teflon|kender|tomit|probadugo|vagokorong/,
     leiras: () => 'csőtartók, rögzítők, tömítő- és segédanyagok', gyartoNelkul: true },
   { kod: 'viz', cim: 'Vízvezeték', minta: /rautitan|stabil|\bpx\b|\brx\+?\b|pex|otretegu|cso\b|cső|toldo|t-idom|konyok|falikorong|menetes|kozcsavar|csaphosszabbito|hollandi|csatlakozo|idom/,
+    // a Rehau csőrendszernél kiemelve: német, prémium minőség
     leiras: (n) => (/rautitan|stabil|otretegu|pex|\/al\//.test(n)
-      ? 'ötrétegű, alumínium betétes műanyag csövek préselt kötésekkel – nem rozsdásodik, nem vízkövesedik, falba építve is hosszú élettartamú'
+      ? `${/rehau|rautitan|raupex/.test(n) ? 'német, prémium minőségű, ' : ''}ötrétegű, alumínium betétes műanyag csövek préselt kötésekkel – nem rozsdásodik, nem vízkövesedik, falba építve is hosszú élettartamú`
       : 'a hideg- és melegvíz-vezeték csövei és kötőelemei') },
 ];
 const SORREND = ['viz', 'lefolyo', 'szigeteles', 'szerelveny', 'wc', 'futes', 'rogzites', 'egyeb'];

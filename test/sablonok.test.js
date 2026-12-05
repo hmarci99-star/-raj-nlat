@@ -170,7 +170,7 @@ test('anyag közérthetően: felhasználás szerinti csoportok, egyszerű leír�
   ]);
   assert.deepEqual(r.map((x) => x.cim), ['Vízvezeték', 'Lefolyó (szennyvíz)', 'Csőszigetelés', 'Elzárók és bekötések', 'WC', 'Rögzítés és segédanyagok']);
   assert.deepEqual(r[0].gyartok, ['Rehau']); // a TDM közcsavar nem meghatározó
-  assert.match(r[0].leiras, /ötrétegű/);
+  assert.match(r[0].leiras, /^német, prémium minőségű, ötrétegű/); // Rehau: kiemelve
   assert.doesNotMatch(r.map((x) => x.leiras).join(' '), /PX|KAEM|T-idom|falikorong/);
   assert.match(r[3].leiras, /elzárócsapok/);
   assert.deepEqual(r[5].gyartok, []);
@@ -243,4 +243,10 @@ test('ügyfélajánlat kinézete: mindig Modern, szín, és a kézzel átírt v�
   assert.equal(ny2Nyito({ pdfSzin: '#1f7a55' }), '<article class="ny2 ny2-modern" style="--ny-kek: #1f7a55; --ny-halvany: #ebf3f0">');
   assert.equal(ny2Nyito({ pdfSzin: 'red' }), '<article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f; --ny-halvany: #ebeff5">');
   assert.equal(ny2StilusCsere('<div><article class="ny2">x</article></div>', {}), '<div><article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f; --ny-halvany: #ebeff5">x</article></div>');
+});
+
+test('anyagKozerthetoen: más gyártó ötrétegű csövénél nincs "német, prémium"', async () => {
+  const { anyagKozerthetoen } = await import('../src/sablonok.js');
+  const r = anyagKozerthetoen([{ cikk: 'Valsir ötrétegű cső 20x2' }, { cikk: 'Valsir T-idom 20' }]);
+  assert.match(r[0].leiras, /^ötrétegű/);
 });
