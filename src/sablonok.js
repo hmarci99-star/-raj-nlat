@@ -549,11 +549,10 @@ export function belsoOsszesitoHtml(a, adatok, tars = null) {
       <p class="ny-bizalmas">Belső használatra, az ügyfélnek nem adható ki.</p>
       ${hiany.length ? `<p class="ny-hiany">${hiany.map(escape).join(' ')}</p>` : ''}
       <table class="ny-osszesites ny-kpi">
-        <tr><td>Munkadíj</td><td class="num">${penz(a.munkadij.osszesen)}</td></tr>
-        <tr><td>Haszon az anyagon</td><td class="num">${penz(a.haszon)}</td></tr>
-        <tr class="ny-vegosszeg"><td>Bevétel összesen (munkadíj + haszon)</td><td class="num">${penz(a.munkadij.osszesen + a.haszon)}</td></tr>
+        <tr class="ny-vegosszeg"><td>Profit (a munkadíj)</td><td class="num">${penz(a.munkadij.osszesen)}</td></tr>
         ${oszt ? `<tr><td>– ebből ${escape(tars.sajatNev || 'Én')} része</td><td class="num">${penz(oszt.en)}</td></tr>
         <tr><td>– ebből ${escape(tars.tarsNev || 'Társ')} része</td><td class="num">${penz(oszt.tars)}</td></tr>` : ''}
+        <tr><td>Széf: haszon az anyagon (külön)</td><td class="num">${penz(a.haszon)}</td></tr>
         <tr><td>Az ügyfél fizet</td><td class="num">${penz(a.vegosszeg)}</td></tr>
         <tr><td>Anyagbeszerzés (kedvezményes bruttó áron)</td><td class="num">${penz(a.anyagKedvezmenyes)}</td></tr>
       </table>

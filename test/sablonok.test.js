@@ -39,19 +39,20 @@ test('belső összesítő: beszerzés és haszon', () => {
   assert.match(h, /Belső összesítő/);
   assert.match(h, sz('3 200 Ft')); // beszerzés
   assert.match(h, sz('1 000 Ft')); // haszon
-  assert.match(h, sz('41 000 Ft')); // munkadíj + haszon
+  assert.match(h, sz('40 000 Ft')); // profit = munkadíj (a haszon külön, a széfben)
   assert.doesNotMatch(h, /Érvényes/);
 });
 
 test('belső összesítő: a társ beállításával a saját és a társ profitrésze, ajánlatonként felülírható arány', () => {
   const tars = { sajatNev: 'Marcell', tarsNev: 'Péter', munkaSzazalek: 40, anyagSzazalek: 0 };
-  // munkadíj 40 000, anyaghaszon 1 000: a társ 40% a munkadíjból = 16 000, a saját rész 25 000
+  // munkadíj 40 000 (a profit), anyaghaszon 1 000 a széfben: a társ 40% = 16 000, a saját rész 24 000
   const h = belsoOsszesitoHtml(a, adatok, tars);
-  assert.match(h, /Marcell része<\/td><td class="num">25\s000 Ft/);
+  assert.match(h, /Marcell része<\/td><td class="num">24\s000 Ft/);
+  assert.match(h, /Széf: haszon az anyagon/);
   assert.match(h, /Péter része<\/td><td class="num">16\s000 Ft/);
   // ajánlatonként 0%: mind a sajátom
   const h0 = belsoOsszesitoHtml(a, { ...adatok, ajanlat: { ...adatok.ajanlat, tarsArany: '0' } }, tars);
-  assert.match(h0, /Marcell része<\/td><td class="num">41\s000 Ft/);
+  assert.match(h0, /Marcell része<\/td><td class="num">40\s000 Ft/);
   assert.match(h0, /Péter része<\/td><td class="num">0 Ft/);
   // társ nélkül nincs megosztás
   assert.doesNotMatch(belsoOsszesitoHtml(a, adatok), /része/);

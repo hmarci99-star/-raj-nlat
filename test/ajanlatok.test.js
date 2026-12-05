@@ -22,22 +22,27 @@ test('állapotok: az elfogadott, kivitelezés és kész számít elfogadottnak',
   assert.ok(!elfogadott('elkuldve') && !elfogadott('elutasitva') && !elfogadott('felmeres'));
 });
 
-test('profit = munkadíj + anyagon maradó haszon', () => {
-  assert.equal(profit({ munkadij: 300000, anyagHaszon: 50000 }), 350000);
+test('profit = a munkán maradó rész; az anyagon maradó haszon külön (széf)', async () => {
+  const { szef } = await import('../src/ajanlatok.js');
+  assert.equal(profit({ munkadij: 300000, anyagHaszon: 50000 }), 300000);
+  assert.equal(profit({ munkadij: 300000, egyebKoltseg: 10000 }), 290000);
   assert.equal(profit(undefined), 0);
+  assert.equal(szef({ munkadij: 300000, anyagHaszon: 50000 }), 50000);
+  assert.equal(szef(undefined), 0);
 });
 
 test('összesítés évre és összesen', () => {
   const o26 = osszesites(lista, '2026');
   assert.equal(o26.elfogadottDb, 2);
-  assert.equal(o26.profit, 300000 + 50000 + 200000 + 30000);
+  assert.equal(o26.profit, 300000 + 200000);
+  assert.equal(o26.anyagHaszon, 50000 + 30000);
   assert.equal(o26.bevetel, 1500000);
   assert.equal(o26.fuggoDb, 1);
   assert.equal(o26.fuggoErtek, 400000);
   assert.equal(o26.elfogadasiArany, 2 / 3);
   const mind = osszesites(lista);
   assert.equal(mind.elfogadottDb, 3);
-  assert.equal(mind.profit, 580000 + 480000);
+  assert.equal(mind.profit, 300000 + 200000 + 400000);
   assert.equal(osszesites([]).elfogadasiArany, null);
 });
 
@@ -96,16 +101,17 @@ test('utókalkuláció: valós profit (pótmunka, tényleges anyag, egyéb költ
   const { valosOsszeg, profitMunkanapra, atlagosNapiProfit, profit } = await import('../src/ajanlatok.js');
   const r = { allapot: 'kesz', osszeg: { munkadij: 300000, anyagBolti: 500000, anyagKedvezmenyes: 420000, anyagHaszon: 80000, vegosszeg: 800000 },
     adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont: '2026-12-03', idotartam: 3 } } } }; // csüt, pén, hétfő
-  assert.equal(profit(valosOsszeg(r)), 380000); // utókalkuláció nélkül az ajánlat szerinti
+  assert.equal(profit(valosOsszeg(r)), 300000); // utókalkuláció nélkül az ajánlat szerinti
   r.utokalk = { anyag: 450000, potmunka: 40000, egyeb: 10000 };
   const v = valosOsszeg(r);
   assert.equal(v.vegosszeg, 840000);
   assert.equal(v.munkadij, 340000);
-  assert.equal(v.anyagHaszon, 500000 - 450000 - 10000);
-  assert.equal(profit(v), 380000); // 340 000 + 40 000
-  assert.equal(profitMunkanapra(r), Math.round(380000 / 3));
+  assert.equal(v.anyagHaszon, 500000 - 450000); // a széfbe
+  assert.equal(v.egyebKoltseg, 10000);
+  assert.equal(profit(v), 330000); // 340 000 munkadíj − 10 000 egyéb költség
+  assert.equal(profitMunkanapra(r), Math.round(330000 / 3));
   // üres tényleges anyag: az ajánlat szerinti beszerzés marad
-  assert.equal(valosOsszeg({ ...r, utokalk: { anyag: '', potmunka: '', egyeb: 5000 } }).anyagHaszon, 75000);
+  assert.equal(valosOsszeg({ ...r, utokalk: { anyag: '', potmunka: '', egyeb: 5000 } }).anyagHaszon, 80000);
   const atl = atlagosNapiProfit([r, { ...r, utokalk: null, adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont: '2026-12-07', idotartam: 1 } } } }], () => true);
-  assert.deepEqual(atl, { munkanap: 4, profit: 380000 + 380000, atlag: 190000 });
+  assert.deepEqual(atl, { munkanap: 4, profit: 330000 + 300000, atlag: 157500 });
 });

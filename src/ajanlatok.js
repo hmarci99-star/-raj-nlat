@@ -25,7 +25,11 @@ export const SZUROK = [
 ];
 
 // Az ajánlat profitja: a munkadíj és az anyagon maradó haszon (bolti − kedvezményes ár).
-export const profit = (o) => (o?.munkadij ?? 0) + (o?.anyagHaszon ?? 0);
+// A profit a munkán marad: munkadíj, utókalkulációnál az egyéb költségekkel (fuvar, segítő…) csökkentve.
+// Az anyagon maradó haszon külön, a „Széfben” (lásd szef).
+export const profit = (o) => (o?.munkadij ?? 0) - (o?.egyebKoltseg ?? 0);
+// Az anyagon maradó haszon (bolti ár − beszerzés): külön kezelve, nem része a profitnak.
+export const szef = (o) => o?.anyagHaszon ?? 0;
 
 // Az ajánlat éve: a kelte (ha van), különben a létrehozás dátuma.
 export const ajanlatEve = (a) => String(a.datum || a.letrehozva || '').slice(0, 4);
@@ -146,7 +150,8 @@ export function valosOsszeg(r) {
     munkadij: (o.munkadij ?? 0) + potmunka,
     vegosszeg: (o.vegosszeg ?? 0) + potmunka,
     anyagKedvezmenyes: anyagKoltseg,
-    anyagHaszon: (o.anyagBolti ?? 0) - anyagKoltseg - egyeb,
+    anyagHaszon: (o.anyagBolti ?? 0) - anyagKoltseg,
+    egyebKoltseg: egyeb,
     valos: true,
   };
 }

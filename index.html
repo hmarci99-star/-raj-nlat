@@ -328,6 +328,20 @@
     .penz-fulek button { flex: 1; display: inline-flex; justify-content: center; align-items: center; gap: 6px; font-weight: 700; }
     .penz-fulek .jelveny { position: static; }
     .penz-fulek .jelveny:empty { display: none; }
+    .penz-fulek button .ikon { width: 16px; height: 16px; margin: 0; }
+    /* Széf: takarva, amíg meg nem nyitod */
+    .szef-kartya { display: grid; gap: 10px; }
+    .szef-fej { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .szef-fej h2 { margin: 0; }
+    .szef-szam { font-size: 2rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .szef-sorok { display: grid; gap: 4px; }
+    .szef-sor { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; color: var(--muted); }
+    .szef-sor b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .szef-zart .szef-takar { filter: blur(9px); user-select: none; pointer-events: none; }
+    .szef-tetel { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .szef-tetel:last-child { border-bottom: 0; }
+    .szef-tetel span { display: flex; flex-direction: column; min-width: 0; }
+    .szef-tetel b.osszeg { font-variant-numeric: tabular-nums; white-space: nowrap; }
     /* a fő menüpontok az alsó sávon vannak: a Több menüben csak a többi; a ☰ gomb helyett a Több */
     .fulek .ful.alsoban { display: none; }
     #menu-gomb { display: none; }
@@ -1287,6 +1301,7 @@
     <button type="button" class="ful alsoban" data-nezet="bevetel">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
       Bevétel</button>
+    <button type="button" class="ful alsoban" data-nezet="szef">Széf</button>
     <button type="button" class="ful alsoban" data-nezet="tartozasok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>
       Tartozások<span class="jelveny" id="jelveny-tartozasok"></span></button>
@@ -1636,7 +1651,7 @@
   <!-- Tartozások -->
   <div class="nezet" id="nezet-tartozasok" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -1654,10 +1669,25 @@
     <section class="kartya" id="tartozas-lista"></section>
   </div>
 
+  <!-- Széf: az anyagon maradó haszon, külön a profittól -->
+  <div class="nezet" id="nezet-szef" hidden>
+    <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
+      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="true" data-ikon="lakat">Széf</button>
+    </div>
+    <div class="nezet-fej">
+      <div class="nezet-fej-szoveg">
+        <h2 class="nezet-cim">Széf</h2>
+        <p class="nezet-leiras">Az anyagon maradó haszon (bolti ár − beszerzés), külön a profittól. Csak te látod; megnyitásig takarva.</p>
+      </div>
+    </div>
+    <section class="kartya szef-kartya" id="szef-kartya"></section>
+    <section class="kartya" id="szef-lista"></section>
+  </div>
+
   <!-- 6. Bevétel -->
   <div class="nezet" id="nezet-bevetel" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="true">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button>
+      <button type="button" data-penz="bevetel" aria-pressed="true">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -1818,6 +1848,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=fb5081ccb2"></script>
+<script type="module" src="dist/app.js?v=06cc43a60e"></script>
 </body>
 </html>

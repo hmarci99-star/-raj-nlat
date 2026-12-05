@@ -9,7 +9,7 @@ import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
-import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, celAllas } from './bevetel.js';
+import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, szefOsztas, celAllas } from './bevetel.js';
 import { teendok, munkaSablon, lezarandok } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
@@ -173,7 +173,7 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'naptar', 'bevetel', 'tartozasok', 'beallitasok'];
+const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'naptar', 'bevetel', 'tartozasok', 'szef', 'beallitasok'];
 
 function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
@@ -196,11 +196,13 @@ function nezetValtas(nev, gorget = true) {
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
   // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
-  const tab = { bevetel: 'penz', tartozasok: 'penz', beallitasok: 'tobb' }[nev] ?? nev;
+  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', beallitasok: 'tobb' }[nev] ?? nev;
   for (const t of document.querySelectorAll('[data-tab]')) {
     if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   }
-  if (nev === 'bevetel' || nev === 'tartozasok') allapot.penzFul = nev;
+  if (['bevetel', 'tartozasok', 'szef'].includes(nev)) allapot.penzFul = nev;
+  if (nev === 'szef') megjelenitSzef();
+  else allapot.szefNyitva = false; // a Széfből kilépve újra takarva
   for (const g of document.querySelectorAll('[data-penz]')) g.setAttribute('aria-pressed', String(g.dataset.penz === nev));
   $('kereses-gomb').hidden = nev !== 'kezdolap'; // a Kezdőlapon helyette a nagyító: keresés
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
@@ -319,6 +321,11 @@ function nezetek() {
     nezetValtas(t.dataset.tab === 'penz' ? (allapot.penzFul ?? 'bevetel') : t.dataset.tab);
   });
   for (const g of document.querySelectorAll('[data-penz]')) g.addEventListener('click', () => nezetValtas(g.dataset.penz));
+  $('nezet-szef').addEventListener('click', (ev) => {
+    if (!ev.target.closest('[data-szef-nyit]')) return;
+    allapot.szefNyitva = !allapot.szefNyitva;
+    megjelenitSzef();
+  });
   // a jelvények másolatai (alsó menüsor, Pénz fülek) követik az eredetit
   const jelvenyMasolas = () => { for (const m of document.querySelectorAll('[data-jelveny-masol]')) m.textContent = $(m.dataset.jelvenyMasol)?.textContent ?? ''; };
   for (const id of new Set([...document.querySelectorAll('[data-jelveny-masol]')].map((m) => m.dataset.jelvenyMasol))) {
@@ -3186,11 +3193,10 @@ function megjelenitKimenetek() {
   $('belso').innerHTML = a.anyag.length === 0 ? '<p class="muted">Nincs anyagtétel.</p>' : `
     ${a.hianyzoKedvezmenyes ? `<p class="warn">${a.hianyzoKedvezmenyes} tételnek nincs kedvezményes ára, a haszon hiányos.</p>` : ''}
     <dl class="osszesito">
-      <dt>Munkadíj</dt><dd>${penz(a.munkadij.osszesen)}</dd>
-      <dt>Haszon az anyagon</dt><dd>${penz(a.haszon)}</dd>
-      <dt class="profit">Profit</dt><dd class="profit">${penz(a.munkadij.osszesen + a.haszon)}</dd>
+      <dt class="profit">Profit (a munkadíj)</dt><dd class="profit">${penz(a.munkadij.osszesen)}</dd>
       ${(() => { const t = tarsBeallitas(); if (!t) return ''; const o = profitOsztas({ munkadij: a.munkadij.osszesen, anyagHaszon: a.haszon }, t, olvasAdatok().ajanlat.tarsArany ?? '');
         return `<dt>– ${escape(t.sajatNev)}</dt><dd>${penz(o.en)}</dd><dt>– ${escape(t.tarsNev)}</dt><dd>${penz(o.tars)}</dd>`; })()}
+      <dt>Széf: haszon az anyagon</dt><dd>${penz(a.haszon)}</dd>
       <dt>Ügyfél fizet</dt><dd>${penz(a.vegosszeg)}</dd>
       <dt>Anyagbeszerzés</dt><dd>${penz(a.anyagKedvezmenyes)}</dd>
     </dl>
@@ -3811,7 +3817,7 @@ function szakaszOsszegzes() {
     } else if (kod === 'ugyfelajanlat') {
       if (kalk?.vegosszeg) szoveg = `${penz(kalk.vegosszeg)}${allapot.ugyfelSzerkesztett ? ' · átírva' : ''}`;
     } else if (kod === 'belso') {
-      if (kalk) szoveg = `Profit ${penz(kalk.munkadij.osszesen + (kalk.haszon ?? 0))}`;
+      if (kalk) szoveg = `Profit ${penz(kalk.munkadij.osszesen)}`;
     } else if (kod === 'sajat') {
       szoveg = v.vallalkozo.nev || '';
     } else if (kod === 'szovegek') {
@@ -5075,6 +5081,41 @@ function kezdolapEsemenyek() {
   });
 }
 
+// Széf: az anyagon maradó haszon (bolti ár − beszerzés), külön a profittól. Megnyitásig takarva.
+function megjelenitSzef() {
+  const ma = maISO();
+  const tars = tarsBeallitas();
+  const ev = ma.slice(0, 4);
+  const idei = bevetelOsszesites(allapot.ajanlatok, [], ev, ma, tars);
+  const mind = bevetelOsszesites(allapot.ajanlatok, [], 'mind', ma, tars);
+  const honap = idei.honapok.find((x) => x.honap === ma.slice(0, 7));
+  const nyitva = Boolean(allapot.szefNyitva);
+  const sor = (cim, ertek) => `<div class="szef-sor"><span>${escape(cim)}</span><b>${penz(ertek)}</b></div>`;
+  $('szef-kartya').className = `kartya szef-kartya${nyitva ? '' : ' szef-zart'}`;
+  $('szef-kartya').innerHTML = `<div class="szef-fej"><h2 class="kartya-fej"><span class="fej-ikon">${ikon('lakat')}</span>Széf · ${escape(ev)}</h2>
+      <button type="button" class="kicsi${nyitva ? ' button' : ''}" data-szef-nyit>${nyitva ? 'Elrejtés' : 'Megnyitás'}</button></div>
+    <div class="szef-takar">
+      <div class="szef-szam">${penz(idei.szef)}</div>
+      <div class="muted" style="font-size:.85rem">haszon az anyagon idén, a teljesült munkákon</div>
+      <div class="szef-sorok" style="margin-top:8px">
+        ${sor('Ebben a hónapban', honap?.szef ?? 0)}
+        ${sor('Várható még (elfogadott munkák)', idei.szefVarhato)}
+        ${tars && Number(tars.anyagSzazalek) ? `${sor(`– ${tars.sajatNev || 'Én'}`, idei.szefEn)}${sor(`– ${tars.tarsNev || 'Társ'}`, idei.szefTars)}` : ''}
+        ${sor('Összesen, minden évben', mind.szef)}
+      </div>
+    </div>`;
+  // munkánként: a teljesült munkák anyag-haszna, a legutóbbi elöl
+  const tetelek = allapot.ajanlatok.filter((a) => elfogadott(a.allapot) && teljesult(a, ma))
+    .map((a) => ({ a, h: szefOsztas(valosOsszeg(a), null).en, d: teljesitesNapja(a) }))
+    .filter((x) => x.h)
+    .sort((x, y) => String(y.d).localeCompare(String(x.d)));
+  $('szef-lista').className = `kartya${nyitva ? '' : ' szef-zart'}`;
+  $('szef-lista').innerHTML = `<h2 class="kartya-fej"><span class="fej-ikon">${ikon('aktataska')}</span>Munkánként</h2>
+    <div class="szef-takar">${tetelek.length ? tetelek.slice(0, 30).map((x) => `<div class="szef-tetel"><span><b>${escape(x.a.ugyfel || 'Névtelen ajánlat')}</b>
+      <span class="muted">${escape(datumRovid(x.d))}${x.a.utokalk ? ' · valós (utókalkuláció)' : ''}</span></span><b class="osszeg">${penz(x.h)}</b></div>`).join('')
+      : '<p class="muted" style="margin:0">Még nincs teljesült munka anyag-haszonnal. Ha a bolti árak és a beszerzési (kedvezményes) árak is megvannak, a munka után ide kerül a különbség.</p>'}</div>`;
+}
+
 function megjelenitBevetel() {
   const tars = tarsBeallitas();
   const nezet = profilNezet();
@@ -5165,6 +5206,7 @@ function megjelenitAjanlatok() {
   kiir('jelveny-ajanlatok', o.fuggoDb ? String(o.fuggoDb) : '');
   megjelenitTeendok();
   megjelenitBevetel();
+  if (!$('nezet-szef').hidden) megjelenitSzef();
   $('bevetel-ev').innerHTML = `<label class="ev-valaszto"><span>Időszak</span>
       <select id="ajanlat-ev">${['mind', ...evLista].map((e) => `<option value="${e}"${e === allapot.ajanlatEv ? ' selected' : ''}>${e === 'mind' ? 'Összes év' : e}</option>`).join('')}</select>
     </label>`;
