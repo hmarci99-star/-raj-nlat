@@ -495,10 +495,9 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${a.anyag.length ? `<section class="ny2-szakasz">
       <h2><span>${utemek.length || modulok.length ? 2 : 1}</span>Anyag és műszaki tartalom</h2>
       <p>${escape(v.anyagSzoveg || ALAP_ANYAG)}${escape(anyagDatum)}</p>
-      ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) => (r.gyartok.length
-        // a prémium gyártó elöl, kiemelve: "Rehau vízvezeték – …"
-        ? `<li><span class="ny2-marka">${escape(r.gyartok.join(' · '))}</span> <strong>${escape(r.cim === 'WC' ? r.cim : r.cim.charAt(0).toLowerCase() + r.cim.slice(1))}</strong> – ${escape(r.leiras)}.</li>`
-        : `<li><strong>${escape(r.cim)}</strong> – ${escape(r.leiras)}.</li>`)).join('')}</ul>` : ''}
+      ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) =>
+        // egységesen: a kategória kéken elöl, utána a gyártó(k) sötéten: "Vízvezeték · REHAU – …"
+        `<li><strong class="ny2-rcim">${escape(r.cim)}</strong>${r.gyartok.length ? ` <span class="ny2-gyarto">·</span> <span class="ny2-marka">${escape(r.gyartok.join(', '))}</span>` : ''} – ${escape(r.leiras)}.</li>`).join('')}</ul>` : ''}
       ${fok.length ? `<div class="ny2-fotetelek"><h3>Főbb berendezések és termékek</h3><ul>${fok.map((t) => `<li>${t.marka ? `<span class="ny2-marka">${escape(t.marka)}</span> ` : ''}${escape(t.nev)}${t.mennyiseg > 1 || t.egyseg !== 'db' ? ` <span class="ny2-gyarto">(${escape(menny(t.mennyiseg, t.egyseg))})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${reszletesAnyag ? reszletesAnyaglista(a.anyag) : ''}
       <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
