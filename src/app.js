@@ -15,7 +15,7 @@ import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
 import { frissitesFigyeles, frissites } from './frissites.js';
 import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok, gyorsFeladat } from './feladatok.js';
-import { globalKereses, legutobbiAjanlatok } from './kereses.js';
+import { globalKereses } from './kereses.js';
 import { szinkronTeendo } from './gszinkron.js';
 import { ALAP_MODULOK, ALAP_CSOMAGOK, MODUL_IKONOK, csomagLista, csomagEgyezik, modulLista, valasztottModulok, modulJavaslat, modulRovidNev } from './modulok.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
@@ -4986,20 +4986,13 @@ function megjelenitKezdolap() {
   ikonozas();
 }
 
-// Folytatás: a megnyitott munka (ha van), alatta a legutóbb módosított ajánlatok, egy koppintással megnyithatók.
+// Folytatás: csak a megnyitott munka, egy sorban (mint a többi csempe) – a korábbiak az Ajánlatok között.
 function folytatasCsempe({ vanMunka, nev, lepes, lepesNev }) {
   const nyitott = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
-  const sorok = [];
-  if (vanMunka || nyitott) {
-    sorok.push(`<button type="button" class="folytatas-sor aktualis" data-kezdo-ugras="${lepes}">${escape(nev || 'Új ajánlat')} <span class="muted">· ${escape(lepesNev)}</span></button>`);
-  }
-  for (const r of legutobbiAjanlatok(allapot.ajanlatok, allapot.aktualisId, 3 - sorok.length)) {
-    sorok.push(`<button type="button" class="folytatas-sor" data-adatlap="${r.id}">${escape(r.ugyfel || 'Névtelen ajánlat')} <span class="muted">· ${escape(allapotAdat(r.allapot).nev)}</span></button>`);
-  }
-  if (!sorok.length) {
+  if (!vanMunka && !nyitott) {
     return `<button type="button" class="kezdo-csempe" data-kezdo-ugras="projekt" data-nezet="projekt"><span class="fej-ikon">${ikon('ceruza')}</span><b>Folytatás</b><span class="muted">nincs folyamatban lévő ajánlat</span></button>`;
   }
-  return `<div class="kezdo-csempe folytatas" data-nezet="projekt" data-kezdo-ugras="${vanMunka || nyitott ? lepes : 'ajanlatok'}"><span class="fej-ikon">${ikon('ceruza')}</span><b>Folytatás</b>${sorok.join('')}</div>`;
+  return `<button type="button" class="kezdo-csempe" data-kezdo-ugras="${lepes}" data-nezet="projekt"><span class="fej-ikon">${ikon('ceruza')}</span><b>Folytatás</b><span class="muted"><span class="folytatas-nev">${escape(nev || 'Új ajánlat')}</span> · ${escape(lepesNev)}</span></button>`;
 }
 
 // Kereső a Kezdőlapon: ajánlatok és feladatok egyszerre.
