@@ -45,7 +45,14 @@ function torespontok(tarolo) {
   const fent = tarolo.getBoundingClientRect().top;
   const elemek = tarolo.querySelectorAll('section, .ny2-utem, li, tr, p, h2, h3, dl > div, header, .ny2-osszesito > div, .ny-lap > *');
   const pontok = new Set([0]);
-  for (const el of elemek) pontok.add(Math.round(el.getBoundingClientRect().bottom - fent));
+  for (const el of elemek) {
+    // egy ajánlat-modul egyben marad: a belsejében nincs töréspont, csak előtte és utána
+    const modul = el.closest('.ny2-modul');
+    if (modul && modul !== el) continue;
+    pontok.add(Math.round(el.getBoundingClientRect().bottom - fent));
+  }
+  // a modul teteje is jó töréspont (a lap alján maradó üres hely helyett az egész modul a következő lapra kerül)
+  for (const el of tarolo.querySelectorAll('.ny2-modul')) pontok.add(Math.round(el.getBoundingClientRect().top - fent - 2));
   pontok.add(Math.ceil(tarolo.scrollHeight));
   return [...pontok].sort((a, b) => a - b);
 }
