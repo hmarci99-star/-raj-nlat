@@ -2650,6 +2650,23 @@ function gnaptarEsemenyek() {
   $('gnaptar-mentes').addEventListener('click', gnaptarMentes);
   $('gnaptar-torles').addEventListener('click', gnaptarTorles);
 
+  // Az állandó szövegeknél a halvány alapszöveg is szerkeszthető: belekoppintva beíródik a mezőbe;
+  // ha változatlanul hagyod el, újra üres lesz (így továbbra is az alapszöveg / a „kimarad” érvényes).
+  const alapMezo = (el) => el?.matches?.('.beallitas-mezok textarea[placeholder]') ? el : null;
+  const alapSzoveg = (el) => el.placeholder.replace(/^Pl\.\s*/, '');
+  document.addEventListener('focusin', (ev) => {
+    const el = alapMezo(ev.target);
+    if (!el || el.value) return;
+    el.value = alapSzoveg(el);
+    el.dataset.alapKitoltve = '1';
+    requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
+  });
+  document.addEventListener('focusout', (ev) => {
+    const el = alapMezo(ev.target);
+    if (!el || !el.dataset.alapKitoltve) return;
+    delete el.dataset.alapKitoltve;
+    if (el.value.trim() === alapSzoveg(el)) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
   // Ha korábban már csatlakozott, a lejárt token helyett az első koppintásra csendben újat kér
   // (a felugró ablakhoz koppintás kell; a beleegyezést nem kérdezi újra, magától bezárul).
   let csendesUtolso = 0;
