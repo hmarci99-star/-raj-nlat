@@ -138,9 +138,9 @@ const ANYAG_CSOPORTOK = [
   { kod: 'wc', cim: 'WC', minta: /wc[- ]?(tartaly|szereloelem)|rapid sl|nyomolap|fali rogzito idom|beepitheto tartaly/,
     leiras: () => 'falba épített (rejtett) WC-tartály a fali WC-hez' },
   { kod: 'szigeteles', cim: 'Csőszigetelés', minta: /csohej|kaiflex|tubolit|szigetel/,
-    leiras: () => 'a vízcsövek hőszigetelése – a meleg víz kevésbé hűl ki, a hidegvizes cső nem izzad a falban' },
+    leiras: () => 'a vízcsövek hőszigetelése' },
   { kod: 'lefolyo', cim: 'Lefolyó (szennyvíz)', minta: /lefolyo|\bka[ebr][a-z]?\b|\bkg\b|\bht\b|buzzar|szifon|folyoka|osszefolyo|rdst/,
-    leiras: (n) => `tokos műanyag lefolyócsövek és idomok gumigyűrűs tömítéssel – szivárgásmentes, csendes elvezetés${/folyoka/.test(n) ? '; a zuhanyhoz padlóba épített folyóka' : ''}` },
+    leiras: (n) => `tokos műanyag lefolyócsövek és idomok gumigyűrűs tömítéssel${/folyoka/.test(n) ? '; a zuhanyhoz padlóba épített folyóka' : ''}` },
   { kod: 'futes', cim: 'Fűtés', minta: /radiator|padlofut|oszto|gyujto|termosztat|termofej|kazan|puffer|tagulasi|keringeto|hoszivattyu/,
     leiras: () => 'a fűtési rendszer elemei' },
   { kod: 'szerelveny', cim: 'Elzárók és bekötések', minta: /golyoscsap|sarokszelep|kifolyoszelep|fagybiztos|szelep|szuro|nyomascsokk|visszacsap|vizora|mosogep[- ]?csatlakoz|flexibilis|csap\b/,
@@ -149,7 +149,7 @@ const ANYAG_CSOPORTOK = [
         [/mosogep[- ]?csatlakoz/, 'mosógép-csatlakozó'], [/flexibilis/, 'bekötőcsövek'], [/szuro/, 'vízszűrő'], [/nyomascsokk/, 'nyomáscsökkentő'], [/vizora/, 'vízóra-bekötés']]
         .filter(([m]) => m.test(n)).map(([, t]) => t);
       const lista = reszek.length > 1 ? `${reszek.slice(0, -1).join(', ')} és ${reszek.at(-1)}` : (reszek[0] ?? 'csapok és szelepek');
-      return /golyoscsap|sarokszelep/.test(n) ? `${lista} – a víz szakaszonként elzárható, javításkor nem kell az egész házat elzárni` : lista;
+      return lista;
     } },
   { kod: 'rogzites', cim: 'Rögzítés és segédanyagok', minta: /tarto|bilincs|beutoszeg|dubel|tipli|csavar|szalag|purhab|ragaszto|gipsz|szilikon|teflon|kender|tomit|probadugo|vagokorong/,
     leiras: () => 'csőtartók, rögzítők, tömítő- és segédanyagok', gyartoNelkul: true },
