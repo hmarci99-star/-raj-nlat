@@ -121,7 +121,7 @@ export function listaCsoportok(lista, ma) {
       } else tesz('nincs-kezdes', 'Kezdés nélkül', a);
     } else if (cs === 'elkuldve') tesz('dontes', 'Döntésre vár', a);
     else if (cs === 'elutasitva') tesz('elutasitva', 'Elutasított', a, true);
-    else tesz('folyamatban', 'Folyamatban (felmérés, árajánlat készül)', a);
+    else tesz('folyamatban', 'Készülő ajánlatok', a);
   }
   const kezd = (a) => kivitelezesIdo(a)?.kezd ?? '';
   const ujabb = (x, y) => String(y.modositva).localeCompare(String(x.modositva));

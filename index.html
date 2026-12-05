@@ -267,7 +267,7 @@
     .szin-gomb { margin-left: auto; }
     .szin-gomb + .haz-gomb { margin-left: 0; }
     .kereses-gomb { margin-left: auto; }
-    .kereses-gomb:not([hidden]) + .szin-gomb { margin-left: 0; }
+    .kereses-gomb:not([hidden]) ~ .kereses-gomb, .kereses-gomb:not([hidden]) ~ .szin-gomb { margin-left: 0; }
     .kereses-gomb svg { stroke-linejoin: round; }
     .szin-valaszto { margin-top: 10px; }
     .haz-gomb svg { stroke-linejoin: round; }
@@ -1654,9 +1654,9 @@
   <div class="nezet" id="nezet-ajanlatok" hidden>
     <h2 class="vh">Ajánlatok</h2>
     <section class="kartya teendok-kartya" id="teendok-kartya" hidden></section>
+    <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <label class="ajanlat-kereses" id="ajanlat-kereses-sor" hidden><span class="vh">Keresés az ajánlatok között</span>
       <input type="search" id="ajanlat-kereses" placeholder="Keresés: név, cím, ajánlatszám" autocomplete="off"></label>
-    <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <ul class="ajanlat-lista" id="ajanlat-lista"></ul>
   </div>
 
@@ -1869,6 +1869,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=7979515426"></script>
+<script type="module" src="dist/app.js?v=4a36e77503"></script>
 </body>
 </html>

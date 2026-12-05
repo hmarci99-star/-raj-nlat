@@ -206,7 +206,8 @@ function nezetValtas(nev, gorget = true) {
   if (nev === 'szef') megjelenitSzef();
   else allapot.szefNyitva = false; // a Széfből kilépve újra takarva
   for (const g of document.querySelectorAll('[data-penz]')) g.setAttribute('aria-pressed', String(g.dataset.penz === nev));
-  $('kereses-gomb').hidden = nev !== 'kezdolap'; // a Kezdőlapon helyette a nagyító: keresés
+  $('kereses-gomb').hidden = !['kezdolap', 'ajanlatok'].includes(nev); // a fejléc nagyítója: keresés (Kezdőlap, Ajánlatok)
+  $('kereses-gomb').setAttribute('aria-controls', nev === 'ajanlatok' ? 'ajanlat-kereses-sor' : 'kezdo-kereses-doboz');
   $('felvetel-gomb').hidden = nev !== 'ajanlatok'; // az Ajánlatoknál egy kis +: ajánlat felvétele
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
@@ -5044,7 +5045,10 @@ function kezdolapEsemenyek() {
     if (be) $('kezdo-kereses').focus();
     else { $('kezdo-kereses').value = ''; kezdoKereses(); }
   };
-  $('kereses-gomb').addEventListener('click', () => keresesMutat($('kezdo-kereses-doboz').hidden));
+  $('kereses-gomb').addEventListener('click', () => {
+    if (document.querySelector('.felso').dataset.nezet === 'ajanlatok') { ajanlatKeresesMutat(!allapot.ajanlatKeresoNyitva); return; }
+    keresesMutat($('kezdo-kereses-doboz').hidden);
+  });
   $('kezdo-kereses').addEventListener('blur', () => setTimeout(() => {
     if (!$('kezdo-kereses').value.trim() && !$('kezdo-kereses-doboz').contains(document.activeElement)) keresesMutat(false);
   }, 150));
@@ -5199,6 +5203,14 @@ function bevetelSzerkeszto(id, elojel = 1) {
   });
 }
 
+// Az Ajánlatok keresője: a fejléc nagyítójával nyílik / csukódik (csukáskor a keresés törlődik).
+function ajanlatKeresesMutat(be) {
+  allapot.ajanlatKeresoNyitva = be;
+  if (!be) { allapot.ajanlatKereses = ''; $('ajanlat-kereses').value = ''; }
+  megjelenitAjanlatok();
+  if (be) $('ajanlat-kereses').focus();
+}
+
 function megjelenitAjanlatok() {
   const lista = allapot.ajanlatok;
   const evLista = evek([...lista, ...allapot.bevetelek.map((k) => ({ datum: k.datum })), ...lista.map((a) => ({ datum: teljesitesNapja(a) })).filter((x) => x.datum)]);
@@ -5230,7 +5242,8 @@ function megjelenitAjanlatok() {
   // Szűrők darabszámmal; a lista csoportokra bontva, kompakt sorokkal (koppintásra nyílnak a gombok).
   const kereses = allapot.ajanlatKereses ?? '';
   const keresett = keres(lista, kereses);
-  $('ajanlat-kereses-sor').hidden = lista.length < 6 && !kereses;
+  $('ajanlat-kereses-sor').hidden = !allapot.ajanlatKeresoNyitva && !kereses; // a fejléc nagyítójával nyílik
+  $('kereses-gomb').setAttribute('aria-expanded', String(!$('ajanlat-kereses-sor').hidden));
   $('ajanlat-szurok').innerHTML = SZUROK.map((f) => {
     const db = f.kod === 'mind' ? keresett.length : keresett.filter((a) => allapotAdat(a.allapot).csoport === f.kod).length;
     return `<button type="button" class="szuro${f.kod === allapot.ajanlatSzuro ? ' aktiv' : ''}"
@@ -5350,6 +5363,10 @@ const datumRovid = (iso) => {
 
 function ajanlatEsemenyek() {
   $('ajanlat-kereses').addEventListener('input', (ev) => { allapot.ajanlatKereses = ev.target.value; megjelenitAjanlatok(); });
+  // üresen, máshova koppintva a keresőmező újra elrejtőzik
+  $('ajanlat-kereses').addEventListener('blur', () => setTimeout(() => {
+    if (!$('ajanlat-kereses').value.trim() && document.activeElement !== $('ajanlat-kereses')) ajanlatKeresesMutat(false);
+  }, 150));
   document.addEventListener('click', async (ev) => {
     const tNyit = ev.target.closest('[data-teendo-nyit]');
     const tRejt = ev.target.closest('[data-teendo-rejt]');
