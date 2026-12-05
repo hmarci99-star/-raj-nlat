@@ -266,6 +266,9 @@
     .haz-gomb { margin-left: auto; }
     .szin-gomb { margin-left: auto; }
     .szin-gomb + .haz-gomb { margin-left: 0; }
+    .kereses-gomb { margin-left: auto; }
+    .kereses-gomb:not([hidden]) + .szin-gomb { margin-left: 0; }
+    .kereses-gomb svg { stroke-linejoin: round; }
     .szin-valaszto { margin-top: 10px; }
     .haz-gomb svg { stroke-linejoin: round; }
 
@@ -338,7 +341,8 @@
     .ful[aria-current="page"] svg { color: #fff; background: var(--szin, var(--accent)); }
     /* a fejléc alján az aktuális oldal színe */
     .felso { box-shadow: inset 0 -3px 0 var(--szin, transparent); }
-    .kezdo-csempe[data-nezet] .fej-ikon { background: var(--szin); color: #fff; }
+    /* a Kezdőlapon az ikonok egyszínűek: a szín csak jelentést hordoz (narancs/kiemelt = teendő, lila = lejárt, zöld = jól állsz) */
+    .kezdo-csempe[data-nezet] .fej-ikon { background: var(--accent-soft); color: var(--accent); }
     /* csúsztatásos lapozás: rövid beúszás */
     @keyframes beJobbrol { from { transform: translateX(28px); opacity: .4; } to { transform: none; opacity: 1; } }
     @keyframes beBalrol { from { transform: translateX(-28px); opacity: .4; } to { transform: none; opacity: 1; } }
@@ -477,7 +481,49 @@
     .drive-mentes h3 { margin: 0; font-size: .95rem; }
     .drive-mentes p { margin: 0; }
     /* ---- Kezdőlap ---- */
-    .kezdo-datum { margin: 0 2px; color: var(--muted); font-size: .9rem; }
+    .kezdo-fej { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 2px 0; }
+    .kezdo-fej b { font-size: 1.25rem; }
+    .kezdo-fej .muted { font-size: .86rem; }
+    /* a hónap kártyája: kör alakú cél-mutató, mellette a számok */
+    .kezdo-honap { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: center; }
+    .honap-kor { position: relative; width: 118px; height: 118px; }
+    .honap-kor svg { width: 118px; height: 118px; transform: rotate(-90deg); display: block; }
+    .honap-kor .kor-palya { stroke: var(--line); }
+    .honap-kor .kor-varhato { stroke: color-mix(in srgb, var(--accent) 38%, var(--line)); }
+    .honap-kor .kor-kesz { stroke: var(--accent); }
+    .honap-kor .kor-utem { stroke: var(--text); }
+    .honap-kor-szoveg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+    .honap-kor-szoveg b { font-size: 1.6rem; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .honap-kor-szoveg span { font-size: .72rem; color: var(--muted); }
+    .honap-szamok { display: grid; gap: 4px; min-width: 0; }
+    .honap-szamok h3 { margin: 0 0 2px; }
+    .honap-sor { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .84rem; color: var(--muted); }
+    .honap-sor b { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .honap-sor.nagy b { font-size: 1.2rem; }
+    .honap-utem { font-size: .8rem; font-weight: 600; }
+    .honap-utem.jo { color: var(--ok); }
+    .honap-utem.rossz { color: var(--error); }
+    .honap-tobb-cel { font-size: .78rem; color: var(--muted); }
+    .kezdo-honap [data-cel-uj] { justify-self: start; margin-top: 4px; }
+    /* lejárt teendők egy sorba összecsukva (lila = lejárt) */
+    .kezdo-lejart-sav { display: flex; align-items: center; gap: 10px; width: 100%; margin: 6px 0 2px; padding: 10px 12px; text-align: left; cursor: pointer;
+      border: 1px solid color-mix(in srgb, var(--szin-feladat, #a855f7) 55%, transparent); border-radius: var(--radius);
+      background: color-mix(in srgb, var(--szin-feladat, #a855f7) 14%, var(--card)); color: var(--text); font: inherit; }
+    .kezdo-lejart-sav b { flex: 1; }
+    .kezdo-lejart-sav .db { min-width: 26px; padding: 1px 8px; border-radius: 999px; background: var(--szin-feladat, #a855f7); color: #fff; font-weight: 800; font-size: .82rem; text-align: center; }
+    .kezdo-lejart-sav .muted { font-size: .84rem; }
+    .kezdo-csoport .link-gomb { float: right; font-size: .78rem; text-transform: none; letter-spacing: 0; }
+    .plusz-gomb { display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 1.5px solid var(--accent); border-radius: 10px;
+      background: none; color: var(--accent); cursor: pointer; }
+    .plusz-gomb[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+    .plusz-gomb .ikon { width: 20px; height: 20px; margin: 0; }
+    .gyors-reszletes { grid-column: 1 / -1; justify-self: start; font-size: .84rem; }
+    /* Tartozások: egy sor; lejártnál feljebb kerül és kiemelt */
+    .kezdo-csempe.sor-csempe { flex-direction: row; align-items: center; min-height: 0; gap: 12px; width: 100%; }
+    .sor-csempe .sor-csempe-szoveg { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .sor-csempe .sor-csempe-szoveg .muted, .sor-csempe .sor-csempe-szoveg .kiemelt { margin-top: 0; }
+    .sor-csempe .nyil { color: var(--muted); font-size: 1.2rem; }
+    .sor-csempe.figyelem { border-color: var(--accent); }
     .kezdo-kartya h3 { margin: 0 0 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
     .kezdo-lista { list-style: none; margin: 0; padding: 0; }
     .kezdo-sor { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 9px 0; border: 0;
@@ -522,12 +568,8 @@
     .kezdo-tobb { display: block; margin-top: 6px; font-size: .85rem; }
     .kezdo-honap { cursor: pointer; }
     .kezdo-honap:active { background: var(--kartya-aktiv, rgba(127,127,127,.08)); }
-    .kezdo-honap .celok { margin-top: 10px; }
-    .kezdo-honap-lab { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-    .kezdo-honap .kezdo-szam { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-    .kezdo-honap .kezdo-szam b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
-    .kezdo-honap .muted { font-size: .86rem; }
     .kezdo-kereses { position: relative; }
+    .kezdo-kereses[hidden] { display: none; }
     .kezdo-kereso { display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
     .kezdo-kereso input { border: 0; background: none; padding: 10px 0; flex: 1; min-width: 0; outline: none; box-shadow: none; }
     .kezdo-kereso:focus-within { border-color: var(--accent); }
@@ -536,6 +578,7 @@
     .kezdo-talalatok { margin: 6px 0 0; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
     .kezdo-talalatok .ures { padding: 10px 0; }
     .kezdo-talalat-tipus { flex: none; font-size: .7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+    .gyors-feladat[hidden] { display: none; }
     .gyors-feladat { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin: 8px 0 2px; }
     .gyors-feladat input { min-width: 0; }
     .gyors-feladat button { padding: 6px 14px; }
@@ -1143,6 +1186,8 @@
     <button type="button" class="menu-gomb" id="menu-gomb" aria-label="Menü" aria-expanded="false" aria-controls="fomenu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="jelveny" id="jelveny-menu"></span></button>
     <h1 id="oldal-cim">Árajánlat</h1>
+    <button type="button" class="menu-gomb kereses-gomb" id="kereses-gomb" aria-label="Keresés" aria-expanded="false" aria-controls="kezdo-kereses-doboz" title="Keresés" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     <button type="button" class="menu-gomb szin-gomb" id="szin-gomb" aria-label="Világosság" title="Világosság: automatikus / napfény / sötét"></button>
     <button type="button" class="menu-gomb haz-gomb" id="haz-gomb" aria-label="Kezdőlap" title="Kezdőlap" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
@@ -1213,24 +1258,27 @@
   </div>
   <!-- Kezdőlap -->
   <div class="nezet" id="nezet-kezdolap" hidden>
-    <p class="kezdo-datum" id="kezdo-datum"></p>
-    <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
-    <div class="kezdo-racs" id="kezdo-racs"></div>
-    <div class="kezdo-kereses">
+    <div class="kezdo-kereses" id="kezdo-kereses-doboz" hidden>
       <label class="kezdo-kereso"><span class="kezdo-kereso-ikon" data-ikon="kereses" aria-hidden="true"></span>
         <input type="search" id="kezdo-kereses" placeholder="Keresés: ügyfél, cím, telefon, feladat" autocomplete="off" enterkeyhint="search" aria-label="Keresés az ajánlatokban és a feladatokban"></label>
       <ul class="kezdo-lista kezdo-talalatok" id="kezdo-talalatok" hidden></ul>
     </div>
+    <div class="kezdo-fej"><b id="kezdo-datum"></b><span class="muted" id="kezdo-het"></span></div>
+    <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
+    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" data-kezdo-ugras="bevetel"></section>
+    <div id="kezdo-tartozas-fent"></div>
+    <div class="kezdo-racs" id="kezdo-racs"></div>
     <section class="kartya kezdo-kartya" id="kezdo-ma">
-      <div class="kezdo-ma-fej"><h3>Ma és holnap</h3><button type="button" class="kicsi button" data-feladat-uj data-ikon="plusz">Feladat</button></div>
-      <form class="gyors-feladat" id="gyors-feladat" autocomplete="off">
+      <div class="kezdo-ma-fej"><h3>Teendők</h3><button type="button" class="plusz-gomb" id="gyors-nyit" aria-label="Új feladat" aria-expanded="false" aria-controls="gyors-feladat" data-ikon="plusz"></button></div>
+      <form class="gyors-feladat" id="gyors-feladat" autocomplete="off" hidden>
         <input name="gyors" id="gyors-feladat-mezo" placeholder="Pl. holnap 8:00 Kiss Béla 25000" enterkeyhint="done" aria-label="Gyors feladat egy sorban">
         <button type="submit" class="kicsi" aria-label="Feladat felvétele">Fel</button>
         <p class="gyors-elonezet muted" id="gyors-elonezet" aria-live="polite"></p>
+        <button type="button" class="link-gomb gyors-reszletes" data-feladat-uj>Részletes űrlap ›</button>
       </form>
       <div id="kezdo-ma-lista"></div>
     </section>
-    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" data-kezdo-ugras="bevetel"></section>
+    <div id="kezdo-tartozas-lent"></div>
   </div>
 
   <!-- 1. Projekt -->
@@ -1714,6 +1762,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=6f5f53e4c1"></script>
+<script type="module" src="dist/app.js?v=9d83985b68"></script>
 </body>
 </html>

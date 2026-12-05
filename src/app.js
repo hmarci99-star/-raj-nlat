@@ -106,7 +106,8 @@ const allapot = {
   ajanlatok: [], // mentett ajánlatok
   aktualisId: null, // a most szerkesztett ajánlat azonosítója, ha el van mentve
   ajanlatSzuro: 'mind',
-  kezdoMind: false, // a Kezdőlapon a „Ma és holnap” összes sora látszik
+  kezdoMind: false, // a Kezdőlapon a „Teendők” összes sora látszik
+  kezdoLejart: false, // a lejárt teendők kinyitva (alapból egy sorba összecsukva)
   ajanlatKereses: '',
   nyitottAjanlat: null, // a listában lenyitott ajánlat (gombokkal)
   ajanlatCsoportAllapot: {}, // csoportonként: true = csukva, false = nyitva (a felhasználó állította)
@@ -193,6 +194,7 @@ function nezetValtas(nev, gorget = true) {
   if (nev === 'kezdolap') megjelenitKezdolap();
   if (nev === 'tartozasok') megjelenitTartozasok();
   $('haz-gomb').hidden = nev === 'kezdolap'; // a fejlécben a házikó: vissza a Kezdőlapra
+  $('kereses-gomb').hidden = nev !== 'kezdolap'; // a Kezdőlapon helyette a nagyító: keresés
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
   document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'ajanlat'].includes(nev));
@@ -4274,6 +4276,33 @@ function celCim(c) {
   return `${ido} ${mi}${tol}`;
 }
 
+// A Kezdőlap hónap-kártyája: kör alakú mutató (az első cél állása, cél nélkül a teljesült arány), mellette a számok.
+function honapKorHtml(h, honapNev) {
+  const t = tarsBeallitas();
+  const lista = celok().filter((c) => t || !['en', 'tars'].includes(c.mire));
+  const c = lista[0];
+  const a = c ? celAllas(c, allapot.ajanlatok, allapot.bevetelek, maISO(), t) : null;
+  const korlat = (x) => Math.max(0, Math.min(100, Math.round(x)));
+  const kesz = a ? korlat(a.arany * 100) : (h.bevetel + h.varhato ? korlat((h.bevetel / (h.bevetel + h.varhato)) * 100) : 0);
+  const varhato = a ? korlat(a.varhatoArany * 100) : (h.bevetel + h.varhato ? 100 : 0);
+  const utem = a && a.osszeg ? korlat((a.utemSzerint / a.osszeg) * 100) : null;
+  const iv = (oszt, hossz) => (hossz > 0 ? `<circle class="${oszt}" cx="59" cy="59" r="50" fill="none" stroke-width="12" pathLength="100" stroke-dasharray="${hossz} 100" stroke-linecap="${hossz >= 100 ? 'butt' : 'round'}"/>` : '');
+  const kor = `<div class="honap-kor" aria-hidden="true"><svg viewBox="0 0 118 118">
+      <circle class="kor-palya" cx="59" cy="59" r="50" fill="none" stroke-width="12"/>${iv('kor-varhato', varhato)}${iv('kor-kesz', kesz)}
+      ${utem !== null ? `<line class="kor-utem" x1="59" y1="3" x2="59" y2="17" stroke-width="2.5" transform="rotate(${utem * 3.6 + 90} 59 59)"/>` : ''}</svg>
+    <div class="honap-kor-szoveg"><b>${a ? Math.round(a.arany * 100) : kesz}%</b><span>${a ? 'a célból' : 'teljesült'}</span></div></div>`;
+  const sor = (cim, ertek, nagy = false) => `<div class="honap-sor${nagy ? ' nagy' : ''}"><span>${cim}</span><b>${ertek}</b></div>`;
+  const utemSzoveg = a && a.hatravan ? (a.kulonbseg === 0 ? 'Ütemben vagy' : a.kulonbseg > 0 ? `▲ ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `▼ ütem szerint ${penz(-a.kulonbseg)}-tal lemaradva`) : a ? '✓ a cél teljesítve' : '';
+  const szamok = `<div class="honap-szamok"><h3>${escape(honapNev)}</h3>
+    ${sor('bevétel', penz(h.bevetel), true)}
+    ${a ? sor(escape(c.mire === 'bevetel' ? 'cél' : `cél (${celCim(c).split(',')[0]})`), penz(a.osszeg)) : sor('profit', penz(h.profit))}
+    ${sor('várható még', penz(a ? a.varhato : h.varhato))}
+    ${utemSzoveg ? `<div class="honap-utem ${a.kulonbseg >= 0 || !a.hatravan ? 'jo' : 'rossz'}">${escape(utemSzoveg)}</div>` : ''}
+    ${lista.length > 1 ? lista.slice(1).map((x) => { const ax = celAllas(x, allapot.ajanlatok, allapot.bevetelek, maISO(), t); return `<div class="honap-tobb-cel">Cél: ${escape(celCim(x))} · ${Math.round(ax.arany * 100)}%</div>`; }).join('') : ''}
+    ${a ? '' : '<button type="button" class="kicsi button" data-cel-uj data-ikon="plusz">Cél beállítása</button>'}</div>`;
+  return kor + szamok;
+}
+
 function celokHtml() {
   const t = tarsBeallitas();
   const lista = celok().filter((c) => t || !['en', 'tars'].includes(c.mire));
@@ -4776,7 +4805,9 @@ function megjelenitKezdolap() {
   if (!$('nezet-kezdolap')) return;
   gszSavFrissites();
   const ma = maISO();
-  kiir('kezdo-datum', '');
+  const maNev = new Intl.DateTimeFormat('hu-HU', { weekday: 'long', month: 'short', day: 'numeric' }).formatToParts(new Date());
+  const resz = (t) => maNev.find((x) => x.type === t)?.value ?? '';
+  kiir('kezdo-datum', `${resz('weekday').charAt(0).toUpperCase()}${resz('weekday').slice(1)}, ${resz('month')} ${resz('day')}.`.replace('..', '.'));
   // Ma és holnap: csoportokban (lezárásra / döntésre vár, lejárt, ma, holnap), az időpontosak elöl időrendben
   const lista = teendok(allapot.ajanlatok, ma, betoltMentett(TEENDO_REJTVE_KULCS) ?? {});
   const elemek = []; // { csoport, ido, html }
@@ -4820,31 +4851,30 @@ function megjelenitKezdolap() {
   }
   const datumSzovegRovid = (d) => new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }).format(d);
   const holnapD = new Date(); holnapD.setDate(holnapD.getDate() + 1);
-  const CSOPORTOK = [['lezar', 'Lezárásra, döntésre vár'], ['lejart', 'Lejárt'], ['ma', `Ma · ${datumSzovegRovid(new Date())}`], ['holnap', `Holnap · ${datumSzovegRovid(holnapD)}`]];
+  const CSOPORTOK = [['lezar', 'Lezárásra, döntésre vár'], ['lejart', 'Lejárt'], ['ma', 'Ma'], ['holnap', `Holnap · ${escape(datumSzovegRovid(holnapD))}`]];
   const MAX = 6;
   let mutatott = 0;
   let rejtett = 0;
-  const csoportHtml = CSOPORTOK.map(([kod, cim]) => {
+  const csoportHtml = CSOPORTOK.map(([kod, cim0]) => {
+    let cim = cim0;
     const benne = elemek.filter((x) => x.csoport === kod).sort((a, b) => (a.ido ? 0 : 1) - (b.ido ? 0 : 1) || a.ido.localeCompare(b.ido));
     if (!benne.length) return '';
+    // a lejártak egy sorba összecsukva, hogy a mai teendők látszódjanak
+    if (kod === 'lejart' && !allapot.kezdoLejart) {
+      return `<li><button type="button" class="kezdo-lejart-sav" data-kezdo-lejart><span class="db">${benne.length}</span><b>lejárt teendő</b><span class="muted">megnézem ›</span></button></li>`;
+    }
+    if (kod === 'lejart') cim = `${cim}<button type="button" class="link-gomb" data-kezdo-lejart>Elrejtés</button>`;
     const latszik = allapot.kezdoMind ? benne : benne.filter(() => (mutatott < MAX ? (mutatott += 1, true) : (rejtett += 1, false)));
-    return latszik.length ? `<li class="kezdo-csoport${kod === 'lezar' ? ' figyelem' : ''}">${escape(cim)}</li>${latszik.map((x) => x.html).join('')}` : '';
+    return latszik.length ? `<li class="kezdo-csoport${kod === 'lezar' ? ' figyelem' : ''}">${cim}</li>${latszik.map((x) => x.html).join('')}` : '';
   }).join('');
   $('kezdo-ma-lista').innerHTML = `${elemek.length ? `<ul class="kezdo-lista">${csoportHtml}</ul>
       ${rejtett ? `<button type="button" class="link-gomb kezdo-tobb" data-kezdo-mind>+${rejtett} további</button>` : allapot.kezdoMind && elemek.length > MAX ? '<button type="button" class="link-gomb kezdo-tobb" data-kezdo-mind>Kevesebb</button>' : ''}`
-      : `<p class="muted" style="margin:4px 0 0">${escape(`Ma · ${datumSzovegRovid(new Date())}`)}: nincs bejegyzés, és nincs sürgős teendő.</p>`}`;
+      : '<p class="muted" style="margin:4px 0 0">Mára nincs bejegyzés, és nincs sürgős teendő.</p>'}`;
   // a hónap bevétele (cél nélkül)
   const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, ma.slice(0, 4), ma, tarsBeallitas());
   const h = b.honapok.find((x) => x.honap === ma.slice(0, 7)) ?? { bevetel: 0, profit: 0, varhato: 0 };
   const honapNev = new Intl.DateTimeFormat('hu-HU', { month: 'long' }).format(new Date());
-  // a Bevétel oldalon beállított cél(ok) ugyanúgy, csíkkal; rákoppintva szerkeszthető
-  const celHtml = celokHtml();
-  $('kezdo-honap').innerHTML = `<h3>${escape(honapNev)}</h3>
-    <div class="kezdo-szam"><b>${penz(h.bevetel)}</b><span class="muted">bevétel, teljesült munkák</span></div>
-    <div class="muted">profit ${penz(h.profit)}${h.varhato ? ` · várható még ${penz(h.varhato)}` : ''}</div>
-    ${celHtml}
-    <div class="kezdo-honap-lab">${celHtml ? '<span></span>' : '<button type="button" class="kicsi button" data-cel-uj data-ikon="plusz">Cél beállítása</button>'}
-      <button type="button" class="link-gomb" data-kezdo-ugras="bevetel">Részletek a Bevétel oldalon ›</button></div>`;
+  $('kezdo-honap').innerHTML = honapKorHtml(h, honapNev);
   // csempék
   const o = osszesites(allapot.ajanlatok);
   const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
@@ -4859,13 +4889,20 @@ function megjelenitKezdolap() {
   const hetiMunkak = new Set(ajanlatNaptarEsemenyek(allapot.ajanlatok).filter((e) => e.tipus === 'kivitelezes' && e.munkanapok?.some((d) => d >= ma && d < hetNap)).map((e) => e.arajanlatId)).size;
   const csempe = (ugras, ik, cim, al, { fo = false, kiemelt = false, attr = '' } = {}) => `<button type="button" class="kezdo-csempe${fo ? ' fo' : ''}" ${attr || `data-kezdo-ugras="${ugras}"`}${ugras && !fo ? ` data-nezet="${ugras}"` : ''}>
       <span class="fej-ikon">${ikon(ik)}</span><b>${escape(cim)}</b><span class="${kiemelt ? 'kiemelt' : 'muted'}">${escape(al)}</span></button>`;
+  kiir('kezdo-het', hetiMunkak ? `${hetiMunkak} munka a következő 7 napban` : 'a héten nincs munka');
   $('kezdo-racs').innerHTML = [
     csempe('', 'plusz', 'Új ajánlat', 'felmérésből, sablonból', { fo: true, attr: 'data-ajanlat-muvelet="uj"' }),
     folytatasCsempe({ vanMunka, nev, lepes, lepesNev }),
     csempe('ajanlatok', 'aktataska', 'Ajánlatok', o.fuggoDb ? `${o.fuggoDb} döntésre vár` : `${allapot.ajanlatok.length} ajánlat`, { kiemelt: o.fuggoDb > 0 }),
-    csempe('naptar', 'naptar', 'Naptár', hetiMunkak ? `${hetiMunkak} munka a következő 7 napban` : 'a héten nincs munka'),
-    (() => { const to = tartozasOsszesites(tartozasok(), ma); return csempe('tartozasok', 'vegosszeg', 'Tartozások', to.lejartDb ? `${to.lejartDb} lejárt · ${penz(to.lejart)}` : to.enTartozom ? `${penz(to.enTartozom)} nyitott` : 'nincs nyitott tartozás', { kiemelt: to.lejartDb > 0 }).replace('class="kezdo-csempe', 'class="kezdo-csempe racs-teljes'); })(),
+    csempe('naptar', 'naptar', 'Naptár', hetiMunkak ? `${hetiMunkak} munka 7 napban` : 'a héten nincs munka'),
   ].join('');
+  // Tartozások: egy sor lent; ha van lejárt, feljebb kerül és kiemelt
+  const to = tartozasOsszesites(tartozasok(), ma);
+  const toSor = `<button type="button" class="kezdo-csempe sor-csempe${to.lejartDb ? ' figyelem' : ''}" data-kezdo-ugras="tartozasok" data-nezet="tartozasok">
+      <span class="fej-ikon">${ikon('vegosszeg')}</span><span class="sor-csempe-szoveg"><b>Tartozások</b>
+      <span class="${to.lejartDb ? 'kiemelt' : 'muted'}">${escape(to.lejartDb ? `${to.lejartDb} lejárt · ${penz(to.lejart)}` : to.enTartozom ? `nincs lejárt · ${penz(to.enTartozom)} nyitott` : 'nincs nyitott tartozás')}</span></span><span class="nyil" aria-hidden="true">›</span></button>`;
+  $('kezdo-tartozas-fent').innerHTML = to.lejartDb ? toSor : '';
+  $('kezdo-tartozas-lent').innerHTML = to.lejartDb ? '' : toSor;
   ikonozas();
 }
 
@@ -4882,7 +4919,7 @@ function folytatasCsempe({ vanMunka, nev, lepes, lepesNev }) {
   if (!sorok.length) {
     return `<button type="button" class="kezdo-csempe" data-kezdo-ugras="projekt" data-nezet="projekt"><span class="fej-ikon">${ikon('ceruza')}</span><b>Folytatás</b><span class="muted">nincs folyamatban lévő ajánlat</span></button>`;
   }
-  return `<div class="kezdo-csempe folytatas" data-nezet="projekt"><span class="fej-ikon">${ikon('ceruza')}</span><b>Folytatás</b>${sorok.join('')}</div>`;
+  return `<div class="kezdo-csempe folytatas" data-nezet="projekt" data-kezdo-ugras="${vanMunka || nyitott ? lepes : 'ajanlatok'}"><span class="fej-ikon">${ikon('ceruza')}</span><b>Folytatás</b>${sorok.join('')}</div>`;
 }
 
 // Kereső a Kezdőlapon: ajánlatok és feladatok egyszerre.
@@ -4955,10 +4992,30 @@ function ajanlatAllapotAllit(id, uj) {
 
 function kezdolapEsemenyek() {
   $('kezdo-kereses').addEventListener('input', kezdoKereses);
+  // keresés a fejléc nagyítójával: megjelenik a mező; üresen, máshova koppintva újra elrejtőzik
+  const keresesMutat = (be) => {
+    $('kezdo-kereses-doboz').hidden = !be;
+    $('kereses-gomb').setAttribute('aria-expanded', String(be));
+    if (be) $('kezdo-kereses').focus();
+    else { $('kezdo-kereses').value = ''; kezdoKereses(); }
+  };
+  $('kereses-gomb').addEventListener('click', () => keresesMutat($('kezdo-kereses-doboz').hidden));
+  $('kezdo-kereses').addEventListener('blur', () => setTimeout(() => {
+    if (!$('kezdo-kereses').value.trim() && !$('kezdo-kereses-doboz').contains(document.activeElement)) keresesMutat(false);
+  }, 150));
+  // új feladat a „+” gombbal: a gyors mező csak ilyenkor látszik
+  $('gyors-nyit').addEventListener('click', () => {
+    const f = $('gyors-feladat');
+    f.hidden = !f.hidden;
+    $('gyors-nyit').setAttribute('aria-expanded', String(!f.hidden));
+    if (!f.hidden) $('gyors-feladat-mezo').focus();
+    else { $('gyors-feladat-mezo').value = ''; $('gyors-elonezet').innerHTML = ''; }
+  });
   $('gyors-feladat-mezo').addEventListener('input', gyorsElonezet);
   $('gyors-feladat').addEventListener('submit', gyorsFelvetel);
   $('nezet-kezdolap').addEventListener('click', (ev) => {
     if (ev.target.closest('[data-kezdo-mind]')) { allapot.kezdoMind = !allapot.kezdoMind; megjelenitKezdolap(); return; }
+    if (ev.target.closest('[data-kezdo-lejart]')) { allapot.kezdoLejart = !allapot.kezdoLejart; megjelenitKezdolap(); return; }
     const lz = ev.target.closest('[data-lezar-kesz]');
     if (lz) { ajanlatAllapotAllit(lz.dataset.lezarKesz, 'kesz'); return; }
     const d = ev.target.closest('[data-dontes]');
