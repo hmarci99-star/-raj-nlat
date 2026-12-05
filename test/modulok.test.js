@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALAP_MODULOK, modulLista, valasztottModulok, modulJavaslat, modulRovidNev } from '../src/modulok.js';
-import { ugyfelAjanlatHtml } from '../src/sablonok.js';
+import { ugyfelAjanlatHtml, menetLepesek } from '../src/sablonok.js';
 import { ajanlat } from '../src/arak.js';
 
 test('az alapmodulok: 7 modul, mindegyikben leírás, tartalmazza és nem tartalmazza', () => {
@@ -50,7 +50,9 @@ test('ügyfélajánlat modulokkal: a munka tartalma a modulokból, a bevezetőbe
   const h = ugyfelAjanlatHtml(a, adatok, { modulok });
   assert.match(h, /Víz alapszerelés \(burkolás előtt\)/);
   assert.match(h, /Nem tartalmazza</);
-  assert.match(h, /class="ny2-menet"/); // a munka menete sáv (2+ modul)
+  assert.match(h, /class="ny2-mt"/); // a munka menete metróvonal (2+ modul)
+  assert.match(h, /Burkolás, festés/); // alapszerelés és szerelvényezés között a burkolás
+  assert.match(h, /A munka menete és tartalma/);
   assert.match(h, /data-ny-ikon[^>]*stroke="#1f4f8f"/); // ikon a választott színnel
   assert.match(h, /a vezetékek nyomáspróbája/);
   assert.match(h, /a következő munkákat tartalmazza: víz alapszerelés és szerelvényezés\./);
@@ -66,4 +68,13 @@ test('ikon színe a kézzel átírt ajánlatban is követi a színválasztást',
   const uj = ny2StilusCsere(h, { pdfSzin: '#1f7a55' });
   assert.match(uj, /stroke="#1f7a55"/);
   assert.doesNotMatch(uj, /stroke="#1f4f8f"/);
+});
+
+test('menetLepesek: szakaszok, a burkolás a burkolás előtti és utáni munka közé kerül', () => {
+  const l = modulLista();
+  const m = valasztottModulok('viz-alap,padlofutes,szerelvenyezes,atadas', l);
+  assert.deepEqual(menetLepesek(m).map((x) => [x.szam, x.fazis]), [[1, 'elotte'], [2, 'elotte'], [null, 'masok'], [3, 'utana'], [4, 'vege']]);
+  assert.equal(menetLepesek(m, false).length, 4);
+  // nincs burkolás utáni munka: nincs burkolás, a szakasz neve "Kivitelezés"
+  assert.deepEqual(menetLepesek(valasztottModulok('kazanhaz,atadas', l)).map((x) => x.fazis), ['kivitelezes', 'vege']);
 });

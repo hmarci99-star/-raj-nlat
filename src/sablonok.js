@@ -355,6 +355,33 @@ export function nyIkon(nev, szin) {
 // A kézzel átírt ajánlatnál is cserélődik a szín (a fejléc stílusa és az ikonok vonala).
 export const ny2StilusCsere = (html, v) => String(html).replace(/<article class="ny2[^"]*"(?: style="[^"]*")?>/, ny2Nyito(v))
   .replace(/(<svg class="ny2-ikon" data-ny-ikon[^>]*?stroke=")[^"]*"/g, `$1${ny2Szin(v)}"`);
+// A munka menete metróvonalként: állomások (ikon + sorszám) egy vonalon, nyilakkal; fölötte a szakaszok.
+// A szakasz a modul helyéből adódik (a 7. hely előtt burkolás előtti, 7–9 között burkolás utáni, utána befejezés);
+// ha van burkolás előtti és utáni munka is, közéjük kerül a burkolás (más szakember, nem része az ajánlatnak).
+export const MENET_FAZISOK = { elotte: 'Burkolás előtt', kivitelezes: 'Kivitelezés', masok: 'Más szakember', utana: 'Burkolás után', vege: 'Befejezés' };
+export function menetLepesek(modulok, burkolas = true) {
+  const fazis = (m) => (m.sorrend < 7 ? 'elotte' : m.sorrend < 9 ? 'utana' : 'vege');
+  const l = modulok.map((m, i) => ({ ikon: m.ikon, nev: nagyKezdo(modulRovidNev(m)), szam: i + 1, fazis: fazis(m) }));
+  const elso = l.findIndex((x) => x.fazis === 'utana');
+  if (burkolas && elso > 0 && l.slice(0, elso).some((x) => x.fazis === 'elotte')) {
+    l.splice(elso, 0, { ikon: 'kalapacs', nev: 'Burkolás, festés', szam: null, fazis: 'masok', masok: true });
+  }
+  if (!l.some((x) => x.fazis === 'utana' || x.masok)) for (const x of l) if (x.fazis === 'elotte') x.fazis = 'kivitelezes';
+  return l;
+}
+function menetHtml(modulok, szin, burkolas) {
+  const l = menetLepesek(modulok, burkolas);
+  const fazisok = [];
+  l.forEach((x, i) => { if (fazisok.at(-1)?.f === x.fazis) fazisok.at(-1).db += 1; else fazisok.push({ f: x.fazis, db: 1, kezd: i + 1 }); });
+  const racs = `grid-template-columns: repeat(${l.length}, minmax(0, 1fr))`;
+  return `<div class="ny2-mt">
+      <div class="ny2-mt-fazis" style="${racs}">${fazisok.map((f) => `<div class="${f.f === 'masok' ? 'm' : ''}" style="grid-column: ${f.kezd} / span ${f.db}">${escape(MENET_FAZISOK[f.f])}</div>`).join('')}</div>
+      <div class="ny2-mt-sor" style="${racs}">${l.map((x, i) => `<div class="ny2-mt-all${x.masok ? ' m' : ''}">
+        <div class="ny2-mt-kor">${nyIkon(x.ikon, x.masok ? '#8a94a3' : szin)}${x.szam ? `<span class="ny2-mt-szam">${x.szam}</span>` : ''}</div>
+        ${i < l.length - 1 ? `<span class="ny2-mt-kot${x.masok || l[i + 1].masok ? ' m' : ''}"><i></i><b></b></span>` : ''}
+        <div class="ny2-mt-nev">${escape(x.nev)}</div>${x.masok ? '<div class="ny2-mt-al">nem része az ajánlatnak</div>' : ''}</div>`).join('')}</div>
+    </div>`;
+}
 const UTEM_IKON = { alap: 'cso', viz: 'cso', szer: 'csaptelep', futes: 'radiator', egyeb: 'csavarkulcs' };
 const nagyKezdo = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -438,8 +465,8 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${osszegElol ? osszesito : ''}
 
     ${modulok.length ? `<section class="ny2-szakasz ny2-modulok">
-      <h2><span>1</span>A munka tartalma</h2>
-      ${modulok.length > 1 ? `<ol class="ny2-menet">${modulok.map((m, i) => `<li><span class="ny2-menet-ikon">${nyIkon(m.ikon, szin)}</span><span class="ny2-menet-szam">${i + 1}.</span><span class="ny2-menet-nev">${escape(nagyKezdo(modulRovidNev(m)))}</span></li>`).join('')}</ol>` : ''}
+      <h2><span>1</span>${modulok.length > 1 ? 'A munka menete és tartalma' : 'A munka tartalma'}</h2>
+      ${modulok.length > 1 ? menetHtml(modulok, szin, aj.menetBurkolas !== 'nem') : ''}
       ${modulok.map((m, i) => `<div class="ny2-utem ny2-modul">
         <div class="ny2-modul-fej"><span class="ny2-modul-ikon">${nyIkon(m.ikon, szin)}</span>
           <div>${modulok.length > 1 ? `<span class="ny2-modul-lepes">${i + 1}. lépés</span>` : ''}<h3>${escape(m.cim)}</h3></div></div>

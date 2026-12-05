@@ -2916,6 +2916,7 @@ function megjelenitModulValaszto() {
         <span class="muted">${escape(m.leiras || '')}</span></span></label>
         <button type="button" class="link-gomb modul-szerk" data-modul-szerk="${m.kod}" aria-label="Szöveg szerkesztése: ${escape(m.cim)}">${ikon('ceruza')}</button></div>`;
     }).join('')}</div>
+    ${valasztott.length > 1 ? `<label class="check modul-burkolas"><input type="checkbox" data-menet-burkolas${adatokForm.elements['ajanlat.menetBurkolas'].value !== 'nem' ? ' checked' : ''}><span>A munka menetében a burkolás (más szakember) is látszódjon</span></label>` : ''}
     <div class="modul-lab"><button type="button" class="kicsi button" data-modul-uj data-ikon="plusz">Saját modul</button>
       ${valasztott.length ? `<button type="button" class="link-gomb" data-modul-mind-ki>Kijelölés törlése</button>` : ''}</div></div>`;
   ikonozas();
@@ -2981,6 +2982,13 @@ function megjelenitModulBeallitas() {
 
 function modulEsemenyek() {
   $('modul-valaszto').addEventListener('change', (ev) => {
+    const mb = ev.target.closest('[data-menet-burkolas]');
+    if (mb) {
+      adatokForm.elements['ajanlat.menetBurkolas'].value = mb.checked ? '' : 'nem';
+      adatokForm.dispatchEvent(new Event('input'));
+      megjelenitKimenetek();
+      return;
+    }
     const cb = ev.target.closest('[data-modul]');
     if (!cb) return;
     const lista = modulKodok().filter((k) => k !== cb.dataset.modul);
@@ -3539,7 +3547,7 @@ function munkaBetoltes(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', telefon: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', kezdesIdo: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   $('bolt-valasz').value = '';

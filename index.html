@@ -942,6 +942,7 @@
       background: var(--ok-bg); color: var(--ok); vertical-align: 2px; }
     .modul-jel.sajat { background: var(--accent-soft); color: var(--accent); }
     .modul-javasolt-gomb { width: 100%; margin: 0 0 8px; text-align: left; }
+    .modul-burkolas { margin: 8px 0 0; font-size: .88rem; }
     .modul-lab { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
     .mj-opcio.valasztva { border-color: var(--accent); background: var(--accent-soft); }
     .ny2-papir.szerkesztheto [data-ossz] { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; border-radius: 4px; }
@@ -975,12 +976,24 @@
     .ny2 ul { margin: 3px 0 0; padding-left: 18px; }
     /* ajánlat-modulok: ikon a munkafolyamatra, a munka menete sávban, tartalmazza / nem tartalmazza két oszlopban */
     .ny2-ikon { display: block; width: 22px; height: 22px; }
-    .ny2-menet { list-style: none; margin: 4px 0 10px; padding: 0; display: flex; gap: 4px; position: relative; }
-    .ny2-menet li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; position: relative; margin: 0; }
-    .ny2-menet li:not(:last-child)::after { content: ''; position: absolute; top: 19px; left: calc(50% + 22px); right: calc(-50% + 20px); border-top: 2px dotted var(--ny-kek); opacity: .45; }
-    .ny2-menet-ikon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--ny-halvany); border: 1.5px solid var(--ny-kek); }
-    .ny2-menet-szam { font-size: 7.5pt; font-weight: 800; color: var(--ny-kek); margin-top: 2px; }
-    .ny2-menet-nev { font-size: 8pt; line-height: 1.2; color: #1c2430; overflow-wrap: anywhere; }
+    /* a munka menete: metróvonal (a vonal a kör közepén: kör 46px → közép 23px; az összekötő 14px magas, a közepén a vonal és a nyíl) */
+    .ny2-mt { margin: 6px 0 14px; }
+    .ny2-mt-fazis { display: grid; column-gap: 6px; margin-bottom: 8px; }
+    .ny2-mt-fazis div { font-size: 7.5pt; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ny-kek); text-align: center; padding-bottom: 4px; border-bottom: 2px solid var(--ny-kek); }
+    .ny2-mt-fazis div.m { color: var(--ny-szurke); border-bottom-style: dashed; }
+    .ny2-mt-sor { display: grid; column-gap: 6px; }
+    .ny2-mt-all { display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; min-width: 0; }
+    .ny2-mt-kor { width: 46px; height: 46px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 3.5px solid var(--ny-kek); display: grid; place-items: center; position: relative; z-index: 1; }
+    .ny2-mt-all.m .ny2-mt-kor { border: 3px dashed #a7b0bc; background: #f5f6f8; }
+    .ny2-mt-szam { position: absolute; top: -7px; right: -9px; width: 20px; height: 20px; border-radius: 50%; background: var(--ny-kek); color: #fff; font-size: 8.5pt; font-weight: 800; line-height: 20px; text-align: center; }
+    .ny2-mt-kot { position: absolute; top: 16px; height: 14px; left: calc(50% + 23px); width: calc(100% + 6px - 46px); display: flex; align-items: center; }
+    .ny2-mt-kot i { flex: 1; height: 0; border-top: 4px solid var(--ny-kek); }
+    .ny2-mt-kot b { flex: none; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid var(--ny-kek); margin-left: -1px; }
+    .ny2-mt-kot.m i { border-top: 4px dashed #a7b0bc; }
+    .ny2-mt-kot.m b { border-left-color: #a7b0bc; }
+    .ny2-mt-nev { margin-top: 6px; font-size: 8.5pt; font-weight: 700; line-height: 1.2; color: #1c2430; overflow-wrap: anywhere; }
+    .ny2-mt-all.m .ny2-mt-nev { color: var(--ny-szurke); }
+    .ny2-mt-al { font-size: 7pt; color: var(--ny-szurke); line-height: 1.2; margin-top: 1px; }
     .ny2-modul-fej { display: flex; align-items: center; gap: 10px; }
     .ny2-modul-ikon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--ny-halvany); }
     .ny2-modul-ikon .ny2-ikon { width: 24px; height: 24px; }
@@ -1056,8 +1069,7 @@
     @media (max-width: 480px) {
       /* csak a képernyős előnézetben; a PDF mindig A4-es elrendezésű */
       .ny2-papir .ny2-fej { flex-direction: column; } .ny2-papir .ny2-cim { text-align: left; } .ny2-papir .ny2-cim dl div { justify-content: flex-start; }
-      .ny2-papir .ny2-modul-oszlopok { grid-template-columns: 1fr; } .ny2-papir .ny2-menet { flex-wrap: wrap; row-gap: 8px; }
-      .ny2-papir .ny2-menet li { flex: 0 0 calc(25% - 4px); } .ny2-papir .ny2-menet li::after { display: none; }
+      .ny2-papir .ny2-modul-oszlopok { grid-template-columns: 1fr; } .ny2-papir .ny2-mt { min-width: 560px; } /* a vonal oldalra görgethető */
       .ny2-papir .ny2-felek { flex-direction: column; } .ny2-papir .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; } .ny2-papir .ny2-rcs ul { grid-template-columns: 1fr; }
     }
     .pdf-render, .pdf-render * { color-scheme: light; }
@@ -1439,6 +1451,7 @@
       <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
       <input type="hidden" form="adatok" name="ajanlat.munkaLeiras">
       <input type="hidden" form="adatok" name="ajanlat.modulok">
+      <input type="hidden" form="adatok" name="ajanlat.menetBurkolas">
       <div id="modul-valaszto"></div>
       <div id="munka-javaslat"></div>
       <div id="ugyfel"></div>
@@ -1676,6 +1689,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1265561521"></script>
+<script type="module" src="dist/app.js?v=e9bfcf212f"></script>
 </body>
 </html>
