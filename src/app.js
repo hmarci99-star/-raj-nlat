@@ -5264,7 +5264,7 @@ function megjelenitAjanlatok() {
           <span class="ak-mikor${elf && !ido ? ' ak-hiany' : ''}">${escape(mikor)}</span>
           ${r.cim ? `<span class="ak-hely">${escape(r.cim)}</span>` : ''}</span>
         <span class="ak-jobb"><span class="ak-osszeg ak-profit-fo" title="${r.utokalk ? 'Valós profit (utókalkuláció)' : 'Profit'}">${r.utokalk ? '<span class="valos-cimke">valós</span> ' : ''}${penz(profit(valosOsszeg(r)))}</span>
-          <span class="ak-vegosszeg">végösszeg ${penz(valosOsszeg(r).vegosszeg ?? 0)}</span>${allapotCimke(r.allapot)}</span>
+          <span class="ak-vegosszeg">végösszeg ${penz(valosOsszeg(r).vegosszeg ?? 0)}</span>${['elfogadva', 'elkuldve', 'elutasitva'].includes(r.allapot) ? '' : allapotCimke(r.allapot)}</span>
       </button>
     </li>`;
   };

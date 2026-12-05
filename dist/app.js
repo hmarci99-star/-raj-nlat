@@ -797,7 +797,7 @@ ${e}
           <span class="ak-mikor${u&&!c?" ak-hiany":""}">${m(z)}</span>
           ${d.cim?`<span class="ak-hely">${m(d.cim)}</span>`:""}</span>
         <span class="ak-jobb"><span class="ak-osszeg ak-profit-fo" title="${d.utokalk?"Val\xF3s profit (ut\xF3kalkul\xE1ci\xF3)":"Profit"}">${d.utokalk?'<span class="valos-cimke">val\xF3s</span> ':""}${$(me(re(d)))}</span>
-          <span class="ak-vegosszeg">v\xE9g\xF6sszeg ${$(re(d).vegosszeg??0)}</span>${Vs(d.allapot)}</span>
+          <span class="ak-vegosszeg">v\xE9g\xF6sszeg ${$(re(d).vegosszeg??0)}</span>${["elfogadva","elkuldve","elutasitva"].includes(d.allapot)?"":Vs(d.allapot)}</span>
       </button>
     </li>`},r=ol(o,C());p("ajanlat-lista").innerHTML=o.length?r.map(d=>{let c=i.ajanlatCsoportAllapot?.[d.kod]??(d.csukva&&!s),u=d.tetelek.reduce((k,z)=>k+me(re(z)),0);return`<li class="ak-csoport">
       <button type="button" class="ak-csoport-fej" data-ak-csoport="${d.kod}" aria-expanded="${!c}">
