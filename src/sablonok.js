@@ -155,7 +155,7 @@ const ANYAG_CSOPORTOK = [
     leiras: () => 'csőtartók, rögzítők, tömítő- és segédanyagok', gyartoNelkul: true },
   { kod: 'viz', cim: 'Vízvezeték', minta: /rautitan|stabil|\bpx\b|\brx\+?\b|pex|otretegu|cso\b|cső|toldo|t-idom|konyok|falikorong|menetes|kozcsavar|csaphosszabbito|hollandi|csatlakozo|idom/,
     leiras: (n) => (/rautitan|stabil|otretegu|pex|\/al\//.test(n)
-      ? `ötrétegű, alumínium betétes műanyag csövek préselt kötésekkel – nem rozsdásodik, nem vízkövesedik, falba építve is hosszú élettartamú`
+      ? `ötrétegű, alumínium betétes műanyag csövek préselt kötésekkel`
       : 'a hideg- és melegvíz-vezeték csövei és kötőelemei') },
 ];
 // A márka eredete és minősége az ügyfélnek (a csoport fő gyártójánál).
