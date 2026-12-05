@@ -105,6 +105,29 @@ export const ALAP_MODULOK = [
   },
 ];
 
+// Csomagok: egy koppintással több modul (a gyakori munkatípusok). Saját csomag is menthető a kijelölésből.
+export const ALAP_CSOMAGOK = [
+  { kod: 'furdo', nev: 'Fürdőszoba felújítás', ikon: 'zuhany', modulok: ['viz-alap', 'szerelvenyezes', 'atadas'] },
+  { kod: 'uj-haz', nev: 'Új ház teljes gépészet', ikon: 'haz', modulok: ['kozmu', 'viz-alap', 'padlofutes', 'kazanhaz', 'szerelvenyezes', 'atadas'] },
+  { kod: 'radiatoros', nev: 'Radiátoros fűtés kiépítése', ikon: 'radiator', modulok: ['radiator', 'kazanhaz', 'atadas'] },
+  { kod: 'padlofutes', nev: 'Padlófűtés kiépítése', ikon: 'padlofutes', modulok: ['padlofutes', 'kazanhaz', 'atadas'] },
+  { kod: 'kazancsere', nev: 'Kazáncsere, hőszivattyú', ikon: 'kazan', modulok: ['kazanhaz', 'atadas'] },
+];
+
+// Az érvényes csomaglista: az alapok (az elrejtettek nélkül) és a saját csomagok; csak a létező modulokkal,
+// és csak ha legalább egy modul megmaradt bennük.
+export function csomagLista(beallitas = {}, modulok = modulLista(beallitas)) {
+  const van = new Set(modulok.map((m) => m.kod));
+  const rejtett = new Set(beallitas.rejtettCsomagok ?? []);
+  return [...ALAP_CSOMAGOK.filter((c) => !rejtett.has(c.kod)).map((c) => ({ ...c, alap: true })),
+    ...(beallitas.csomagok ?? []).filter((c) => c?.kod && c.nev).map((c) => ({ ikon: 'csavarkulcs', ...c, alap: false }))]
+    .map((c) => ({ ...c, modulok: (c.modulok ?? []).filter((k) => van.has(k)) }))
+    .filter((c) => c.modulok.length);
+}
+
+// Ugyanaz-e a kijelölés, mint a csomag (sorrendtől függetlenül).
+export const csomagEgyezik = (c, kodok) => c.modulok.length === kodok.length && c.modulok.every((k) => kodok.includes(k));
+
 // A saját modulhoz választható ikonok (a munkafolyamatra utalnak; az ügyfélajánlatban a modul címe mellett).
 export const MODUL_IKONOK = [
   ['csavarkulcs', 'Szerelés (általános)'], ['kalapacs', 'Bontás, vésés'], ['haz', 'Ház, közmű'], ['cso', 'Csővezeték'],

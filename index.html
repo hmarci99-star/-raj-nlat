@@ -942,6 +942,16 @@
       background: var(--ok-bg); color: var(--ok); vertical-align: 2px; }
     .modul-jel.sajat { background: var(--accent-soft); color: var(--accent); }
     .modul-javasolt-gomb { width: 100%; margin: 0 0 8px; text-align: left; }
+    .csomagok { margin: 0 0 10px; }
+    .csomag-cim { display: block; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 5px; }
+    .csomag-sor { display: flex; flex-wrap: wrap; gap: 6px; }
+    .csomag { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 999px; background: var(--card); overflow: hidden; }
+    .csomag.aktiv { border-color: var(--accent); background: var(--accent-soft); }
+    .csomag-gomb { display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px 6px 10px; border: 0; border-radius: 0; background: none; color: var(--text, inherit); font-weight: 600; font-size: .85rem; min-height: 36px; }
+    .csomag-gomb svg { width: 18px; height: 18px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .csomag-db { font-size: .72rem; font-weight: 700; color: var(--muted); background: var(--bg); border-radius: 999px; padding: 0 6px; }
+    .csomag-torol { border: 0; background: none; color: var(--muted); padding: 0 10px 0 4px; font-size: 1.1rem; min-height: 36px; border-radius: 0; }
+    .csomag-uj { border: 1px dashed var(--accent); border-radius: 999px; color: var(--accent); padding: 6px 12px; }
     .modul-burkolas { margin: 8px 0 0; font-size: .88rem; }
     .modul-lab { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
     .mj-opcio.valasztva { border-color: var(--accent); background: var(--accent-soft); }
@@ -1689,6 +1699,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=13de26e158"></script>
+<script type="module" src="dist/app.js?v=90bcb3dfd5"></script>
 </body>
 </html>

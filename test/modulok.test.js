@@ -78,3 +78,17 @@ test('menetLepesek: szakaszok, a burkolás a burkolás előtti és utáni munka 
   // nincs burkolás utáni munka: nincs burkolás, a szakasz neve "Kivitelezés"
   assert.deepEqual(menetLepesek(valasztottModulok('kazanhaz,atadas', l)).map((x) => x.fazis), ['kivitelezes', 'vege']);
 });
+
+test('csomagok: alap és saját, rejtés, csak létező modulokkal', async () => {
+  const { csomagLista, csomagEgyezik, ALAP_CSOMAGOK } = await import('../src/modulok.js');
+  assert.ok(ALAP_CSOMAGOK.some((c) => c.nev === 'Fürdőszoba felújítás'));
+  const b = { rejtett: ['kozmu'], rejtettCsomagok: ['kazancsere'], csomagok: [{ kod: 'c1', nev: 'Konyha', modulok: ['viz-alap', 'torolt-modul'] }, { kod: 'c2', nev: 'Üres', modulok: ['nincs'] }] };
+  const l = csomagLista(b);
+  assert.ok(!l.some((c) => c.kod === 'kazancsere'));
+  assert.ok(!l.find((c) => c.kod === 'uj-haz').modulok.includes('kozmu')); // az elrejtett modul kimarad
+  assert.deepEqual(l.find((c) => c.kod === 'c1').modulok, ['viz-alap']);
+  assert.ok(!l.some((c) => c.kod === 'c2'));
+  const furdo = l.find((c) => c.kod === 'furdo');
+  assert.ok(csomagEgyezik(furdo, ['atadas', 'viz-alap', 'szerelvenyezes']));
+  assert.ok(!csomagEgyezik(furdo, ['viz-alap', 'atadas']));
+});
