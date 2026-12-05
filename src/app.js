@@ -207,6 +207,7 @@ function nezetValtas(nev, gorget = true) {
   else allapot.szefNyitva = false; // a Széfből kilépve újra takarva
   for (const g of document.querySelectorAll('[data-penz]')) g.setAttribute('aria-pressed', String(g.dataset.penz === nev));
   $('kereses-gomb').hidden = nev !== 'kezdolap'; // a Kezdőlapon helyette a nagyító: keresés
+  $('felvetel-gomb').hidden = nev !== 'ajanlatok'; // az Ajánlatoknál egy kis +: ajánlat felvétele
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
   document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'ajanlat'].includes(nev));
@@ -2422,47 +2423,10 @@ function gnaptarAllapotFrissites(uzenet = '') {
   kiir('gnaptar-allapot', uzenet || (!be ? 'Add meg a kliensazonosítót.' : vanToken() ? 'Csatlakozva.' : 'Nincs csatlakozva.'));
 }
 
-// Az Ajánlatok oldal naptár kártyája: a következő 7 nap eseményei (az app által felvittek kiemelve, rákoppintva nyílik az ajánlat).
-function megjelenitNaptarKartya() {
-  const kartya = $('naptar-kartya');
-  kartya.hidden = !gnaptarBe();
-  if (kartya.hidden) return;
-  const fej = (gomb) => `<div class="naptar-fej"><h2 class="kartya-fej"><span class="fej-ikon">${ikon('naptar')}</span>Naptár <span class="muted">– következő 7 nap</span></h2>${gomb}</div>`;
-  if (!vanToken()) {
-    kartya.innerHTML = `${fej('')}<p class="muted" style="margin:4px 0 8px">${escape(naptarCache.hiba || 'A Google Naptár eseményeihez csatlakozz (kb. egy óráig érvényes).')}</p>
-      <div class="actions kicsi-gombok"><button type="button" class="kicsi" data-gnaptar="csatlakozas" data-ikon="naptar">Csatlakozás a Google Naptárhoz</button></div>`;
-    ikonozas();
-    return;
-  }
-  const ajanlatIdk = new Set(allapot.ajanlatok.map((r) => r.id));
-  const napok = napokraBontas(naptarCache.esemenyek, maNap(), 7);
-  const napNev = (nap) => {
-    const d = new Date(`${nap}T12:00:00`);
-    const holnap = new Date(); holnap.setDate(holnap.getDate() + 1);
-    const elo = nap === maNap() ? 'Ma, ' : nap === `${holnap.getFullYear()}-${String(holnap.getMonth() + 1).padStart(2, '0')}-${String(holnap.getDate()).padStart(2, '0')}` ? 'Holnap, ' : '';
-    return elo + new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(d);
-  };
-  const sor = (e) => {
-    const { kezd, vege, egesznapos } = esemenyIdo(e);
-    const ido = egesznapos ? 'egész nap' : `${oraPerc(kezd)}–${oraPerc(vege)}`;
-    const sajat = e.extendedProperties?.private?.arajanlatId;
-    const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(e.summary || '(nincs cím)')}${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}</span>`;
-    return sajat && ajanlatIdk.has(sajat)
-      ? `<li><button type="button" class="naptar-esemeny sajat" data-teendo-nyit="${escape(sajat)}" title="Az ajánlat megnyitása">${belso}</button></li>`
-      : `<li><div class="naptar-esemeny">${belso}</div></li>`;
-  };
-  kartya.innerHTML = `${fej('<button type="button" class="kicsi button" data-gnaptar="frissites">Frissítés</button>')}
-    ${naptarCache.hiba ? `<p class="error">${escape(naptarCache.hiba)}</p>` : ''}
-    ${napok.length ? `<div class="naptar-napok">${napok.map((n) => `<div class="naptar-nap${n.nap === maNap() ? ' ma' : ''}"><h3>${escape(napNev(n.nap))}</h3>
-      <ul>${n.esemenyek.map(sor).join('')}</ul></div>`).join('')}</div>`
-      : `<p class="muted" style="margin:4px 0 0">${naptarCache.mikor ? 'A következő 7 napban nincs esemény.' : 'Betöltés…'}</p>`}`;
-}
-
 async function naptarBetoltes(eroltetett = false) {
-  if (!gnaptarBe()) { megjelenitNaptarKartya(); return; }
-  if (!vanToken()) { megjelenitNaptarKartya(); return; }
-  if (!eroltetett && Date.now() - naptarCache.mikor < 120000) { megjelenitNaptarKartya(); return; }
-  megjelenitNaptarKartya();
+  if (!gnaptarBe()) return;
+  if (!vanToken()) return;
+  if (!eroltetett && Date.now() - naptarCache.mikor < 120000) return;
   const tol = new Date(`${maNap()}T00:00:00`);
   const ig = new Date(tol.getFullYear(), tol.getMonth(), tol.getDate() + 7);
   try {
@@ -2470,7 +2434,6 @@ async function naptarBetoltes(eroltetett = false) {
   } catch (err) {
     naptarCache = { ...naptarCache, mikor: 0, hiba: err instanceof BelepesKell ? 'Lejárt a belépés, csatlakozz újra.' : err.message };
   }
-  megjelenitNaptarKartya();
   gnaptarAllapotFrissites();
 }
 
@@ -2489,7 +2452,6 @@ async function gnaptarCsatlakozas() {
   } catch (err) {
     naptarCache.hiba = err.message;
     gnaptarAllapotFrissites(err.message);
-    megjelenitNaptarKartya();
     return false;
   }
 }
@@ -2674,7 +2636,6 @@ function gnaptarEsemenyek() {
     ment(GNAPTAR_KULCS, { clientId: $('gnaptar-client').value.trim(), naptarId: $('gnaptar-naptar').value.trim() });
     gnaptarAllapotFrissites();
     naptarCache = { mikor: 0, esemenyek: [], hiba: '' };
-    megjelenitNaptarKartya();
     naptarFrissites();
     if (gnaptarBe()) gisElotoltes().catch(() => {});
   };
@@ -2685,16 +2646,10 @@ function gnaptarEsemenyek() {
     kijelentkezes();
     naptarCache = { mikor: 0, esemenyek: [], hiba: '' };
     gnaptarAllapotFrissites('Kijelentkezve.');
-    megjelenitNaptarKartya();
   });
   $('gnaptar-mentes').addEventListener('click', gnaptarMentes);
   $('gnaptar-torles').addEventListener('click', gnaptarTorles);
-  $('naptar-kartya').addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-gnaptar]');
-    if (!b) return;
-    if (b.dataset.gnaptar === 'csatlakozas') gnaptarCsatlakozas();
-    else naptarBetoltes(true);
-  });
+
   // Ha korábban már csatlakozott, a lejárt token helyett az első koppintásra csendben újat kér
   // (a felugró ablakhoz koppintás kell; a beleegyezést nem kérdezi újra, magától bezárul).
   let csendesUtolso = 0;

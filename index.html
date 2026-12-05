@@ -686,8 +686,6 @@
     .gnaptar-lepesek code { font-size: .82rem; overflow-wrap: anywhere; }
     .gnaptar-utkozes { margin: 6px 0 0; font-size: .88rem; }
     .gnaptar-utkozes ul { margin: 4px 0 0; padding-left: 18px; }
-    .naptar-fej { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .naptar-napok { display: grid; gap: 8px; margin-top: 6px; }
     .naptar-nap h3 { margin: 0 0 2px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
     .naptar-nap.ma h3 { color: var(--accent); }
     .naptar-nap ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -1273,6 +1271,8 @@
     <h1 id="oldal-cim">Árajánlat</h1>
     <button type="button" class="menu-gomb kereses-gomb" id="kereses-gomb" aria-label="Keresés" aria-expanded="false" aria-controls="kezdo-kereses-doboz" title="Keresés" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    <button type="button" class="menu-gomb kereses-gomb" id="felvetel-gomb" data-regi-uj aria-label="Ajánlat felvétele (kész ajánlat PDF-ből vagy kézzel)" title="Ajánlat felvétele" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" class="menu-gomb szin-gomb" id="szin-gomb" aria-label="Világosság" title="Világosság: automatikus / napfény / sötét"></button>
     <button type="button" class="menu-gomb haz-gomb" id="haz-gomb" aria-label="Szerkesztés bezárása" title="Bezárás (a munka mentve marad)" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1652,17 +1652,8 @@
 
   <!-- 5. Ajánlatok -->
   <div class="nezet" id="nezet-ajanlatok" hidden>
-    <div class="nezet-fej">
-      <div class="nezet-fej-szoveg">
-        <h2 class="nezet-cim">Ajánlatok</h2>
-        <p class="nezet-leiras">Az elmentett ajánlatok és állapotuk, a napi teendők.</p>
-      </div>
-      <div class="fej-gombok">
-        <button type="button" class="kicsi button" data-regi-uj data-ikon="feltolt">Ajánlat felvétele</button>
-      </div>
-    </div>
+    <h2 class="vh">Ajánlatok</h2>
     <section class="kartya teendok-kartya" id="teendok-kartya" hidden></section>
-    <section class="kartya naptar-kartya" id="naptar-kartya" hidden></section>
     <label class="ajanlat-kereses" id="ajanlat-kereses-sor" hidden><span class="vh">Keresés az ajánlatok között</span>
       <input type="search" id="ajanlat-kereses" placeholder="Keresés: név, cím, ajánlatszám" autocomplete="off"></label>
     <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
@@ -1878,6 +1869,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=5b40185023"></script>
+<script type="module" src="dist/app.js?v=a4da05d149"></script>
 </body>
 </html>
