@@ -187,6 +187,7 @@ function nezetValtas(nev, gorget = true) {
   const ful = document.querySelector(`.ful[data-nezet="${nev}"]`);
   const cim = ful ? [...ful.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '';
   kiir('oldal-cim', nev === 'adatlap' ? 'Ügyfél' : cim || 'Árajánlat');
+  if (['projekt', 'anyag', 'ajanlat'].includes(nev)) szerkesztesCim();
   menuZaras();
   szakaszOsszegzes();
   if (nev === 'ajanlatok') naptarBetoltes();
@@ -318,7 +319,7 @@ function nezetek() {
   $('also-menu').addEventListener('click', (ev) => {
     const t = ev.target.closest('[data-tab]');
     if (!t) return;
-    if (t.dataset.tab === 'tobb') { (document.body.classList.contains('menu-nyitva') ? menuZaras() : menuNyitas()); return; }
+    if (t.dataset.tab === 'tobb') { nezetValtas('beallitasok'); return; }
     nezetValtas(t.dataset.tab === 'penz' ? (allapot.penzFul ?? 'bevetel') : t.dataset.tab);
   });
   for (const g of document.querySelectorAll('[data-penz]')) g.addEventListener('click', () => nezetValtas(g.dataset.penz));
@@ -334,7 +335,11 @@ function nezetek() {
   }
   jelvenyMasolas();
   $('menu-bezar').addEventListener('click', menuZaras);
-  $('haz-gomb').addEventListener('click', () => nezetValtas('kezdolap'));
+  // a szerkesztés bezárása: a mentett ajánlatnál vissza az adatlapjára, különben a Kezdőlapra (a munka megmarad)
+  $('haz-gomb').addEventListener('click', () => {
+    const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+    if (r) adatlapNyitas(r.id); else nezetValtas('kezdolap');
+  });
   $('also-kuldes').addEventListener('click', () => $('ajanlat-kesz').click());
   kinezetInit();
   $('also-tovabb').addEventListener('click', (ev) => nezetValtas(ev.currentTarget.dataset.cel));
@@ -3714,8 +3719,16 @@ function allapotValasztoHtml(r) {
 
 const allapotCimke = (kod) => `<span class="allapot allapot-${allapotAdat(kod).csoport}">${allapotAdat(kod).nev}</span>`;
 
+// Szerkesztés közben a fejlécben az ügyfél neve (melyik ajánlaton dolgozol).
+function szerkesztesCim() {
+  if (!['projekt', 'anyag', 'ajanlat'].some((n) => !$(`nezet-${n}`).hidden)) return;
+  const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+  kiir('oldal-cim', olvasAdatok().ugyfel.nev || r?.ugyfel || 'Új ajánlat');
+}
+
 // Az Ajánlat lépés tetején: mentve van-e, milyen állapotban.
 function megjelenitAjanlatAllapot() {
+  szerkesztesCim();
   const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
   // A Projekt lépés tetején: melyik ajánlaton dolgozol.
   const u = olvasAdatok().ugyfel;

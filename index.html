@@ -271,6 +271,7 @@
     .kereses-gomb svg { stroke-linejoin: round; }
     .szin-valaszto { margin-top: 10px; }
     .haz-gomb svg { stroke-linejoin: round; }
+    body:not(.osszegek-nelkul) #oldal-cim { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
     /* ---- Alsó sáv: az aktuális ajánlat összegei ---- */
     body.osszegek-nelkul .also-osszeg { display: none; }
@@ -1271,8 +1272,8 @@
     <button type="button" class="menu-gomb kereses-gomb" id="kereses-gomb" aria-label="Keresés" aria-expanded="false" aria-controls="kezdo-kereses-doboz" title="Keresés" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     <button type="button" class="menu-gomb szin-gomb" id="szin-gomb" aria-label="Világosság" title="Világosság: automatikus / napfény / sötét"></button>
-    <button type="button" class="menu-gomb haz-gomb" id="haz-gomb" aria-label="Kezdőlap" title="Kezdőlap" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
+    <button type="button" class="menu-gomb haz-gomb" id="haz-gomb" aria-label="Szerkesztés bezárása" title="Bezárás (a munka mentve marad)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <nav class="lepesjelzo" id="lepesjelzo" aria-label="Az ajánlat lépései">
     <button type="button" data-lepes="projekt"><span class="lj-pont">1</span><span class="lj-nev">Projekt</span></button>
@@ -1294,7 +1295,7 @@
   <button type="button" data-tab="ajanlatok"><span class="tab-ikon" data-tab-ikon="aktataska"></span>Ajánlatok<span class="jelveny" data-jelveny-masol="jelveny-ajanlatok"></span></button>
   <button type="button" data-tab="naptar"><span class="tab-ikon" data-tab-ikon="naptar"></span>Naptár</button>
   <button type="button" data-tab="penz"><span class="tab-ikon" data-tab-ikon="vegosszeg"></span>Pénz<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button>
-  <button type="button" data-tab="tobb" aria-controls="fomenu" aria-expanded="false"><span class="tab-ikon tab-tobb" aria-hidden="true"><i></i><i></i><i></i></span>Több</button>
+  <button type="button" data-tab="tobb"><span class="tab-ikon tab-tobb" aria-hidden="true"><i></i><i></i><i></i></span>Több</button>
 </nav>
 <div class="menu-hatter" id="menu-hatter" hidden></div>
 
@@ -1875,6 +1876,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=0d6053b450"></script>
+<script type="module" src="dist/app.js?v=cde1789397"></script>
 </body>
 </html>
