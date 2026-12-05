@@ -17,7 +17,7 @@ import { frissitesFigyeles, frissites } from './frissites.js';
 import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok, gyorsFeladat } from './feladatok.js';
 import { globalKereses, legutobbiAjanlatok } from './kereses.js';
 import { szinkronTeendo } from './gszinkron.js';
-import { ALAP_MODULOK, modulLista, valasztottModulok, modulJavaslat, modulRovidNev } from './modulok.js';
+import { ALAP_MODULOK, MODUL_IKONOK, modulLista, valasztottModulok, modulJavaslat, modulRovidNev } from './modulok.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
@@ -2911,7 +2911,7 @@ function megjelenitModulValaszto() {
     ${hianyzo.length ? `<button type="button" class="kicsi modul-javasolt-gomb" data-modul-javasolt data-ikon="szikra">A projekt alapján javasolt: ${escape(lista.filter((m) => hianyzo.includes(m.kod)).map((m) => modulRovidNev(m)).join(', '))} – bejelölöm</button>` : ''}
     <div class="mj-lista">${lista.map((m) => {
       const be = valasztott.includes(m.kod);
-      return `<div class="mj-opcio modul-opcio${be ? ' valasztva' : ''}"><label class="modul-cimke"><input type="checkbox" data-modul="${m.kod}"${be ? ' checked' : ''}>
+      return `<div class="mj-opcio modul-opcio${be ? ' valasztva' : ''}"><label class="modul-cimke"><input type="checkbox" data-modul="${m.kod}"${be ? ' checked' : ''}><span class="modul-ikon">${ikon(m.ikon ?? 'csavarkulcs')}</span>
         <span><b>${escape(m.cim)}${javasolt.includes(m.kod) ? ' <span class="modul-jel">javasolt</span>' : ''}${m.modositott || !m.alap ? ' <span class="modul-jel sajat">saját</span>' : ''}</b>
         <span class="muted">${escape(m.leiras || '')}</span></span></label>
         <button type="button" class="link-gomb modul-szerk" data-modul-szerk="${m.kod}" aria-label="Szöveg szerkesztése: ${escape(m.cim)}">${ikon('ceruza')}</button></div>`;
@@ -2929,6 +2929,7 @@ function modulAblak(kod = null) {
     cim: kod ? 'Modul szövege' : 'Saját modul',
     leiras: 'Egy mondat arról, mi a munka, majd mit tartalmaz és mit nem. Árat nem tartalmaz. Minden ajánlatra érvényes.',
     torzs: `<label class="mezo"><span>Cím</span><input name="cim" required value="${escape(m.cim)}" placeholder="Pl. Bontás és előkészítés"></label>
+      <label class="mezo"><span>Ikon az ajánlaton</span><select name="ikon">${MODUL_IKONOK.map(([k, n]) => `<option value="${k}"${(m.ikon ?? 'csavarkulcs') === k ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>
       <label class="mezo"><span>Mi a munka? (egy mondat)</span><textarea name="leiras" rows="2">${escape(m.leiras ?? '')}</textarea></label>
       <label class="mezo"><span>Tartalmazza (soronként egy pont)</span><textarea name="tartalmazza" rows="5">${escape(m.tartalmazza.join('\n'))}</textarea></label>
       <label class="mezo"><span>Nem tartalmazza (soronként egy pont)</span><textarea name="nemTartalmazza" rows="4">${escape(m.nemTartalmazza.join('\n'))}</textarea></label>
@@ -2944,7 +2945,7 @@ function modulAblak(kod = null) {
     } } : null,
     mentes: (urlap) => {
       const e = urlap.elements;
-      const uj = { cim: e.cim.value.trim(), leiras: e.leiras.value.trim(), tartalmazza: e.tartalmazza.value.split('\n'), nemTartalmazza: e.nemTartalmazza.value.split('\n') };
+      const uj = { cim: e.cim.value.trim(), ikon: e.ikon.value, leiras: e.leiras.value.trim(), tartalmazza: e.tartalmazza.value.split('\n'), nemTartalmazza: e.nemTartalmazza.value.split('\n') };
       if (!uj.cim) return false;
       if (m.alap) ment(MODUL_KULCS, { ...b, felulirasok: { ...(b.felulirasok ?? {}), [kod]: uj } });
       else {

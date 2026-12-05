@@ -2,6 +2,7 @@
 // Bemenet: az ajanlat() eredménye és az ajánlat adatai (vállalkozó, ügyfél, dátum).
 
 import { modulRovidNev } from './modulok.js';
+import { IKONOK } from './ikonok.js';
 import { SZERELVENY_KODOK } from './munkadij.js';
 import { markaCsoportok, anyagMarka } from './anyaglista.js';
 import { profitOsztas } from './bevetel.js';
@@ -336,10 +337,26 @@ export const PDF_SZINEK = [
 // A nyitó <article> a kinézettel (a kézzel átírt ajánlatnál is ezt cseréljük, így a szín ott is vált).
 export function ny2Nyito(v = {}) {
   const stilus = 'modern';
-  const szin = PDF_SZINEK.some((x) => x.kod === v.pdfSzin) ? v.pdfSzin : PDF_SZINEK[0].kod;
-  return `<article class="ny2 ny2-${stilus}" style="--ny-kek: ${szin}">`;
+  const szin = ny2Szin(v);
+  return `<article class="ny2 ny2-${stilus}" style="--ny-kek: ${szin}; --ny-halvany: ${halvany(szin)}">`;
 }
-export const ny2StilusCsere = (html, v) => String(html).replace(/<article class="ny2[^"]*"(?: style="[^"]*")?>/, ny2Nyito(v));
+// a kiemelő szín halvány árnyalata (hátterekhez): 9% szín, a többi fehér
+function halvany(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((x) => Math.round(255 - (255 - x) * 0.09));
+  return `#${c.map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+const ny2Szin = (v = {}) => (PDF_SZINEK.some((x) => x.kod === v.pdfSzin) ? v.pdfSzin : PDF_SZINEK[0].kod);
+// Ikon az ügyfélajánlatba: a szín attribútumként (a PDF-készítő képként rajzolja az SVG-t, oda a CSS nem ér el).
+export function nyIkon(nev, szin) {
+  const t = IKONOK[nev] ?? IKONOK.csavarkulcs;
+  return `<svg class="ny2-ikon" data-ny-ikon viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${szin}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t}</svg>`;
+}
+// A kézzel átírt ajánlatnál is cserélődik a szín (a fejléc stílusa és az ikonok vonala).
+export const ny2StilusCsere = (html, v) => String(html).replace(/<article class="ny2[^"]*"(?: style="[^"]*")?>/, ny2Nyito(v))
+  .replace(/(<svg class="ny2-ikon" data-ny-ikon[^>]*?stroke=")[^"]*"/g, `$1${ny2Szin(v)}"`);
+const UTEM_IKON = { alap: 'cso', viz: 'cso', szer: 'csaptelep', futes: 'radiator', egyeb: 'csavarkulcs' };
+const nagyKezdo = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const { vallalkozo: v = {}, ugyfel: u = {}, ajanlat: aj = {} } = adatok;
@@ -351,6 +368,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const utemek = utemekJavaslattal(munkaUtemek(a.munkadij, opciok), javaslatok, valasztottMunkak);
   // a kiválasztott ajánlat-modulok (szöveges blokkok): ha vannak, ezek adják a munka tartalmát és a bevezető felsorolását
   const modulok = opciok.modulok ?? [];
+  const szin = ny2Szin(v);
   const munkaNevek = modulok.length ? modulok.map(modulRovidNev)
     : javaslatok.filter((j) => valasztottMunkak.includes(j.kod)).map((j) => j.cim.split(' – ')[0].toLowerCase());
   const tetelesMunka = aj.munkadijTetelesen === 'igen';
@@ -421,18 +439,22 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
 
     ${modulok.length ? `<section class="ny2-szakasz ny2-modulok">
       <h2><span>1</span>A munka tartalma</h2>
-      ${modulok.map((m) => `<div class="ny2-utem ny2-modul">
-        <div class="ny2-utem-fej"><h3>${escape(m.cim)}</h3></div>
+      ${modulok.length > 1 ? `<ol class="ny2-menet">${modulok.map((m, i) => `<li><span class="ny2-menet-ikon">${nyIkon(m.ikon, szin)}</span><span class="ny2-menet-szam">${i + 1}.</span><span class="ny2-menet-nev">${escape(nagyKezdo(modulRovidNev(m)))}</span></li>`).join('')}</ol>` : ''}
+      ${modulok.map((m, i) => `<div class="ny2-utem ny2-modul">
+        <div class="ny2-modul-fej"><span class="ny2-modul-ikon">${nyIkon(m.ikon, szin)}</span>
+          <div>${modulok.length > 1 ? `<span class="ny2-modul-lepes">${i + 1}. lépés</span>` : ''}<h3>${escape(m.cim)}</h3></div></div>
         ${m.leiras ? `<p class="ny2-modul-leiras">${escape(m.leiras)}</p>` : ''}
-        ${m.tartalmazza.length ? `<div class="ny2-modul-cimke">Tartalmazza:</div><ul>${m.tartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul>` : ''}
-        ${m.nemTartalmazza.length ? `<div class="ny2-modul-cimke nem">Nem tartalmazza:</div><ul class="ny2-modul-nem">${m.nemTartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul>` : ''}
+        <div class="ny2-modul-oszlopok">
+        ${m.tartalmazza.length ? `<div><div class="ny2-modul-cimke">Tartalmazza</div><ul class="ny2-modul-igen">${m.tartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul></div>` : ''}
+        ${m.nemTartalmazza.length ? `<div><div class="ny2-modul-cimke nem">Nem tartalmazza</div><ul class="ny2-modul-nem">${m.nemTartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul></div>` : ''}
+        </div>
       </div>`).join('')}
       ${tetelesMunka ? utemek.filter((x) => x.sorok.length).map((x) => `<div class="ny2-utem"><div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3><span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>${munkaTabla(x)}</div>`).join('') : ''}
       ${a.munkadij.osszesen ? `<div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span data-ossz="munkadij">${penz(a.munkadij.osszesen)}</span></div>` : ''}
     </section>` : utemek.length ? `<section class="ny2-szakasz">
       <h2><span>1</span>A munka tartalma</h2>
       ${utemek.map((x) => `<div class="ny2-utem">
-        <div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3>${x.osszeg === null ? '' : `<span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span>`}</div>
+        <div class="ny2-utem-fej"><h3><span class="ny2-utem-ikon">${nyIkon(UTEM_IKON[x.kod] ?? 'csavarkulcs', szin)}</span>${escape(x.cim)}</h3>${x.osszeg === null ? '' : `<span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span>`}</div>
         ${tetelesMunka && x.sorok.length ? munkaTabla(x) : `<ul>${x.pontok.map((pt) => `<li>${escape(pt)}</li>`).join('')}</ul>`}
       </div>`).join('')}
       <div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span data-ossz="munkadij">${penz(a.munkadij.osszesen)}</span></div>

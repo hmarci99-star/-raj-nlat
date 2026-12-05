@@ -4,7 +4,7 @@
 
 export const ALAP_MODULOK = [
   {
-    kod: 'kozmu', sorrend: 2, cim: 'Külső közművek',
+    kod: 'kozmu', ikon: 'haz', sorrend: 2, cim: 'Külső közművek',
     leiras: 'A telken belüli víz- és szennyvízvezeték kiépítése a közműcsatlakozási ponttól a házig.',
     tartalmazza: [
       'az ivóvízvezeték kiépítése a bekötési ponttól a házig',
@@ -18,7 +18,7 @@ export const ALAP_MODULOK = [
     ],
   },
   {
-    kod: 'viz-alap', sorrend: 3, cim: 'Víz alapszerelés (burkolás előtt)',
+    kod: 'viz-alap', ikon: 'cso', sorrend: 3, cim: 'Víz alapszerelés (burkolás előtt)',
     leiras: 'A ház hideg-meleg vízhálózatának és a belső lefolyóknak a kiépítése azokig a pontokig, ahová később a szerelvények kerülnek.',
     tartalmazza: [
       'a hideg és meleg víz gerinc- és ágvezetékei a kiállásokig',
@@ -32,7 +32,7 @@ export const ALAP_MODULOK = [
     ],
   },
   {
-    kod: 'radiator', sorrend: 4, cim: 'Fűtés alapszerelés: radiátoros rendszer',
+    kod: 'radiator', ikon: 'radiator', sorrend: 4, cim: 'Fűtés alapszerelés: radiátoros rendszer',
     leiras: 'A radiátoros fűtés csővezetékeinek kiépítése a kazánháztól a radiátorok helyéig.',
     tartalmazza: [
       'a fűtési vezetékek a kazánháztól a radiátorokig',
@@ -45,7 +45,7 @@ export const ALAP_MODULOK = [
     ],
   },
   {
-    kod: 'padlofutes', sorrend: 5, cim: 'Padlófűtés',
+    kod: 'padlofutes', ikon: 'padlofutes', sorrend: 5, cim: 'Padlófűtés',
     leiras: 'A padlófűtés köreinek kiépítése az aljzat alá, a fűtőcsövek lefektetésével.',
     tartalmazza: [
       'a rendszerlemez (tacker) lefektetése és a fűtőcsövek rögzítése körönként',
@@ -59,7 +59,7 @@ export const ALAP_MODULOK = [
     ],
   },
   {
-    kod: 'kazanhaz', sorrend: 6, cim: 'Kazánházi gépészet',
+    kod: 'kazanhaz', ikon: 'kazan', sorrend: 6, cim: 'Kazánházi gépészet',
     leiras: 'A hőtermelő (gázkazán, vegyes tüzelésű kazán vagy hőszivattyú) vízoldali bekötése a fűtési körökhöz.',
     tartalmazza: [
       'a szivattyúk, szelepek, szűrők és a tágulási tartály beépítése',
@@ -75,7 +75,7 @@ export const ALAP_MODULOK = [
     ],
   },
   {
-    kod: 'szerelvenyezes', sorrend: 8, cim: 'Szerelvényezés (burkolás után)',
+    kod: 'szerelvenyezes', ikon: 'csaptelep', sorrend: 8, cim: 'Szerelvényezés (burkolás után)',
     leiras: 'A kész, burkolt helyiségekben a szerelvények felszerelése és bekötése.',
     tartalmazza: [
       'a WC, a mosdó (csapteleppel) és a mosogató felszerelése',
@@ -90,7 +90,7 @@ export const ALAP_MODULOK = [
     ],
   },
   {
-    kod: 'atadas', sorrend: 9, cim: 'Üzembe helyezés és átadás',
+    kod: 'atadas', ikon: 'atadas', sorrend: 9, cim: 'Üzembe helyezés és átadás',
     leiras: 'A kész rendszer ellenőrzése, indítása és átadása.',
     tartalmazza: [
       'a víz- és fűtési rendszer nyomáspróbája',
@@ -105,6 +105,14 @@ export const ALAP_MODULOK = [
   },
 ];
 
+// A saját modulhoz választható ikonok (a munkafolyamatra utalnak; az ügyfélajánlatban a modul címe mellett).
+export const MODUL_IKONOK = [
+  ['csavarkulcs', 'Szerelés (általános)'], ['kalapacs', 'Bontás, vésés'], ['haz', 'Ház, közmű'], ['cso', 'Csővezeték'],
+  ['szennyviz', 'Lefolyó, szennyvíz'], ['radiator', 'Radiátor'], ['padlofutes', 'Padlófűtés'], ['kazan', 'Kazán'],
+  ['hoszivattyu', 'Hőszivattyú'], ['lang', 'Gáz, láng'], ['bojler', 'Bojler'], ['csaptelep', 'Csaptelep, szerelvény'],
+  ['wc', 'WC'], ['kad', 'Kád'], ['zuhany', 'Zuhany'], ['atadas', 'Átadás, ellenőrzés'],
+];
+
 const tisztaLista = (l) => (Array.isArray(l) ? l : String(l ?? '').split('\n')).map((x) => String(x).replace(/^[\s•\-–*]+/, '').trim()).filter(Boolean);
 
 // Az érvényes modullista: az alapok a saját átírásokkal, a törölt alapok nélkül, a saját modulok a végén.
@@ -113,7 +121,7 @@ export function modulLista(beallitas = {}) {
   const fel = beallitas.felulirasok ?? {};
   const rejtett = new Set(beallitas.rejtett ?? []);
   const alap = ALAP_MODULOK.filter((m) => !rejtett.has(m.kod)).map((m) => ({ ...m, ...(fel[m.kod] ?? {}), kod: m.kod, sorrend: m.sorrend, alap: true, modositott: Boolean(fel[m.kod]) }));
-  const sajat = (beallitas.sajat ?? []).filter((m) => m?.kod && m.cim).map((m, i) => ({ sorrend: 50 + i, ...m, alap: false }));
+  const sajat = (beallitas.sajat ?? []).filter((m) => m?.kod && m.cim).map((m, i) => ({ sorrend: 50 + i, ikon: 'csavarkulcs', ...m, alap: false }));
   return [...alap, ...sajat].map((m) => ({ ...m, tartalmazza: tisztaLista(m.tartalmazza), nemTartalmazza: tisztaLista(m.nemTartalmazza) }))
     .sort((a, b) => a.sorrend - b.sorrend);
 }

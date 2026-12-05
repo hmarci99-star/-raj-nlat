@@ -49,11 +49,21 @@ test('ügyfélajánlat modulokkal: a munka tartalma a modulokból, a bevezetőbe
   const modulok = valasztottModulok('viz-alap,szerelvenyezes', modulLista());
   const h = ugyfelAjanlatHtml(a, adatok, { modulok });
   assert.match(h, /Víz alapszerelés \(burkolás előtt\)/);
-  assert.match(h, /Nem tartalmazza:/);
+  assert.match(h, /Nem tartalmazza</);
+  assert.match(h, /class="ny2-menet"/); // a munka menete sáv (2+ modul)
+  assert.match(h, /data-ny-ikon[^>]*stroke="#1f4f8f"/); // ikon a választott színnel
   assert.match(h, /a vezetékek nyomáspróbája/);
   assert.match(h, /a következő munkákat tartalmazza: víz alapszerelés és szerelvényezés\./);
   assert.match(h, /Munkadíj összesen/);
   assert.doesNotMatch(h, /WC felszerelés \(/); // a munkadíj-sorok pontjai helyett a modulok
   // modul nélkül a régi felépítés
-  assert.doesNotMatch(ugyfelAjanlatHtml(a, adatok), /Nem tartalmazza:/);
+  assert.doesNotMatch(ugyfelAjanlatHtml(a, adatok), /ny2-modul-cimke/);
+});
+
+test('ikon színe a kézzel átírt ajánlatban is követi a színválasztást', async () => {
+  const { ny2StilusCsere, nyIkon } = await import('../src/sablonok.js');
+  const h = `<article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f">${nyIkon('cso', '#1f4f8f')}</article>`;
+  const uj = ny2StilusCsere(h, { pdfSzin: '#1f7a55' });
+  assert.match(uj, /stroke="#1f7a55"/);
+  assert.doesNotMatch(uj, /stroke="#1f4f8f"/);
 });

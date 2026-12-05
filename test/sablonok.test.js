@@ -239,8 +239,8 @@ test('munkaleírás: a csőrendszer márkája a csövekből jön, nem az idomokb
 
 test('ügyfélajánlat kinézete: mindig Modern, szín, és a kézzel átírt változatban is cserélhető', async () => {
   const { ny2Nyito, ny2StilusCsere } = await import('../src/sablonok.js');
-  assert.equal(ny2Nyito({}), '<article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f">');
-  assert.equal(ny2Nyito({ pdfSzin: '#1f7a55' }), '<article class="ny2 ny2-modern" style="--ny-kek: #1f7a55">');
-  assert.equal(ny2Nyito({ pdfSzin: 'red' }), '<article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f">');
-  assert.equal(ny2StilusCsere('<div><article class="ny2">x</article></div>', {}), '<div><article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f">x</article></div>');
+  assert.equal(ny2Nyito({}), '<article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f; --ny-halvany: #ebeff5">');
+  assert.equal(ny2Nyito({ pdfSzin: '#1f7a55' }), '<article class="ny2 ny2-modern" style="--ny-kek: #1f7a55; --ny-halvany: #ebf3f0">');
+  assert.equal(ny2Nyito({ pdfSzin: 'red' }), '<article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f; --ny-halvany: #ebeff5">');
+  assert.equal(ny2StilusCsere('<div><article class="ny2">x</article></div>', {}), '<div><article class="ny2 ny2-modern" style="--ny-kek: #1f4f8f; --ny-halvany: #ebeff5">x</article></div>');
 });

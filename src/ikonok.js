@@ -2,6 +2,10 @@
 // Minden ikon csak a belső SVG-elemeket tartalmazza; a stílus (szín, vastagság) a CSS-ből jön.
 
 export const IKONOK = {
+  // Ajánlat-modulok (munkafolyamatok)
+  haz: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
+  kazan: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M12 7.5c1.7 1.7 2.6 3.1 2.6 4.5a2.6 2.6 0 0 1-5.2 0c0-.9.4-1.7 1.1-2.3.2.9.8 1.3 1.5 1.3-.5-1.3-.5-2.4 0-3.5z"/><path d="M8.5 18h7"/>',
+  atadas: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="m8.5 13 2.5 2.5 4.5-5"/>',
   // Kiállások, szerelvények
   wc: '<rect x="6" y="3" width="9" height="6" rx="1.5"/><path d="M4 9h15c0 3.6-2.7 6-6.5 6h-2C6.7 15 4 12.6 4 9z"/><path d="M9 15l-.8 6h7.6l-.8-6"/>',
   kad: '<path d="M3 12h18v2.5A4.5 4.5 0 0 1 16.5 19h-9A4.5 4.5 0 0 1 3 14.5z"/><path d="M6 12V6a2 2 0 0 1 3.8-.9"/><path d="M8.5 6.5l2.5-1.5"/><path d="M7 19l-1 2M17 19l1 2"/>',

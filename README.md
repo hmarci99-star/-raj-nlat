@@ -250,6 +250,7 @@ Az Ajánlat oldalon, az Ügyfélajánlat részben kiválasztható szöveges blok
 - „Javasolt” jelölés és egy koppintásos bejelölés a projekt munkadíj-sorai alapján (alapszerelés, radiátor, padlófűtés, kazán, szerelvények → mellé az átadás).
 - A ceruzával bármelyik modul szövege átírható (minden ajánlatra érvényes; „Eredeti visszaállítása”), az alapmodul elrejthető (a Beállításokban visszahozható), és saját modul vehető fel, választható hellyel a sorrendben.
 - Modul nélkül az ajánlat a korábbi módon (az anyaglista alapján) készül. A szövegek a biztonsági mentésbe is bekerülnek.
+- Az ügyfélajánlaton minden modul mellett a munkafolyamatra utaló ikon (cső, radiátor, padlófűtés, kazán, csaptelep, átadás…), „1. lépés” jelölés, a „Tartalmazza” pipákkal és a „Nem tartalmazza” halványan két oszlopban; 2+ modulnál felül „a munka menete” sáv ikonokkal. Modul nélkül az ütemek (alapszerelés, szerelvényezés, fűtés) kapnak ikont. Az ikonok és a halvány hátterek a választott PDF-színt követik (a kézzel átírt ajánlatban is). Saját modulhoz ikon választható.
 - Kód: `src/modulok.js`.
 
 ## Tartozások
