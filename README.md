@@ -243,6 +243,15 @@ Az Anyag lépés listájában minden tétel mennyisége átírható, és a × go
 
 Ha ugyanaz a tétel két néven kerül a listára (pl. kézzel felvett „Rehau 20-as cső”, vagy a bolt PDF-jéből jött „RPP 1/2´´ kék rézmenetes próbadugó” a csomagban lévő „RPP 1/2 col próbadugó” mellett), a lista fölött egy helyen, sárga dobozban jelennek meg a párok („Valószínűleg ugyanaz a tétel, két néven”), egyenként „Összevonás” / „Nem ugyanaz” gombbal, és „Mind összevonása” gombbal. Kézi/AI tételnél a mennyiségek összeadódnak; a bolt PDF-jéből jött tételnél a listatétel megkapja a bolti árat, és a bolt mennyisége lesz az irányadó (a PDF eltávolításakor ez is visszaáll). Az alapkönyvtár tételei egymás között nem jeleznek; a méretnek pontosan egyeznie kell (idomoknál a méretsor sorrendje is), rövid névnél minden szónak („kombinált sarokszelep” ≠ „sarokszelep”).
 
+## Tartozások
+
+Külön menüpont (Nyilvántartás csoport): az átutalásos anyagszámlák és a nekem járó, még ki nem fizetett összegek.
+- **Anyag PDF feltöltése:** a bolti ajánlat / számla PDF-jéből kiolvassa a bolt nevét, a bruttó végösszeget, a dátumot, a fizetési határidőt (pl. „Átutalás (20 nap)” → dátum + 20 nap, vagy a „Fizetési határidő” sor) és az ajánlatszámot; ellenőrzés után menthető. A PDF csatolva marad, a listából egy koppintással megnyitható.
+- Munkához (ajánlathoz) köthető, kézzel is felvehető; „Kifizetve” gombbal lezárható (visszavonható).
+- A lejárt és a holnap / ma esedékes tételek a Kezdőlapon a „Ma és holnap” listában jelennek meg (kipipálva kifizetett), a menüben jelvény mutatja a sürgőseket, a Kezdőlapon csempe az összeget.
+- A tartozások a biztonsági mentésbe (fájl, Drive) bekerülnek, **a csatolt PDF-ek nem**: azok csak azon a készüléken vannak (IndexedDB), ahol feltöltötted.
+- Kód: `src/tartozasok.js` (kiolvasás, összesítés), `src/fajltar.js` (PDF-tár).
+
 ## Bevételszámláló
 
 Az Ajánlatok oldal tetején a „Bevétel” kártya a **teljesült** munkákat mutatja: egy elfogadott ajánlat a beírt kivitelezés utolsó napján (kezdés + napok − 1) kerül be a bevételbe és a profitba, ha nincs időpont, akkor amikor „Kész” állapotba kerül. Addig „várható”: a kártya külön mutatja a még hátralévő, elfogadott munkák összegét (és hogy ebből mennyi nincs dátumhoz kötve). A **havi bontás** hónaponként a bevételt (sávval) és a profitot mutatja, az előre beírt hónapoknál a várható összeget. A „+ Bevétel” / „− Levonás” kézi tételek (ajánlat nélküli munka, korrekció) a saját dátumukon számítanak bevételnek és profitnak. A „Profit a teljesült munkákon” mutató is így számol; mellette az „Elfogadott érték” az elfogadott ajánlatok teljes összege.

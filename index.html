@@ -328,6 +328,7 @@
     [data-nezet="ajanlatok"] { --szin: #22c55e; }
     [data-nezet="naptar"] { --szin: #ef4444; }
     [data-nezet="bevetel"] { --szin: #eab308; }
+    [data-nezet="tartozasok"] { --szin: #f97316; }
     [data-nezet="beallitasok"] { --szin: #94a3b8; }
     .ful svg { width: 34px; height: 34px; padding: 7px; border-radius: 10px; stroke: currentColor; fill: none; stroke-width: 1.9; flex: none;
       stroke-linecap: round; stroke-linejoin: round; color: var(--szin, var(--muted)); background: color-mix(in srgb, var(--szin, var(--muted)) 16%, transparent); }
@@ -546,6 +547,7 @@
     .folytatas-sor.aktualis { color: var(--accent); font-weight: 600; }
     .folytatas-sor .muted { font-size: .78rem; }
     .kezdo-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kezdo-csempe.racs-teljes { grid-column: 1 / -1; min-height: 0; }
     .kezdo-csempe { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 104px; padding: 12px; text-align: left;
       border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
     .kezdo-csempe:active { transform: scale(.98); }
@@ -659,6 +661,30 @@
     .allapot-valaszto { min-width: 0; max-width: 100%; }
     .ev-sor { display: flex; justify-content: flex-end; margin-bottom: 12px; }
     .ev-valaszto { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); }
+    .tartozas-gombok { display: flex; gap: 8px; margin: 0 0 6px; }
+    .tartozas-gombok > * { flex: 1; justify-content: center; text-align: center; }
+    .tartozas-pdf-gomb { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .tartozas-allapot:empty, #tartozas-pdf-info:empty { display: none; }
+    .tartozas-sor { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .tartozas-sor:last-child { border-bottom: 0; }
+    .tartozas-nev { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: none;
+      padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .tartozas-nev b { overflow-wrap: anywhere; }
+    .tartozas-nev .muted { font-size: .8rem; }
+    .tartozas-hatarido.lejart { color: var(--error); font-weight: 600; }
+    .tartozas-hatarido.hamarosan { color: #f97316; font-weight: 600; }
+    .tartozas-jobb { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; }
+    .tartozas-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .tartozas-osszeg.nekem { color: var(--ok, #16a34a); }
+    .tartozas-muveletek { display: flex; gap: 6px; }
+    .tartozas-muveletek .kicsi { min-height: 32px; }
+    .tartozas-kifizetett summary { cursor: pointer; padding: 6px 0; }
+    .tartozas-kifizetett .tartozas-sor { opacity: .7; }
+    .tartozas-pdf-sor { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 10px; }
+    .tartozas-pdf-sor .muted { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .tartozas-kpi .kpi:last-child { grid-column: auto; }
+    .tartozas-kpi .kpi:nth-child(3) { grid-column: 1 / -1; }
+    .kpi.lejart .kpi-ertek { color: var(--error); }
     .kpi-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .kpi { display: flex; flex-direction: column; gap: 1px; padding: 9px 10px; border-radius: 10px; background: var(--bg); min-width: 0; }
     .kpi-fo { grid-column: 1 / -1; background: var(--accent); color: var(--on-accent); }
@@ -1091,6 +1117,9 @@
     <button type="button" class="ful" data-nezet="bevetel">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
       Bevétel</button>
+    <button type="button" class="ful" data-nezet="tartozasok">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>
+      Tartozások<span class="jelveny" id="jelveny-tartozasok"></span></button>
     <button type="button" class="ful" data-nezet="beallitasok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       Beállítások</button>
@@ -1423,6 +1452,24 @@
     <section class="kartya" id="naptar-nap"></section>
   </div>
 
+  <!-- Tartozások -->
+  <div class="nezet" id="nezet-tartozasok" hidden>
+    <div class="nezet-fej">
+      <div class="nezet-fej-szoveg">
+        <h2 class="nezet-cim">Tartozások</h2>
+        <p class="nezet-leiras">Átutalásos anyagszámlák és ki nem fizetett összegek, határidővel. Töltsd fel a bolti PDF-et: az összeget, a dátumot és a fizetési határidőt kiolvassa.</p>
+      </div>
+    </div>
+    <section class="kartya" id="tartozas-osszeg"></section>
+    <div class="tartozas-gombok">
+      <label class="button fajl-gomb fo-gomb tartozas-pdf-gomb" for="tartozas-pdf" data-ikon="feltolt">Anyag PDF feltöltése</label>
+      <input type="file" id="tartozas-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
+      <button type="button" class="button" data-tartozas-uj data-ikon="plusz">Kézzel</button>
+    </div>
+    <p class="muted tartozas-allapot" id="tartozas-allapot" role="status"></p>
+    <section class="kartya" id="tartozas-lista"></section>
+  </div>
+
   <!-- 6. Bevétel -->
   <div class="nezet" id="nezet-bevetel" hidden>
     <div class="nezet-fej">
@@ -1582,6 +1629,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=0cedcfb039"></script>
+<script type="module" src="dist/app.js?v=7ce15e9fe5"></script>
 </body>
 </html>
