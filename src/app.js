@@ -1799,10 +1799,12 @@ function mentesEmlekezteto() {
   sav.hidden = !esedekes;
   if (esedekes) {
     kiir('mentes-emlekezteto-szoveg', utolso
-      ? `Az utolsó biztonsági mentés ${Math.floor((Date.now() - utolso) / 86400000)} napja készült.`
-      : 'Még nem készült biztonsági mentés az ajánlatokról.');
+      ? `Utolsó mentés: ${Math.floor((Date.now() - utolso) / 86400000)} napja`
+      : 'Nincs még biztonsági mentés');
   }
-  $('mentes-drive-sav').hidden = !gnaptarBe(); // ha van Google-kapcsolat, egy koppintással a Drive-ra
+  // ha van Google-kapcsolat, egy koppintással a Drive-ra (ilyenkor csak ez a gomb látszik, hogy elférjen egy sorban)
+  $('mentes-drive-sav').hidden = !gnaptarBe();
+  $('mentes-most').hidden = gnaptarBe();
 }
 
 function jeloltHtml(j) {

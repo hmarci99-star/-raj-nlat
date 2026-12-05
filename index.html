@@ -150,6 +150,11 @@
     .mentes-sav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px;
       padding: 10px 14px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); font-weight: 600; }
     .mentes-sav-gombok { display: flex; gap: 6px; }
+    #mentes-emlekezteto { flex-wrap: nowrap; gap: 6px; padding: 5px 6px 5px 12px; margin-bottom: 10px; font-size: .84rem; }
+    #mentes-emlekezteto > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #mentes-emlekezteto .mentes-sav-gombok { flex: none; align-items: center; }
+    #mentes-emlekezteto button.kicsi { padding: 4px 10px; min-height: 0; font-size: .8rem; }
+    .mentes-x { min-height: 0; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
     .mentes-sav.frissites-sav { background: var(--accent-soft); color: var(--text); }
     .mentes-sav.mentes-sav-hiba { background: var(--danger-bg, #fde8e8); color: var(--danger, #b42318); }
     .rejtett-lista { display: flex; flex-direction: column; gap: 4px; }
@@ -1345,9 +1350,9 @@
   </div>
   <div id="mentes-emlekezteto" class="mentes-sav" role="status" hidden>
     <span id="mentes-emlekezteto-szoveg"></span>
-    <span class="mentes-sav-gombok"><button type="button" class="kicsi" id="mentes-most">Mentés most</button>
-      <button type="button" class="kicsi" id="mentes-drive-sav" hidden>Mentés a Drive-ra</button>
-      <button type="button" class="kicsi button" id="mentes-kesobb">Később</button></span>
+    <span class="mentes-sav-gombok"><button type="button" class="kicsi" id="mentes-most">Mentés</button>
+      <button type="button" class="kicsi" id="mentes-drive-sav" hidden>Mentés Drive-ra</button>
+      <button type="button" class="mentes-x" id="mentes-kesobb" aria-label="Később" title="Később">×</button></span>
   </div>
   <!-- Kezdőlap -->
   <div class="nezet" id="nezet-kezdolap" hidden>
@@ -1869,6 +1874,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=4a36e77503"></script>
+<script type="module" src="dist/app.js?v=4ec2f41e89"></script>
 </body>
 </html>
