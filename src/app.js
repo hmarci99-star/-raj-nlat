@@ -22,7 +22,7 @@ import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from 
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
 import { driveMentes, driveMentesek, driveLetoltes } from './gnaptar.js';
-import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
+import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, voltCsatlakozva, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, elfogadott, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
@@ -2695,6 +2695,15 @@ function gnaptarEsemenyek() {
     if (b.dataset.gnaptar === 'csatlakozas') gnaptarCsatlakozas();
     else naptarBetoltes(true);
   });
+  // Ha korábban már csatlakozott, a lejárt token helyett az első koppintásra csendben újat kér
+  // (a felugró ablakhoz koppintás kell; a beleegyezést nem kérdezi újra, magától bezárul).
+  let csendesUtolso = 0;
+  document.addEventListener('click', (ev) => {
+    if (!gnaptarBe() || vanToken() || !voltCsatlakozva() || Date.now() - csendesUtolso < 10 * 60000) return;
+    if (ev.target.closest('[data-gnaptar], [data-gsz-csatlakozas], #gnaptar-csatlakozas, #gnaptar-kilepes')) return;
+    csendesUtolso = Date.now();
+    gnaptarCsatlakozas();
+  }, true);
   gnaptarAllapotFrissites();
   // a belépő ablakhoz a Google szkriptnek előre betöltve kell lennie (különben a böngésző letiltja a felugró ablakot)
   if (gnaptarBe()) gisElotoltes().catch(() => {});

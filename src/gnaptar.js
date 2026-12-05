@@ -1,6 +1,7 @@
 // Google Naptár összekötés (Google Identity Services + Calendar API v3), csak a böngészőből.
 // Az app egy OAuth kliensazonosítóval (Beállítások) kér hozzáférési tokent a felhasználó saját fiókjához;
-// a token csak memóriában és a munkamenetben (sessionStorage) él, kb. 1 óráig. Szerver nincs a kettő között.
+// a token memóriában és a localStorage-ban él, amíg érvényes (kb. 1 óra) – így az app bezárása után sem kell újra belépni.
+// Lejárat után az első koppintásra csendben (beleegyező ablak nélkül) új tokent kér. Szerver nincs a kettő között.
 
 export const NAPTAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 // a Drive-hoz csak az app saját fájljai (a biztonsági mentések) – a Drive többi részét nem látja
@@ -12,7 +13,8 @@ export const MENTES_MAPPA = 'Árajánlat mentések';
 export const MENTES_MEGTART = 30; // ennyi napi mentés marad meg a Drive-on
 const API = 'https://www.googleapis.com/calendar/v3';
 const GIS = 'https://accounts.google.com/gsi/client';
-const TOKEN_KULCS = 'arajanlat.gnaptar-token'; // sessionStorage: { token, lejar }
+const TOKEN_KULCS = 'arajanlat.gnaptar-token'; // localStorage: { token, lejar, drive }
+const VOLT_KULCS = 'arajanlat.gnaptar-volt'; // localStorage: '1', ha már csatlakozott (és nem lépett ki)
 
 // ---- Tiszta segédfüggvények (tesztelhetők) ----
 
@@ -64,9 +66,12 @@ let driveEngedely = true; // a belépéskor megadta-e a Drive-hozzáférést
 export const vanDriveEngedely = () => driveEngedely;
 
 try {
-  const t = JSON.parse(sessionStorage.getItem(TOKEN_KULCS) ?? 'null');
-  if (t?.token && t.lejar > Date.now() + 60000) { token = t.token; lejar = t.lejar; }
+  const t = JSON.parse(localStorage.getItem(TOKEN_KULCS) ?? sessionStorage.getItem(TOKEN_KULCS) ?? 'null');
+  if (t?.token && t.lejar > Date.now() + 60000) { token = t.token; lejar = t.lejar; driveEngedely = t.drive !== false; }
 } catch { /* nincs */ }
+
+// Csatlakozott már ezen az eszközön (és nem lépett ki)? Ilyenkor lejárt token esetén csendben újra lehet kérni.
+export const voltCsatlakozva = () => { try { return localStorage.getItem(VOLT_KULCS) === '1'; } catch { return false; } };
 
 export const vanToken = () => Boolean(token) && lejar > Date.now() + 30000;
 
@@ -99,7 +104,10 @@ export async function csatlakozas(clientId, { prompt = '' } = {}) {
       token = v.access_token;
       driveEngedely = window.google.accounts.oauth2.hasGrantedAllScopes?.(v, DRIVE_SCOPE) ?? String(v.scope ?? '').includes(DRIVE_SCOPE);
       lejar = Date.now() + (Number(v.expires_in) || 3600) * 1000;
-      try { sessionStorage.setItem(TOKEN_KULCS, JSON.stringify({ token, lejar })); } catch { /* nem kötelező */ }
+      try {
+        localStorage.setItem(TOKEN_KULCS, JSON.stringify({ token, lejar, drive: driveEngedely }));
+        localStorage.setItem(VOLT_KULCS, '1');
+      } catch { /* nem kötelező */ }
       kesz(token);
     };
     tokenKliens.error_callback = (e) => hiba(new Error(e?.type === 'popup_closed' ? 'A belépés ablakát bezártad.' : 'A belépés nem sikerült (felugró ablak letiltva?).'));
@@ -111,7 +119,7 @@ export function kijelentkezes() {
   if (token) window.google?.accounts?.oauth2?.revoke?.(token, () => {});
   token = null;
   lejar = 0;
-  try { sessionStorage.removeItem(TOKEN_KULCS); } catch { /* nincs */ }
+  try { localStorage.removeItem(TOKEN_KULCS); localStorage.removeItem(VOLT_KULCS); sessionStorage.removeItem(TOKEN_KULCS); } catch { /* nincs */ }
 }
 
 export class BelepesKell extends Error {
