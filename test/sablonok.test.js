@@ -250,3 +250,10 @@ test('anyagKozerthetoen: más gyártó ötrétegű csövénél nincs "német, pr
   const r = anyagKozerthetoen([{ cikk: 'Valsir ötrétegű cső 20x2' }, { cikk: 'Valsir T-idom 20' }]);
   assert.match(r[0].leiras, /^ötrétegű/);
 });
+
+test('anyagKozerthetoen: Grohe és Geberit WC-tartály kiemelve', async () => {
+  const { anyagKozerthetoen } = await import('../src/sablonok.js');
+  assert.match(anyagKozerthetoen([{ cikk: 'Grohe Rapid SL WC-tartály (nyomólap nélkül)' }])[0].leiras, /^német, prémium minőségű, falba épített/);
+  assert.match(anyagKozerthetoen([{ cikk: 'Geberit Duofix WC-szerelőelem' }])[0].leiras, /^svájci, prémium minőségű, falba épített/);
+  assert.match(anyagKozerthetoen([{ cikk: 'Mofém EVO-Tech fali WC-szerelőelem' }])[0].leiras, /^falba épített/);
+});

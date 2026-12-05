@@ -154,11 +154,12 @@ const ANYAG_CSOPORTOK = [
   { kod: 'rogzites', cim: 'Rögzítés és segédanyagok', minta: /tarto|bilincs|beutoszeg|dubel|tipli|csavar|szalag|purhab|ragaszto|gipsz|szilikon|teflon|kender|tomit|probadugo|vagokorong/,
     leiras: () => 'csőtartók, rögzítők, tömítő- és segédanyagok', gyartoNelkul: true },
   { kod: 'viz', cim: 'Vízvezeték', minta: /rautitan|stabil|\bpx\b|\brx\+?\b|pex|otretegu|cso\b|cső|toldo|t-idom|konyok|falikorong|menetes|kozcsavar|csaphosszabbito|hollandi|csatlakozo|idom/,
-    // a Rehau csőrendszernél kiemelve: német, prémium minőség
     leiras: (n) => (/rautitan|stabil|otretegu|pex|\/al\//.test(n)
-      ? `${/rehau|rautitan|raupex/.test(n) ? 'német, prémium minőségű, ' : ''}ötrétegű, alumínium betétes műanyag csövek préselt kötésekkel – nem rozsdásodik, nem vízkövesedik, falba építve is hosszú élettartamú`
+      ? `ötrétegű, alumínium betétes műanyag csövek préselt kötésekkel – nem rozsdásodik, nem vízkövesedik, falba építve is hosszú élettartamú`
       : 'a hideg- és melegvíz-vezeték csövei és kötőelemei') },
 ];
+// A márka eredete és minősége az ügyfélnek (a csoport fő gyártójánál).
+export const MARKA_KIEMELES = { rehau: 'német, prémium minőségű', grohe: 'német, prémium minőségű', geberit: 'svájci, prémium minőségű' };
 const SORREND = ['viz', 'lefolyo', 'szigeteles', 'szerelveny', 'wc', 'futes', 'rogzites', 'egyeb'];
 const NEM_GYARTO = new Set(['Vegyes', 'Egyéb']);
 // Maga a cső (nem csőhéj, védőcső, idom): ennek a márkája számít a csőrendszer gyártójának.
@@ -183,7 +184,10 @@ export function anyagKozerthetoen(anyag) {
     const { cs, nevek, gyartok } = csoportok.get(k);
     // Csak a meghatározó gyártók (a csoport tételeinek legalább negyede), hogy az apró kiegészítők márkája ne zavarjon.
     const fo = [...gyartok].filter(([, db]) => db >= Math.max(1, nevek.length / 4)).sort((x, y) => y[1] - x[1]).map(([m]) => m);
-    return { cim: cs.cim, leiras: cs.leiras(nevek.join(' | ')), gyartok: cs.gyartoNelkul ? [] : fo.slice(0, 3) };
+    const gy = cs.gyartoNelkul ? [] : fo.slice(0, 3);
+    // a prémium gyártók kiemelve, ha ők a csoport fő gyártója (pl. "REHAU vízvezeték – német, prémium minőségű, ötrétegű…")
+    const kiemeles = MARKA_KIEMELES[kisbetu(gy[0] ?? '')];
+    return { cim: cs.cim, leiras: `${kiemeles ? `${kiemeles}, ` : ''}${cs.leiras(nevek.join(' | '))}`, gyartok: gy };
   });
 }
 
