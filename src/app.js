@@ -4344,6 +4344,31 @@ function celCim(c) {
   return `${ido} ${mi}${tol}`;
 }
 
+// Kör alakú mutató (Kezdőlap, Bevétel): kész ív, halványan a várható, fehér pöcök az ütem; középen a szám.
+function korHtml({ kesz = 0, varhato = 0, utem = null, szam = '', cimke = '', kicsi = false }) {
+  const iv = (oszt, hossz) => (hossz > 0 ? `<circle class="${oszt}" cx="59" cy="59" r="50" fill="none" stroke-width="12" pathLength="100" stroke-dasharray="${hossz} 100" stroke-linecap="${hossz >= 100 ? 'butt' : 'round'}"/>` : '');
+  return `<div class="honap-kor${kicsi ? ' kicsi' : ''}" aria-hidden="true"><svg viewBox="0 0 118 118">
+      <circle class="kor-palya" cx="59" cy="59" r="50" fill="none" stroke-width="12"/>${iv('kor-varhato', varhato)}${iv('kor-kesz', kesz)}
+      ${utem !== null ? `<line class="kor-utem" x1="59" y1="3" x2="59" y2="17" stroke-width="2.5" transform="rotate(${utem * 3.6 + 90} 59 59)"/>` : ''}</svg>
+    <div class="honap-kor-szoveg"><b>${escape(szam)}</b>${cimke ? `<span>${escape(cimke)}</span>` : ''}</div></div>`;
+}
+
+// A célok körökkel (Bevétel oldal): mindegyik rákoppintva szerkeszthető.
+function celKorokHtml(lista, t) {
+  const korlat = (x) => Math.max(0, Math.min(100, Math.round(x)));
+  return lista.map((c) => {
+    const a = celAllas(c, allapot.ajanlatok, allapot.bevetelek, maISO(), t);
+    const elony = a.kulonbseg >= 0;
+    return `<button type="button" class="cel-kor" data-cel-szerk="${c.id}">
+      ${korHtml({ kesz: korlat(a.arany * 100), varhato: korlat(a.varhatoArany * 100), utem: a.osszeg ? korlat((a.utemSzerint / a.osszeg) * 100) : null, szam: `${Math.round(a.arany * 100)}%`, kicsi: true })}
+      <span class="cel-kor-szoveg"><b>Cél: ${escape(celCim(c))}</b>
+        <span class="muted">${penz(a.tenyleges)} / ${penz(a.osszeg)}${a.hatravan ? ` · hátravan ${penz(a.hatravan)}` : ' · teljesítve!'}</span>
+        ${a.varhato ? `<span class="muted">várható még ${penz(a.varhato)}</span>` : ''}
+        ${a.hatravan ? `<span class="honap-utem ${elony ? 'jo' : 'rossz'}">${a.kulonbseg === 0 ? 'Ütemben vagy' : elony ? `▲ ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `▼ ${penz(-a.kulonbseg)}-tal lemaradva`}</span>` : ''}</span>
+    </button>`;
+  }).join('');
+}
+
 // A Kezdőlap hónap-kártyája: kör alakú mutató (az első cél állása, cél nélkül a teljesült arány), mellette a számok.
 function honapKorHtml(h, honapNev) {
   const t = tarsBeallitas();
@@ -4354,11 +4379,7 @@ function honapKorHtml(h, honapNev) {
   const kesz = a ? korlat(a.arany * 100) : (h.bevetel + h.varhato ? korlat((h.bevetel / (h.bevetel + h.varhato)) * 100) : 0);
   const varhato = a ? korlat(a.varhatoArany * 100) : (h.bevetel + h.varhato ? 100 : 0);
   const utem = a && a.osszeg ? korlat((a.utemSzerint / a.osszeg) * 100) : null;
-  const iv = (oszt, hossz) => (hossz > 0 ? `<circle class="${oszt}" cx="59" cy="59" r="50" fill="none" stroke-width="12" pathLength="100" stroke-dasharray="${hossz} 100" stroke-linecap="${hossz >= 100 ? 'butt' : 'round'}"/>` : '');
-  const kor = `<div class="honap-kor" aria-hidden="true"><svg viewBox="0 0 118 118">
-      <circle class="kor-palya" cx="59" cy="59" r="50" fill="none" stroke-width="12"/>${iv('kor-varhato', varhato)}${iv('kor-kesz', kesz)}
-      ${utem !== null ? `<line class="kor-utem" x1="59" y1="3" x2="59" y2="17" stroke-width="2.5" transform="rotate(${utem * 3.6 + 90} 59 59)"/>` : ''}</svg>
-    <div class="honap-kor-szoveg"><b>${a ? Math.round(a.arany * 100) : kesz}%</b><span>${a ? 'a célból' : 'teljesült'}</span></div></div>`;
+  const kor = korHtml({ kesz, varhato, utem, szam: `${a ? Math.round(a.arany * 100) : kesz}%`, cimke: a ? 'a célból' : 'teljesült' });
   const sor = (cim, ertek, nagy = false) => `<div class="honap-sor${nagy ? ' nagy' : ''}"><span>${cim}</span><b>${ertek}</b></div>`;
   const utemSzoveg = a && a.hatravan ? (a.kulonbseg === 0 ? 'Ütemben vagy' : a.kulonbseg > 0 ? `▲ ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `▼ ütem szerint ${penz(-a.kulonbseg)}-tal lemaradva`) : a ? '✓ a cél teljesítve' : '';
   const szamok = `<div class="honap-szamok"><h3>${escape(honapNev)}</h3>
@@ -4369,24 +4390,6 @@ function honapKorHtml(h, honapNev) {
     ${lista.length > 1 ? lista.slice(1).map((x) => { const ax = celAllas(x, allapot.ajanlatok, allapot.bevetelek, maISO(), t); return `<div class="honap-tobb-cel">Cél: ${escape(celCim(x))} · ${Math.round(ax.arany * 100)}%</div>`; }).join('') : ''}
     ${a ? '' : '<button type="button" class="kicsi button" data-cel-uj data-ikon="plusz">Cél beállítása</button>'}</div>`;
   return kor + szamok;
-}
-
-function celokHtml() {
-  const t = tarsBeallitas();
-  const lista = celok().filter((c) => t || !['en', 'tars'].includes(c.mire));
-  if (!lista.length) return '';
-  return `<div class="celok">${lista.map((c) => {
-    const a = celAllas(c, allapot.ajanlatok, allapot.bevetelek, maISO(), t);
-    const szaz = Math.round(a.arany * 100);
-    const elony = a.kulonbseg >= 0;
-    return `<button type="button" class="cel" data-cel-szerk="${c.id}">
-      <span class="cel-fej"><span>Cél: ${escape(celCim(c))}</span><strong>${szaz}%</strong></span>
-      <span class="cel-sav"><span class="cel-kesz" style="width:${Math.min(100, szaz)}%"></span><span class="cel-varhato" style="width:${Math.round(a.varhatoArany * 100)}%"></span>
-        <span class="cel-utem" style="left:${Math.min(100, Math.round((a.utemSzerint / a.osszeg) * 100))}%"></span></span>
-      <span class="cel-al">${penz(a.tenyleges)} / ${penz(a.osszeg)}${a.hatravan ? ` · hátravan ${penz(a.hatravan)}` : ' · teljesítve!'}${a.varhato ? ` · várható még ${penz(a.varhato)}` : ''}</span>
-      <span class="cel-al ${elony ? 'ok-szoveg' : 'cel-lemarad'}">${a.hatravan ? (a.kulonbseg === 0 ? 'Ütemben vagytok' : elony ? `Ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `Ütem szerint ${penz(-a.kulonbseg)}-tal lemaradva`) : ''}</span>
-    </button>`;
-  }).join('')}</div>`;
 }
 
 function celAblak(id = null) {
@@ -5160,12 +5163,22 @@ function megjelenitBevetel() {
   $('bevetel-kartya').innerHTML = `
     <h2 class="kartya-fej"><span class="fej-ikon">${ikon('cimke')}</span>${sajat ? `${escape(nev)} profitja` : 'Bevétel'} <span class="muted">${escape(idoszak)}, teljesült munkák</span></h2>
     ${profilok}
-    ${celokHtml()}
-    ${sajat ? `<div class="bevetel-fo">${penz(nezet === 'en' ? b.en : b.tars)}</div>
-      <p style="margin:0">a teljes ${penz(b.profit)} profitból${(nezet === 'en' ? b.varhatoEn : b.varhatoTars) ? ` · várható még: <strong>${penz(nezet === 'en' ? b.varhatoEn : b.varhatoTars)}</strong>` : ''}</p>`
-    : `<div class="bevetel-fo">${penz(b.osszes)}</div>
-      <p style="margin:0">Profit: <strong>${penz(b.profit)}</strong>${tars ? ` (${escape(tars.sajatNev)} ${penz(b.en)} · ${escape(tars.tarsNev)} ${penz(b.tars)})` : ''} · Ebben a hónapban: <strong>${penz(b.honapban)}</strong></p>
-      ${b.varhato ? `<p class="muted" style="margin:4px 0 0">Várható még (elfogadva, a munka még hátravan): ${penz(b.varhato)}${b.datumNelkul ? `, ebből ${penz(b.datumNelkul)} kivitelezési dátum nélkül` : ''}</p>` : ''}`}
+    ${(() => {
+      // a fő szám mellett a kör: mennyi teljesült abból, ami az időszakban összesen várható (teljesült + még hátravan)
+      const fo = sajat ? (nezet === 'en' ? b.en : b.tars) : b.osszes;
+      const meg = sajat ? (nezet === 'en' ? b.varhatoEn : b.varhatoTars) : b.varhato;
+      const arany = fo + meg > 0 ? Math.round((fo / (fo + meg)) * 100) : 0;
+      const sor = (cim, ertek, nagy = false) => `<div class="honap-sor${nagy ? ' nagy' : ''}"><span>${escape(cim)}</span><b>${ertek}</b></div>`;
+      return `<div class="bevetel-kor">${korHtml({ kesz: arany, varhato: fo + meg > 0 ? 100 : 0, szam: `${arany}%`, cimke: 'teljesült' })}
+        <div class="honap-szamok">
+          ${sajat ? sor(`${nev} része`, penz(fo), true) + sor('a teljes profitból', penz(b.profit))
+            : sor('bevétel', penz(b.osszes), true) + sor('profit', penz(b.profit)) + sor('ebben a hónapban', penz(b.honapban))}
+          ${sor('várható még', penz(meg))}
+          ${!sajat && tars ? `<div class="honap-tobb-cel">${escape(tars.sajatNev)} ${penz(b.en)} · ${escape(tars.tarsNev)} ${penz(b.tars)}</div>` : ''}
+          ${!sajat && b.datumNelkul ? `<div class="honap-tobb-cel">ebből ${penz(b.datumNelkul)} kivitelezési dátum nélkül</div>` : ''}
+        </div></div>`;
+    })()}
+    ${(() => { const lista = celok().filter((c) => tars || !['en', 'tars'].includes(c.mire)); return lista.length ? `<div class="cel-korok">${celKorokHtml(lista, tars)}</div>` : ''; })()}
     <p class="megj" style="margin:4px 0 0">Egy elfogadott ajánlat a beírt kivitelezés utolsó napján (vagy amikor „Kész” lesz) kerül be.</p>
     <div class="actions kicsi-gombok bevetel-gombok">
       <button type="button" class="kicsi" data-bevetel-uj="1">+ Bevétel</button>

@@ -563,6 +563,14 @@
     .honap-kor .kor-varhato { stroke: color-mix(in srgb, var(--accent) 38%, var(--line)); }
     .honap-kor .kor-kesz { stroke: var(--accent); }
     .honap-kor .kor-utem { stroke: var(--text); }
+    .honap-kor.kicsi, .honap-kor.kicsi svg { width: 72px; height: 72px; }
+    .honap-kor.kicsi .honap-kor-szoveg b { font-size: 1rem; }
+    .bevetel-kor { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 14px; align-items: center; margin: 6px 0 4px; }
+    .cel-korok { display: grid; gap: 8px; margin: 10px 0 4px; }
+    .cel-kor { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 8px 10px; text-align: left;
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--text); font: inherit; cursor: pointer; }
+    .cel-kor-szoveg { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: .84rem; }
+    .cel-kor-szoveg b { font-size: .92rem; }
     .honap-kor-szoveg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
     .honap-kor-szoveg b { font-size: 1.6rem; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
     .honap-kor-szoveg span { font-size: .72rem; color: var(--muted); }
@@ -1876,6 +1884,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=892f5d6f1e"></script>
+<script type="module" src="dist/app.js?v=75c4d2d344"></script>
 </body>
 </html>
