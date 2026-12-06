@@ -4742,11 +4742,34 @@ async function tartozasPdfNyit(id) {
     kerdes({ cim: 'A csatolmány nincs meg', szoveg: 'Ezen a készüléken nincs meg a csatolt PDF / fotó (ezek csak azon a telefonon vannak, ahol feltöltötted, a biztonsági mentésbe nem kerülnek). Szerkesztésnél újra csatolhatod.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] });
     return;
   }
-  const url = URL.createObjectURL(blob instanceof Blob && blob.type ? blob : new Blob([blob], { type: 'application/pdf' }));
-  const a = document.createElement('a');
-  a.href = url; a.target = '_blank'; a.rel = 'noopener';
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const tipus = blob instanceof Blob && blob.type ? blob.type : csatolmanyKep({ name: t.pdf.nev }) ? 'image/jpeg' : 'application/pdf';
+  csatolmanyNezo(blob instanceof Blob && blob.type ? blob : new Blob([blob], { type: tipus }), t.pdf.nev || 'csatolmány');
+}
+
+// Csatolmány megnézése az appon belül (a telepített iPhone-os app nem nyit új lapot a betöltés után):
+// fotó képként, PDF beágyazva; a „Megosztás / mentés” a telefon megosztó menüjét nyitja.
+function csatolmanyNezo(blob, nev) {
+  const url = URL.createObjectURL(blob);
+  const kep = /^image\//.test(blob.type);
+  const fajl = new File([blob], nev, { type: blob.type });
+  const megoszthato = Boolean(navigator.canShare?.({ files: [fajl] }));
+  const hatter = document.createElement('div');
+  hatter.className = 'csatolmany-nezo';
+  hatter.setAttribute('role', 'dialog');
+  hatter.setAttribute('aria-modal', 'true');
+  hatter.setAttribute('aria-label', nev);
+  hatter.innerHTML = `<div class="cs-nezo-fej"><span class="cs-nezo-nev">${escape(nev)}</span>
+      ${megoszthato ? '<button type="button" class="kicsi button cs-nezo-megoszt">Megosztás / mentés</button>' : `<a class="kicsi button" href="${url}" download="${escape(nev)}">Letöltés</a>`}
+      <button type="button" class="cs-nezo-zar" aria-label="Bezárás">×</button></div>
+    <div class="cs-nezo-tartalom">${kep ? `<img src="${url}" alt="${escape(nev)}">` : `<iframe src="${url}" title="${escape(nev)}"></iframe>`}</div>`;
+  const zar = () => { hatter.remove(); document.removeEventListener('keydown', bill); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+  const bill = (ev) => { if (ev.key === 'Escape') zar(); };
+  document.addEventListener('keydown', bill);
+  hatter.addEventListener('click', (ev) => {
+    if (ev.target.closest('.cs-nezo-zar')) { zar(); return; }
+    if (ev.target.closest('.cs-nezo-megoszt')) navigator.share({ files: [fajl], title: nev }).catch(() => {});
+  });
+  document.body.append(hatter);
 }
 
 function tartozasFizet(id, kifizetve) {
