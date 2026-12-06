@@ -5348,10 +5348,11 @@ function megjelenitAjanlatok() {
     const mikor = elf
       ? (ido ? `${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} nap` : ''}` : '')
       : (r.datum ? datumRovid(r.datum) : '');
+    const nincsKezdes = elf && !ido && !['kesz', 'kivitelezes'].includes(r.allapot);
     const fiz = r.reszletek?.length ? reszletAllas(r) : null;
-    const info = [mikor && `<span class="ak-mikor">${escape(mikor)}</span>`, fiz && `<span class="ak-fizetve">fizetve ${fiz.fizetettDb}/${fiz.db}</span>`, r.cim && `<span class="ak-hely">${escape(r.cim)}</span>`].filter(Boolean).join('<span class="ak-pont"> · </span>');
+    const info = [mikor && `<span class="ak-mikor">${escape(mikor)}</span>`, nincsKezdes && '<span class="ak-nincs-ido">nincs időpont</span>', fiz && `<span class="ak-fizetve">fizetve ${fiz.fizetettDb}/${fiz.db}</span>`, r.cim && `<span class="ak-hely">${escape(r.cim)}</span>`].filter(Boolean).join('<span class="ak-pont"> · </span>');
     const o = valosOsszeg(r);
-    return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
+    return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}${nincsKezdes ? ' nincs-kezdes' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
       <button type="button" class="ak-sor" data-ak-nyit="${r.id}" aria-label="${escape(r.ugyfel || 'Névtelen ajánlat')} – adatlap">
         <span class="ak-nev"><strong>${escape(r.ugyfel || 'Névtelen ajánlat')}</strong>${r.regi ? ' <span class="cimke">régi</span>' : ''}${['elfogadva', 'elkuldve', 'elutasitva'].includes(r.allapot) ? '' : ` ${allapotCimke(r.allapot)}`}</span>
         <span class="ak-osszeg ak-profit-fo" title="${r.utokalk ? 'Valós profit (utókalkuláció)' : 'Profit'}">${r.utokalk ? '<span class="valos-cimke">valós</span> ' : ''}${penz(profit(o))}</span>
@@ -5366,7 +5367,7 @@ function megjelenitAjanlatok() {
     const csukva = allapot.ajanlatCsoportAllapot?.[c.kod] ?? (!kereses && !['most', `ho-${maISO().slice(0, 7)}`].includes(c.kod));
     const ossz = c.tetelek.reduce((t, a) => t + profit(valosOsszeg(a)), 0); // a csoport fején a (valós) profit összege
     return `<li class="ak-csoport">
-      <button type="button" class="ak-csoport-fej" data-ak-csoport="${c.kod}" aria-expanded="${!csukva}">
+      <button type="button" class="ak-csoport-fej${c.kod === 'nincs-kezdes' ? ' figyelj' : ''}" data-ak-csoport="${c.kod}" aria-expanded="${!csukva}">
         <span class="nyil" aria-hidden="true"></span><span>${escape(c.cim)}</span><span class="ak-csoport-db">${c.tetelek.length} db · profit <b>${penz(ossz)}</b></span></button>
       ${csukva ? '' : `<ul class="ajanlat-lista">${c.tetelek.map(sor).join('')}</ul>`}
     </li>`;

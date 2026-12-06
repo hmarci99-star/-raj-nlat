@@ -110,6 +110,10 @@
     .ajanlat-kartya[data-csoport="elkuldve"] { --cs: #c27c00; }
     .ajanlat-kartya[data-csoport="elfogadva"] { --cs: var(--ok); }
     .ajanlat-kartya[data-csoport="elutasitva"] { --cs: var(--error); }
+    /* elfogadott, de még nincs kezdés: sárga csík és halvány sárga háttér, hogy kitűnjön */
+    .ajanlat-kartya.nincs-kezdes { --cs: var(--warn); background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+    .ak-nincs-ido { color: var(--warn); font-weight: 600; }
+    .ak-csoport-fej.figyelj { color: var(--warn); }
     /* Csempék */
     .csempe-racs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin: 4px 0 10px; }
     .csempe { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -1900,6 +1904,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=12235fdd63"></script>
+<script type="module" src="dist/app.js?v=73d7061573"></script>
 </body>
 </html>
