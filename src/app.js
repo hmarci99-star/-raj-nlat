@@ -19,6 +19,7 @@ import { globalKereses } from './kereses.js';
 import { szinkronTeendo } from './gszinkron.js';
 import { ALAP_MODULOK, ALAP_CSOMAGOK, MODUL_IKONOK, csomagLista, csomagEgyezik, modulLista, valasztottModulok, modulJavaslat, modulRovidNev } from './modulok.js';
 import { kozelgoTetelek, mozgasok, figyelmeztetesek } from './attekintes.js';
+import { kozosAllas, feltoltesAdat } from './kozos.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
@@ -37,6 +38,9 @@ const SABLON_KULCS = 'arajanlat.sablonok'; // [{ id, nev, adat }]
 const TEENDO_REJTVE_KULCS = 'arajanlat.teendo-rejtve'; // { kulcs: 'ÉÉÉÉ-HH-NN' } – aznapra elrejtve
 const BEVETEL_KULCS = 'arajanlat.bevetelek';
 const CEL_KULCS = 'arajanlat.celok'; // [{ id, osszeg, mire, idoszak }]
+const KOZOS_KULCS = 'arajanlat.kozos'; // { url, kod, szerep: 'en'|'tars' } – a közös könyv szervere és a belépőkód (csak ezen az eszközön)
+const KOZOS_KONYV_KULCS = 'arajanlat.kozos-konyv'; // a legutóbb letöltött közös könyv (offline is látszódjon)
+const KOZOS_FEL_KULCS = 'arajanlat.kozos-feltoltve'; // a legutóbb feltöltött munkalista (csak változáskor töltünk fel)
 const TARS_KULCS = 'arajanlat.tars'; // { sajatNev, tarsNev, munkaSzazalek, anyagSzazalek }
 const PROFIL_KULCS = 'arajanlat.profil'; // 'kozos' | 'en' | 'tars' // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
@@ -174,11 +178,12 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'naptar', 'bevetel', 'tartozasok', 'szef', 'beallitasok'];
+const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'naptar', 'bevetel', 'tartozasok', 'szef', 'kozos', 'beallitasok'];
 
 function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
   if (!NEZETEK.includes(nev)) nev = 'projekt';
+  if (document.body.classList.contains('tars-mod')) nev = 'kozos'; // a társ csak a közös könyvet látja
   for (const n of NEZETEK) $(`nezet-${n}`).hidden = n !== nev;
   for (const f of document.querySelectorAll('.ful')) {
     if (f.dataset.nezet === nev) f.setAttribute('aria-current', 'page');
@@ -198,12 +203,13 @@ function nezetValtas(nev, gorget = true) {
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
   // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
-  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', beallitasok: 'tobb', adatlap: 'ajanlatok' }[nev] ?? nev;
+  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'tobb', adatlap: 'ajanlatok' }[nev] ?? nev;
   if (nev === 'adatlap') megjelenitAdatlap();
   for (const t of document.querySelectorAll('[data-tab]')) {
     if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
   }
-  if (['bevetel', 'tartozasok', 'szef'].includes(nev)) allapot.penzFul = nev;
+  if (['bevetel', 'tartozasok', 'szef', 'kozos'].includes(nev)) allapot.penzFul = nev;
+  if (nev === 'kozos') megjelenitKozos();
   if (nev === 'szef') megjelenitSzef();
   else allapot.szefNyitva = false; // a Széfből kilépve újra takarva
   for (const g of document.querySelectorAll('[data-penz]')) g.setAttribute('aria-pressed', String(g.dataset.penz === nev));
@@ -3422,6 +3428,7 @@ function rekordFrissites(r) {
 
 function ajanlatokMentese() {
   ment(AJANLATOK_KULCS, allapot.ajanlatok);
+  kozosFeltoltesUtemez();
   ment(AKTUALIS_KULCS, allapot.aktualisId);
   driveAutoUtemez();
   lepesjelzoFrissites();
@@ -5237,6 +5244,242 @@ function kezdolapEsemenyek() {
   });
 }
 
+// ---- Közös könyv a társsal (saját Cloudflare Worker + D1; worker/kozos-konyv.js) ----
+// A társ a saját kódjával csak a közös részt látja (ezt a szerver ellenőrzi): a közösnek jelölt munkák rövid
+// megnevezése, munkadíja és az ő része, és a közösen beírt bevételek / kiadások / átadások. Minden más ezen az eszközön marad.
+
+const kozosBeallitas = () => betoltMentett(KOZOS_KULCS);
+const kozosKonyv = () => betoltMentett(KOZOS_KONYV_KULCS);
+
+async function kozosApi(modszer, ut, adat = null, b = kozosBeallitas()) {
+  if (!b?.url || !b?.kod) throw new Error('A közös könyv nincs beállítva.');
+  let v;
+  try {
+    v = await fetch(`${b.url}${ut}`, { method: modszer, headers: { Authorization: `Bearer ${b.kod}`, ...(adat ? { 'Content-Type': 'application/json' } : {}) }, body: adat ? JSON.stringify(adat) : undefined });
+  } catch { throw new Error('Nem érhető el a közös szerver (nincs internet?).'); }
+  let j = null;
+  try { j = await v.json(); } catch { /* nem JSON */ }
+  if (!v.ok) throw new Error(j?.hiba || `A közös szerver hibát jelzett (${v.status}).`);
+  if (j?.munkak) ment(KOZOS_KONYV_KULCS, j);
+  return j;
+}
+
+let kozosIdozito = null;
+function kozosFeltoltesUtemez() {
+  if (kozosBeallitas()?.szerep !== 'en') return;
+  clearTimeout(kozosIdozito);
+  kozosIdozito = setTimeout(() => kozosFeltoltes().catch(() => {}), 1500);
+}
+// A tulajdonos feltölti a közös munkák listáját – csak ha változott (vagy kérésre).
+async function kozosFeltoltes(eroltetett = false) {
+  if (kozosBeallitas()?.szerep !== 'en') return false;
+  const adat = feltoltesAdat(allapot.ajanlatok, tarsBeallitas(), maISO());
+  const kulcs = JSON.stringify(adat);
+  if (!eroltetett && localStorage.getItem(KOZOS_FEL_KULCS) === kulcs) return false;
+  await kozosApi('PUT', '/munkak', adat);
+  try { localStorage.setItem(KOZOS_FEL_KULCS, kulcs); } catch { /* nem kötelező */ }
+  if (!$('nezet-kozos').hidden) megjelenitKozos(false);
+  return true;
+}
+
+function kozosInit() {
+  const b = kozosBeallitas();
+  document.body.classList.toggle('tars-mod', b?.szerep === 'tars');
+  // meghívó link: ?kozos=<a szerver címe> – a beállítás a címmel kitöltve nyílik (a kódot a társ külön kapja)
+  const q = new URLSearchParams(location.search).get('kozos');
+  if (q) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (!b?.kod) { kozosBeallitasAblak(q, true); return; }
+  }
+  if (b?.szerep === 'tars') nezetValtas('kozos');
+  else kozosFeltoltesUtemez();
+}
+
+function kozosBeallitasAblak(url0 = '', meghivo = false) {
+  const b = kozosBeallitas() ?? {};
+  szerkesztoAblak({
+    cim: meghivo ? 'Közös könyv – belépés' : 'Közös könyv a társsal',
+    leiras: meghivo
+      ? 'Add meg a belépőkódot, amit a társadtól kaptál. Ezután az app csak a közös munkákat és a közös bevételeket / kiadásokat mutatja.'
+      : 'A közös szerver (Cloudflare Worker) címe és a belépőkód. A te kódoddal mindent látsz; a társ a saját kódjával csak a közös részt. Csak ezen az eszközön tárolódik.',
+    torzs: `<label class="mezo"><span>Szerver címe</span><input name="url" type="url" inputmode="url" required placeholder="https://kozos-konyv.….workers.dev" value="${escape(url0 || b.url || '')}"></label>
+      <label class="mezo"><span>Belépőkód</span><input name="kod" type="password" required autocomplete="off" value="${escape(meghivo ? '' : b.kod || '')}"></label>
+      ${b.kod && !meghivo ? '<label class="check"><input type="checkbox" name="kilep"><span>Kijelentkezés (a kód törlése erről az eszközről)</span></label>' : ''}`,
+    mentes: (urlap) => {
+      if (urlap.elements.kilep?.checked) { kozosKilepes(); return true; }
+      const url = urlap.elements.url.value.trim().replace(/\/+$/, '');
+      if (!/^https:\/\//.test(url)) { urlap.elements.url.setCustomValidity('https:// kezdetű cím kell.'); urlap.elements.url.reportValidity(); return false; }
+      const uj = { url, kod: urlap.elements.kod.value.trim() };
+      setTimeout(async () => {
+        try {
+          const j = await kozosApi('GET', '/', null, uj);
+          ment(KOZOS_KULCS, { ...uj, szerep: j.szerep });
+          try { localStorage.removeItem(KOZOS_FEL_KULCS); } catch { /* nem kötelező */ }
+          document.body.classList.toggle('tars-mod', j.szerep === 'tars');
+          if (j.szerep === 'en') await kozosFeltoltes(true).catch(() => {});
+          nezetValtas('kozos');
+        } catch (err) {
+          await kerdes({ cim: 'Nem sikerült a belépés', szoveg: err.message, gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] });
+          kozosBeallitasAblak(url, meghivo);
+        }
+      }, 0);
+      return true;
+    },
+  });
+}
+
+function kozosKilepes() {
+  for (const k of [KOZOS_KULCS, KOZOS_KONYV_KULCS, KOZOS_FEL_KULCS]) { try { localStorage.removeItem(k); } catch { /* nem kötelező */ } }
+  document.body.classList.remove('tars-mod');
+  setTimeout(() => nezetValtas('kezdolap'), 0);
+}
+
+// A közös könyv oldala: elszámolás (ki ad kinek), a közös profit és a részek, a munkák és a tételek.
+function megjelenitKozos(letolt = true) {
+  const hol = $('kozos-tartalom');
+  const b = kozosBeallitas();
+  if (!b?.szerep) {
+    hol.innerHTML = `<section class="kartya kozos-ures"><h3>Közös könyv a társsal</h3>
+      <p class="muted">Egy közös felület, ahol a társad is látja a közös munkák munkadíját és a saját részét, és ő is beírhatja a közös bevételeket, kiadásokat. Minden más (ügyfelek, anyag, árak, a többi munkád) csak nálad marad – ezt a szerver ellenőrzi.</p>
+      <p class="muted">Kell hozzá egy saját, ingyenes Cloudflare Worker (a leírás a README „Közös könyv” részében).${tarsBeallitas() ? '' : ' Előbb állítsd be a társat (Beállítások → Társ / profitmegosztás).'}</p>
+      <button type="button" class="button kicsi" data-kozos-beallit>Beállítás</button></section>`;
+    return;
+  }
+  const k = kozosKonyv();
+  const en = b.szerep === 'en';
+  const nevEn = k?.enNev || 'Én'; const nevTars = k?.tarsNev || 'Társ';
+  const enNevem = en ? nevEn : nevTars;
+  const ev = maISO().slice(0, 4);
+  const a = k ? kozosAllas(k, ev) : null;
+  const e = a?.egyenleg ?? 0;
+  const elsz = !a ? 'Betöltés…' : Math.abs(e) < 1 ? 'Kvittek vagytok' : `${escape(e > 0 ? nevEn : nevTars)} → ${escape(e > 0 ? nevTars : nevEn)}: <b>${penz(Math.abs(e))}</b>`;
+  const tipusNev = { bevetel: 'bevétel', kiadas: 'kiadás', atadas: 'átadás' };
+  const munkaNev = new Map((k?.munkak ?? []).map((m) => [m.id, m.nev]));
+  const tetelSor = (x) => {
+    const sajat = en || x.szerzo === 'tars';
+    const ki = x.szerzo === 'tars' ? nevTars : nevEn;
+    const jel = x.tipus === 'bevetel' ? '+' : x.tipus === 'kiadas' ? '−' : '';
+    const al = [mozgasDatum(x.datum), x.tipus === 'atadas' ? `${ki} → ${x.szerzo === 'tars' ? nevEn : nevTars}` : `${tipusNev[x.tipus]} · ${ki}`, x.munkaId && munkaNev.get(x.munkaId)].filter(Boolean).map(escape).join(' · ');
+    return `<li><button type="button" class="mozgas-sor"${sajat ? ` data-kozos-tetel="${escape(x.id)}"` : ' disabled'}>
+      <span class="mozgas-ikon ${x.tipus === 'bevetel' ? 'be' : x.tipus === 'kiadas' ? 'ki' : ''}">${x.tipus === 'atadas' ? '⇄' : x.tipus === 'bevetel' ? '↑' : '↓'}</span>
+      <span class="mozgas-szoveg"><b>${escape(x.nev)}</b><span class="muted">${al}</span></span>
+      <b class="mozgas-osszeg ${x.tipus === 'bevetel' ? 'be' : ''}">${jel}${penz(x.osszeg)}</b></button></li>`;
+  };
+  const munkaSor = (m) => `<li class="kozos-munka"><span class="mozgas-szoveg"><b>${escape(m.nev)}</b>
+      <span class="muted">${m.datum ? escape(mozgasDatum(m.datum)) : 'nincs időpont'} · ${m.kesz ? 'kész' : 'várható'}</span></span>
+      <span class="kozos-munka-szam"><b>${penz(m.munkadij)}</b><span class="muted">${escape(en ? nevTars : 'a te részed')}: ${penz(m.tarsResz)}</span></span></li>`;
+  hol.innerHTML = `
+    <section class="kartya kozos-elszamolas">
+      <h3>Elszámolás</h3>
+      <p class="kozos-egyenleg">${elsz}</p>
+      ${a && Math.abs(e) >= 1 ? `<p class="muted">ennyit kell még átadni (a kész munkák és a közös tételek alapján)</p>` : ''}
+    </section>
+    ${a ? `<section class="kartya kozos-profit">
+      <div class="honap-sor nagy"><span>Közös profit · ${escape(ev)}</span><b>${penz(a.profit)}</b></div>
+      <div class="honap-sor"><span>${escape(nevEn)} része</span><b>${penz(a.en)}</b></div>
+      <div class="honap-sor"><span>${escape(nevTars)} része</span><b>${penz(a.tars)}</b></div>
+      ${a.varhatoEn + a.varhatoTars ? `<div class="honap-sor"><span>várható még</span><b>${penz(a.varhatoEn + a.varhatoTars)} <span class="muted">(${escape(nevTars)}: ${penz(a.varhatoTars)})</span></b></div>` : ''}
+    </section>` : ''}
+    <div class="kozos-gombok">
+      <button type="button" class="kicsi" data-kozos-uj="bevetel">+ Bevétel</button>
+      <button type="button" class="kicsi button" data-kozos-uj="kiadas">− Kiadás</button>
+      <button type="button" class="kicsi button" data-kozos-uj="atadas">⇄ Átadás</button>
+    </div>
+    ${allapot.kozosHiba ? `<p class="warn">${escape(allapot.kozosHiba)}</p>` : ''}
+    <section class="kartya"><div class="mozgas-fej"><h3>Közös tételek</h3></div>
+      ${k?.tetelek?.length ? `<ul class="mozgas-lista">${k.tetelek.map(tetelSor).join('')}</ul>` : '<p class="muted mozgas-ures">Még nincs beírt közös bevétel, kiadás vagy átadás.</p>'}
+      <p class="megj">A bevétel és a kiadás közös: ${escape(nevTars)} része ${escape(String(k?.tarsSzazalek ?? 0))}%. Az „átadás” a kettőtök közti pénzátadás. ${en ? 'A tételeket te mind módosíthatod.' : 'Csak a saját beírásaidat módosíthatod.'}</p></section>
+    <section class="kartya"><div class="mozgas-fej"><h3>Közös munkák</h3>${k ? `<span class="muted">${k.munkak.length} db</span>` : ''}</div>
+      ${k?.munkak?.length ? `<ul class="mozgas-lista">${k.munkak.map(munkaSor).join('')}</ul>` : `<p class="muted mozgas-ures">${en ? 'Még nincs közösnek jelölt munka. Az ügyfél adatlapján a „Közös munka” kapcsolóval jelölheted.' : 'Még nincs közös munka.'}</p>`}
+      ${en ? '<p class="megj">A társ ebből csak a rövid megnevezést, a dátumot, a munkadíjat és a saját részét látja.</p>' : ''}</section>
+    <div class="adatlap-lab">
+      ${en ? '<button type="button" class="link-gomb" data-kozos-meghivo>Meghívó a társnak</button>' : `<span class="muted">Belépve: ${escape(enNevem)}</span>`}
+      <button type="button" class="link-gomb" data-kozos-beallit>${en ? 'Beállítás' : 'Kijelentkezés'}</button>
+    </div>`;
+  if (letolt) {
+    (async () => {
+      try { if (en) await kozosFeltoltes(); await kozosApi('GET', '/'); allapot.kozosHiba = ''; }
+      catch (err) { allapot.kozosHiba = `${err.message} – a legutóbb letöltött állapot látszik.`; if (err.message.includes('belépőkód')) allapot.kozosHiba = err.message; }
+      if (!$('nezet-kozos').hidden) megjelenitKozos(false);
+    })();
+  }
+}
+
+function kozosTetelAblak(id = null, tipus0 = 'kiadas') {
+  const k = kozosKonyv();
+  const x = id ? k?.tetelek?.find((t) => t.id === id) : null;
+  if (id && !x) return;
+  const t = x ?? { tipus: tipus0, datum: maISO(), nev: '', osszeg: '', munkaId: '' };
+  const en = kozosBeallitas()?.szerep === 'en';
+  const masik = en ? (k?.tarsNev || 'a társ') : (k?.enNev || 'a társ');
+  szerkesztoAblak({
+    cim: x ? 'Közös tétel' : { bevetel: 'Közös bevétel', kiadas: 'Közös kiadás', atadas: 'Átadás' }[t.tipus],
+    leiras: t.tipus === 'atadas' ? `Pénz, amit te adtál át ${masik} részére (elszámolás). A profitot nem változtatja.` : 'Közös tétel: a megosztás arányában mindkettőtök részét érinti. Ha te fizetted / te kaptad, az elszámolásban ez is látszik.',
+    torzs: `<div class="harmas">
+        <label class="mezo"><span>Típus</span><select name="tipus">${[['bevetel', 'Bevétel (+)'], ['kiadas', 'Kiadás (−)'], ['atadas', `Átadás: ${masik} kapta`]].map(([v, n]) => `<option value="${v}"${v === t.tipus ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>
+        <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${escape(t.datum)}"></label>
+        <label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required value="${escape(ezres(t.osszeg))}"></label></div>
+      <label class="mezo"><span>Megnevezés</span><input name="nev" required maxlength="80" placeholder="Pl. benzin, csapcsere készpénzzel" value="${escape(t.nev)}"></label>
+      ${k?.munkak?.length ? `<label class="mezo"><span>Melyik munkához? (nem kötelező)</span><select name="munkaId"><option value="">–</option>${k.munkak.map((m) => `<option value="${escape(m.id)}"${m.id === t.munkaId ? ' selected' : ''}>${escape(m.nev)}</option>`).join('')}</select></label>` : ''}`,
+    torles: x ? { felirat: 'Törlés', kerdes: `Törlöd: ${x.nev} (${penz(x.osszeg)})?`, vegrehajt: () => kozosMuvelet('DELETE', `/tetelek/${encodeURIComponent(x.id)}`) } : null,
+    mentes: (urlap) => {
+      const adat = { tipus: urlap.elements.tipus.value, datum: urlap.elements.datum.value, nev: urlap.elements.nev.value.trim(), osszeg: Math.round(Math.abs(ftSzam(urlap.elements.osszeg.value)) || 0), munkaId: urlap.elements.munkaId?.value || '' };
+      if (!adat.osszeg) { urlap.elements.osszeg.setCustomValidity('Adj meg egy összeget.'); urlap.elements.osszeg.reportValidity(); return false; }
+      kozosMuvelet(x ? 'PUT' : 'POST', x ? `/tetelek/${encodeURIComponent(x.id)}` : '/tetelek', adat);
+      return true;
+    },
+  });
+}
+
+async function kozosMuvelet(modszer, ut, adat = null) {
+  try { await kozosApi(modszer, ut, adat); allapot.kozosHiba = ''; }
+  catch (err) { await kerdes({ cim: 'Nem sikerült', szoveg: err.message, gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] }); }
+  if (!$('nezet-kozos').hidden) megjelenitKozos(false);
+}
+
+async function kozosMeghivo() {
+  const b = kozosBeallitas();
+  const link = `${location.origin}${location.pathname}?kozos=${encodeURIComponent(b.url)}`;
+  const szoveg = `Közös könyv – nyisd meg ezt a linket: ${link}\nHa a kezdőképernyőre tett appból lépsz be: Pénz → Közös → Beállítás, a szerver címe: ${b.url}\nA belépőkódot külön küldöm.`;
+  const v = await kerdes({
+    cim: 'Meghívó a társnak',
+    szoveg: `Küldd el neki a linket. A belépőkódot (amit a Workerben KOZOS_TARS_KOD néven adtál meg) külön üzenetben vagy szóban add meg – a linkben nincs benne.\n\n${szoveg}`,
+    gombok: [...(navigator.share ? [{ felirat: 'Megosztás', ertek: 'megoszt', stilus: 'fo' }] : []), { felirat: 'Másolás', ertek: 'masol', stilus: navigator.share ? 'masodlagos-gomb' : 'fo' }, { felirat: 'Bezárás', ertek: 'mégse', stilus: 'masodlagos' }],
+  });
+  if (v === 'megoszt') navigator.share({ title: 'Közös könyv', text: szoveg }).catch(() => {});
+  else if (v === 'masol') navigator.clipboard?.writeText(szoveg).catch(() => {});
+}
+
+function kozosEsemenyek() {
+  document.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-kozos-beallit]')) {
+      if (kozosBeallitas()?.szerep === 'tars') {
+        kerdes({ cim: 'Kijelentkezés', szoveg: 'Törlöd a belépőkódot erről az eszközről? Újra belépni a kóddal lehet.', gombok: [{ felirat: 'Kijelentkezés', ertek: 'igen', stilus: 'veszelyes' }, { felirat: 'Vissza', ertek: 'nem', stilus: 'masodlagos' }] })
+          .then((v) => { if (v === 'igen') { kozosKilepes(); setTimeout(() => kozosBeallitasAblak('', true), 50); } });
+      } else kozosBeallitasAblak();
+      return;
+    }
+    if (ev.target.closest('[data-kozos-meghivo]')) { kozosMeghivo(); return; }
+    const u = ev.target.closest('[data-kozos-uj]');
+    if (u) { kozosTetelAblak(null, u.dataset.kozosUj); return; }
+    const t = ev.target.closest('[data-kozos-tetel]');
+    if (t) kozosTetelAblak(t.dataset.kozosTetel);
+  });
+  // az adatlapon: közös munka kapcsoló és a rövid megnevezés
+  document.addEventListener('change', (ev) => {
+    const el = ev.target.closest('[data-kozos-be], [data-kozos-nev]');
+    if (!el) return;
+    const sav = el.closest('.kozos-sav');
+    const r = allapot.ajanlatok.find((x) => x.id === sav?.dataset.id);
+    if (!r) return;
+    const be = sav.querySelector('[data-kozos-be]').checked;
+    const nev = sav.querySelector('[data-kozos-nev]').value.trim();
+    r.kozos = { be, nev };
+    sav.querySelector('.kozos-nev-mezo').hidden = !be;
+    ajanlatokMentese();
+  });
+}
+
 // Széf: az anyagon maradó haszon (bolti ár − beszerzés), külön a profittól. Megnyitásig takarva.
 function megjelenitSzef() {
   const ma = maISO();
@@ -5562,6 +5805,10 @@ function megjelenitAdatlap() {
         : 'A munka után írd be a valós számokat (tényleges anyag, pótmunka, egyéb költség).'}</span>
         <button type="button" class="kicsi button" data-ak-utokalk="${r.id}" data-ikon="vegosszeg">Utókalkuláció</button></div></section>` : ''}
     ${elf ? fizetesKartyaHtml(r) : ''}
+    ${elf && kozosBeallitas()?.szerep === 'en' ? `<section class="kartya adatlap-kartya kozos-sav" data-id="${r.id}"><h3>Közös munka</h3>
+      <label class="check"><input type="checkbox" data-kozos-be${r.kozos?.be ? ' checked' : ''}><span>Közös munka a társsal – a közös könyvben ${escape(tarsBeallitas()?.tarsNev || 'a társ')} is látja</span></label>
+      <label class="mezo kozos-nev-mezo"${r.kozos?.be ? '' : ' hidden'}><span>Rövid megnevezés (ezt látja; az ügyfél neve nem megy fel)</span><input data-kozos-nev maxlength="60" placeholder="Pl. Fürdőszoba, Szombathely" value="${escape(r.kozos?.nev ?? '')}"></label>
+      <p class="megj">Csak ennyi megy fel: megnevezés, dátum, munkadíj és ${escape(tarsBeallitas()?.tarsNev || 'a társ')} része.</p></section>` : ''}
     <div class="adatlap-gombok">
       <button type="button" data-ajanlat-muvelet="megnyit" data-id="${r.id}" data-ikon="ceruza">Szerkesztés</button>
       <button type="button" class="button" data-adatlap-pdf="${r.id}" data-ikon="level">PDF és küldés</button>
@@ -6174,6 +6421,7 @@ async function indit() {
   kezdolapEsemenyek();
   feladatEsemenyekBekotes();
   tartozasEsemenyekBekotes();
+  kozosEsemenyek();
   naptarNezetEsemenyek();
   ugyfelSzerkesztesEsemenyek();
   // Ármemória: ha még üres, a mentett ajánlatok áraiból (régebbitől az újabb felé) és a mostaniakból.
@@ -6346,6 +6594,7 @@ async function indit() {
   megjelenitAjanlatAllapot();
   megjelenitAjanlatok();
   listakCsukasa();
+  kozosInit();
   document.addEventListener('click', (ev) => {
     const g = ev.target.closest('.tobb-gomb');
     if (g) listaAllitas(g.dataset.lista, g.getAttribute('aria-expanded') === 'true');

@@ -327,6 +327,28 @@ Az „Ügyfélajánlat PDF”, a „Belső összesítő PDF” és a „Kész: P
 
 A Bevétel kártyán a „Társ / megosztás” gombbal megadható a társ neve és a része a munkadíjból (pl. 40%, ha 60–40%-ban osztoztok); az anyagon szerzett haszon nem oszlik meg, az a tiéd. Ezután a kártyán „Közös / [te] / [társ]” nézet választható: a saját nézetben a nagy szám az adott személy profitja (a teljesült munkákból), mellette a várható része, és a havi bontás is személyenként. Közös nézetben a profit mellett a megosztás is látszik, és a „Profit a teljesült munkákon” mutató is. Ajánlatonként felülírható a társ része (Ajánlat adatai: pl. 0, ha egyedül csináltad); a belső összesítő is mutatja a két részt. A kézi bevételtételeknél választható, kié (közös – a munkadíj arányában –, a tiéd vagy a társé). A beállítás bekerül a biztonsági mentésbe.
 
+## Közös könyv a társsal
+
+Közös felület a társaddal: ő is látja a közös munkákat, és ő is beírhatja a közös bevételeket, kiadásokat – de semmi máshoz nem fér hozzá. A **Pénz → Közös** fülön van (a menüben: Közös könyv).
+
+**Mit lát a társ:** csak a „Közös munka”-ként megjelölt, elfogadott munkákat, és ezekből is csak a rövid megnevezést (amit te adsz meg – az ügyfél neve soha), a dátumot, a munkadíjat és a saját részét; plusz a közösen beírt tételeket és az elszámolást. Nem lát: ügyfélnevet, címet, telefont, anyagot, árakat, végösszeget, anyaghasznot (Széf), a többi munkádat, a saját kézi tételeidet. Ezt a **szerver** ellenőrzi (a társ kódjával a szerver eleve csak a közös adatot adja ki, és a munkák listáját nem írhatja felül) – nem csak az app rejti el.
+
+**Használat:**
+- Az ügyfél adatlapján (elfogadott munkánál) a **Közös munka** kártyán kapcsold be, és adj egy rövid megnevezést (pl. „Fürdőszoba, Szombathely”). Változáskor az app magától feltölti.
+- A Közös oldalon: **+ Bevétel**, **− Kiadás**, **⇄ Átadás** (pénz, amit a másiknak adtál).
+- A bevétel és a kiadás **közös**: a társ része a Társ beállításban megadott % (a munkadíj-megosztás aránya). A társ csak a saját beírásait módosíthatja / törölheti; te mindet.
+- **Elszámolás:** felül látszik, ki kinek mennyit ad még (pl. „Marci → Peti: 20 000 Ft”). Feltételezés: a munkák pénzét te kapod meg, ezért a társ része neked jár tőle; aki közös kiadást fizetett, annak a másik a saját részét adja; aki közös bevételt kapott, az a másik részét adja tovább; az átadás ezt rendezi.
+- **A társ telefonján:** a „Meghívó a társnak” gombbal küldd el a linket; a belépőkódot külön (szóban, üzenetben) add meg. A társ kódjával az app csak a Közös oldalt mutatja. iPhone-on: ha a kezdőképernyőre tett appból lép be, ott a Beállítás → szerver címe + kód (a meghívó szövegében benne a cím).
+
+**Beállítás a Cloudflare-ben (egyszer, kb. 10 perc, ingyenes):**
+1. Cloudflare → **Storage & Databases → D1 SQL Database → Create**, név pl. `kozos-konyv`.
+2. **Workers & Pages → Create → Worker** (pl. `kozos-konyv`) → **Edit code** → a `worker/kozos-konyv.js` teljes tartalmát másold be → **Deploy**. (Ez egy új Worker, az AI-s Workert nem kell bántani.)
+3. A Worker **Settings → Bindings → Add → D1 database**: Variable name `DB`, adatbázis: `kozos-konyv`.
+4. **Settings → Variables and Secrets** → két **Secret**: `KOZOS_EN_KOD` (a te kódod) és `KOZOS_TARS_KOD` (a társé) – hosszú, egymástól eltérő jelszavak. Ha az app nem a `https://hmarci99-star.github.io` címen fut, egy sima változó is: `ENGEDETT_OLDAL` = az app címe.
+5. Az appban: **Beállítások → Sablonok és kapcsolatok → Közös könyv a társsal**: a Worker címe (`https://kozos-konyv.….workers.dev`) és a te kódod. A táblák az első kéréskor maguktól létrejönnek.
+
+A kódok csak az adott telefonon tárolódnak; kijelentkezni a Közös oldal alján lehet. Ha a társ kódját le akarod tiltani, a Workerben írd át a `KOZOS_TARS_KOD`-ot. A közös adatok a te Cloudflare-fiókodban vannak; a biztonsági mentésbe nem kerülnek bele (a tétel a szerveren marad).
+
 ## Célok
 
 A Bevétel kártyán a „+ Cél” gombbal havi, éves vagy egyedi időszakra (kezdő- és zárónappal) szóló cél állítható bevételre, közös profitra, vagy (társ beállítása esetén) a saját vagy a társ profitjára. A kártya tetején célonként sáv mutatja, hol tartotok a teljesült munkák alapján (halványan a várható rész is), a függőleges vonal pedig azt, hogy az eltelt időhöz képest hol kellene tartani; alatta: elért / cél, hátralévő összeg, és hogy ütem szerint mennyivel vagytok előrébb vagy lemaradva. A „Számolás kezdete” (új célnál alapból a mai nap) előtt teljesült munkák nem számítanak, és az ütem is ettől a naptól indul. Rákoppintva a cél átírható vagy törölhető. A célok a biztonsági mentésbe is bekerülnek.
