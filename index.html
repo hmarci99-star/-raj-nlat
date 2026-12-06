@@ -142,6 +142,43 @@
     html[data-tema="uveg"] #kezdo-racs .kezdo-csempe.fo, html[data-tema="uveg"] #kezdo-racs .kezdo-csempe[data-nezet="naptar"],
     html[data-tema="uveg"] .kezdo-honap .honap-gyors { display: none; }
     html[data-tema="uveg"] .kezdo-honap .honap-sor.nagy b { font-size: 1.7rem; }
+    .csak-uveg { display: none !important; }
+    html[data-tema="uveg"] .csak-uveg { display: block !important; }
+    html[data-tema="uveg"] .kezdo-figyelj:empty { display: none !important; }
+    html[data-tema="uveg"] #kezdo-racs { order: 5; }
+    html[data-tema="uveg"] #kezdo-tartozas-lent { order: 6; }
+    html[data-tema="uveg"] #kezdo-tartozas-fent { display: none; }
+    .kezdo-figyelj { min-width: 0; }
+    .figyelj-sav { display: flex; width: 100%; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .figyelj-sav::-webkit-scrollbar { display: none; }
+    .figyelj-kartya { position: relative; flex: 0 0 100%; scroll-snap-align: center; border-radius: var(--radius); border: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(143,162,255,.20), rgba(20,184,166,.10)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+    .figyelj-kartya.figyelj-kezdes { background: linear-gradient(135deg, rgba(242,204,107,.22), rgba(242,204,107,.06)); }
+    .figyelj-kartya.figyelj-tartozas { background: linear-gradient(135deg, rgba(255,123,114,.22), rgba(255,123,114,.06)); }
+    .figyelj-tartalom { display: grid; gap: 4px; width: 100%; padding: 16px 44px 16px 18px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .figyelj-tartalom b { font-size: 1.05rem; }
+    .figyelj-tartalom span { color: var(--muted); font-size: .9rem; }
+    .figyelj-x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+    .figyelj-pontok { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+    .figyelj-pontok i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: .4; }
+    .figyelj-pontok i.akt { opacity: 1; background: var(--text); }
+    .mozgas-fej { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .mozgas-fej .muted { font-size: .84rem; }
+    .mozgas-lista { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+    .mozgas-sor { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 9px 0;
+      border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .mozgas-ikon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--uveg-eros, var(--accent-soft)); color: var(--text); }
+    .mozgas-ikon.be { color: var(--ok); } .mozgas-ikon.ki { color: var(--error); }
+    .mozgas-ikon .ikon, .mozgas-ikon svg { width: 20px; height: 20px; margin: 0; }
+    .mozgas-szoveg { display: grid; min-width: 0; }
+    .mozgas-szoveg b, .mozgas-szoveg .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mozgas-szoveg .muted { font-size: .84rem; }
+    .mozgas-lejart { color: var(--error); font-weight: 600; }
+    .mozgas-osszeg { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .mozgas-osszeg.be { color: var(--ok); }
+    .mozgas-osszes { text-decoration: none !important; display: block; width: 100%; margin-top: 4px; padding: 10px 0 2px; text-align: center; font-weight: 600; color: var(--text); border-top: 1px solid var(--line); }
+    .mozgas-ures { margin: 4px 0 0; }
+    .mozgas-ablak .mozgas-lista { max-height: 60vh; overflow-y: auto; }
     .tema-valaszto { display: flex; gap: 8px; flex-wrap: wrap; }
     .tema-gomb { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line);
       border-radius: var(--radius); background: var(--card); color: var(--text); cursor: pointer; font-weight: 600; }
@@ -1460,6 +1497,7 @@
     <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
     <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" data-kezdo-ugras="bevetel"></section>
     <div id="kezdo-tartozas-fent"></div>
+    <div class="csak-uveg kezdo-figyelj" id="kezdo-figyelj"></div>
     <div class="kezdo-racs" id="kezdo-racs"></div>
     <section class="kartya kezdo-kartya" id="kezdo-ma">
       <div class="kezdo-ma-fej"><h3>Teendők</h3><button type="button" class="plusz-gomb" id="gyors-nyit" aria-label="Új feladat" aria-expanded="false" aria-controls="gyors-feladat" data-ikon="plusz"></button></div>
@@ -1471,6 +1509,8 @@
       </form>
       <div id="kezdo-ma-lista"></div>
     </section>
+    <section class="kartya kezdo-kartya csak-uveg" id="kezdo-kozelgo"></section>
+    <section class="kartya kezdo-kartya csak-uveg" id="kezdo-mozgasok"></section>
     <div id="kezdo-tartozas-lent"></div>
   </div>
 
@@ -1957,6 +1997,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=5f79ba8e7d"></script>
+<script type="module" src="dist/app.js?v=0ed9b3718d"></script>
 </body>
 </html>

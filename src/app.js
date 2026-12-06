@@ -18,6 +18,7 @@ import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok, gyorsFeladat }
 import { globalKereses } from './kereses.js';
 import { szinkronTeendo } from './gszinkron.js';
 import { ALAP_MODULOK, ALAP_CSOMAGOK, MODUL_IKONOK, csomagLista, csomagEgyezik, modulLista, valasztottModulok, modulJavaslat, modulRovidNev } from './modulok.js';
+import { kozelgoTetelek, mozgasok, figyelmeztetesek } from './attekintes.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
@@ -4944,6 +4945,70 @@ function tartozasEsemenyekBekotes() {
 }
 
 // ---- Kezdőlap: ma és holnap, a hónap bevétele, csempék minden funkcióhoz ----
+// „Üveg” kinézet: lapozható figyelmeztető kártyák, Közelgő (14 nap) és Legutóbbi mozgások a Kezdőlapon.
+// A többi kinézetben rejtve (CSS); a számok ugyanazok, mint a Bevétel / Tartozások oldalon.
+const mozgasDatum = (d) => {
+  const dt = new Date(`${d}T12:00:00`);
+  const ev = d.slice(0, 4) === maISO().slice(0, 4);
+  return new Intl.DateTimeFormat('hu-HU', ev ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' }).format(dt);
+};
+function mozgasSorHtml(m) {
+  const attr = m.tipus === 'kezi' ? `data-bevetel-szerk="${escape(m.id)}"` : m.tipus === 'tartozas' ? `data-tartozas-szerk="${escape(m.id)}"` : `data-teendo-nyit="${escape(m.ajanlatId)}"`;
+  const jel = m.elojel > 0 ? '+' : m.elojel < 0 ? '−' : '';
+  const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ik = m.tipus === 'munka' && !m.most && m.elojel ? svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>')
+    : m.tipus === 'munka' ? ikon('naptar')
+    : m.elojel > 0 ? svg('<path d="M12 19V5M6 11l6-6 6 6"/>') : m.elojel < 0 ? svg('<path d="M12 5v14M6 13l6 6 6-6"/>') : ikon('vegosszeg');
+  return `<li><button type="button" class="mozgas-sor${m.lejart ? ' lejart' : ''}" ${attr}>
+    <span class="mozgas-ikon ${m.elojel > 0 ? 'be' : m.elojel < 0 ? 'ki' : ''}">${ik}</span>
+    <span class="mozgas-szoveg"><b>${escape(m.nev)}</b><span class="muted">${m.most ? 'ma · ' : m.datum ? `${escape(mozgasDatum(m.datum))} · ` : ''}${m.lejart ? '<span class="mozgas-lejart">lejárt</span> · ' : ''}${escape(m.al)}</span></span>
+    <b class="mozgas-osszeg ${m.elojel > 0 ? 'be' : m.elojel < 0 ? 'ki' : ''}">${jel}${penz(m.osszeg)}</b></button></li>`;
+}
+
+function kezdoAttekintes(ma) {
+  if (!$('kezdo-kozelgo')) return;
+  const tl = tartozasok();
+  const rejtve = allapot.figyeljRejtve ?? new Set();
+  const f = figyelmeztetesek(allapot.ajanlatok, tl, ma).filter((x) => !rejtve.has(x.kod));
+  $('kezdo-figyelj').innerHTML = f.length ? `<div class="figyelj-sav">${f.map((x) => `<div class="figyelj-kartya figyelj-${x.kod}">
+      <button type="button" class="figyelj-tartalom" data-kezdo-ugras="${x.ugras}"><b>${escape(x.cim)}</b><span>${escape(x.kod === 'tartozas' ? `${penz(x.osszeg)} jár neked, a határidő elmúlt.` : x.al)}</span></button>
+      <button type="button" class="figyelj-x" data-figyelj-rejt="${x.kod}" aria-label="Elrejtés">×</button></div>`).join('')}</div>
+    ${f.length > 1 ? `<div class="figyelj-pontok" aria-hidden="true">${f.map(() => '<i></i>').join('')}</div>` : ''}` : '';
+  const k = kozelgoTetelek(allapot.ajanlatok, tl, ma);
+  const kOssz = k.reduce((s, x) => s + (x.elojel > 0 ? x.osszeg : 0), 0);
+  $('kezdo-kozelgo').innerHTML = `<div class="mozgas-fej"><h3>Közelgő · 2 hét</h3>${kOssz ? `<span class="muted">+${penz(kOssz)} jár</span>` : ''}</div>
+    ${k.length ? `<ul class="mozgas-lista">${k.slice(0, 4).map(mozgasSorHtml).join('')}</ul>${k.length > 4 ? `<button type="button" class="link-gomb mozgas-osszes" data-mozgas-osszes="kozelgo">Összes (${k.length})</button>` : ''}`
+      : '<p class="muted mozgas-ures">A következő két hétben nincs munka vagy esedékes fizetés.</p>'}`;
+  const m = mozgasok(allapot.ajanlatok, allapot.bevetelek, tl, ma, { limit: 4 });
+  $('kezdo-mozgasok').innerHTML = `<div class="mozgas-fej"><h3>Legutóbbi mozgások</h3></div>
+    ${m.length ? `<ul class="mozgas-lista">${m.map(mozgasSorHtml).join('')}</ul><button type="button" class="link-gomb mozgas-osszes" data-mozgas-osszes="mozgasok">Összes</button>`
+      : '<p class="muted mozgas-ures">Még nincs befejezett munka vagy beírt tétel.</p>'}`;
+  // a lapozó pöttyök követik a görgetést
+  const sav = $('kezdo-figyelj').querySelector('.figyelj-sav');
+  if (sav) {
+    const pontok = [...$('kezdo-figyelj').querySelectorAll('.figyelj-pontok i')];
+    const jelol = () => { const i = Math.round(sav.scrollLeft / Math.max(1, sav.clientWidth)); pontok.forEach((p, j) => p.classList.toggle('akt', j === i)); };
+    sav.addEventListener('scroll', jelol, { passive: true }); jelol();
+  }
+}
+
+function mozgasOsszesAblak(mit) {
+  const ma = maISO();
+  const kozelgo = mit === 'kozelgo';
+  const lista = kozelgo ? kozelgoTetelek(allapot.ajanlatok, tartozasok(), ma) : mozgasok(allapot.ajanlatok, allapot.bevetelek, tartozasok(), ma, { limit: 200 });
+  const hatter = document.createElement('div');
+  hatter.className = 'parbeszed-hatter';
+  hatter.innerHTML = `<div class="parbeszed mozgas-ablak" role="dialog" aria-modal="true" aria-labelledby="mo-cim">
+    <h2 id="mo-cim">${kozelgo ? 'Közelgő · 2 hét' : 'Mozgások'}</h2>
+    <p class="muted" style="margin:0">${kozelgo ? 'A következő két hét munkái (végösszeggel), és a határidős részletek, tartozások – a lejártak is.' : 'A befejezett munkák profitja és a kézi tételek számítanak a profitba; a befizetett részletek és a rendezett tartozások csak tájékoztatásul (előjel nélkül) látszanak.'}</p>
+    ${lista.length ? `<ul class="mozgas-lista">${lista.map(mozgasSorHtml).join('')}</ul>` : '<p class="muted">Nincs tétel.</p>'}
+    <div class="parbeszed-gombok"><button type="button" class="button mo-zar">Bezárás</button></div></div>`;
+  hatter.addEventListener('click', (ev) => {
+    if (ev.target === hatter || ev.target.closest('.mo-zar') || ev.target.closest('.mozgas-sor')) setTimeout(() => hatter.remove(), 0);
+  });
+  document.body.append(hatter);
+}
+
 function megjelenitKezdolap() {
   if (!$('nezet-kezdolap')) return;
   gszSavFrissites();
@@ -5018,6 +5083,7 @@ function megjelenitKezdolap() {
   const h = b.honapok.find((x) => x.honap === ma.slice(0, 7)) ?? { bevetel: 0, profit: 0, varhato: 0 };
   const honapNev = new Intl.DateTimeFormat('hu-HU', { month: 'long' }).format(new Date());
   $('kezdo-honap').innerHTML = honapKorHtml(h, honapNev);
+  kezdoAttekintes(ma);
   // csempék
   const o = osszesites(allapot.ajanlatok);
   const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
@@ -5153,6 +5219,10 @@ function kezdolapEsemenyek() {
   $('gyors-feladat-mezo').addEventListener('input', gyorsElonezet);
   $('gyors-feladat').addEventListener('submit', gyorsFelvetel);
   $('nezet-kezdolap').addEventListener('click', (ev) => {
+    const fr = ev.target.closest('[data-figyelj-rejt]');
+    if (fr) { (allapot.figyeljRejtve ??= new Set()).add(fr.dataset.figyeljRejt); kezdoAttekintes(maISO()); return; }
+    const mo = ev.target.closest('[data-mozgas-osszes]');
+    if (mo) { mozgasOsszesAblak(mo.dataset.mozgasOsszes); return; }
     if (ev.target.closest('[data-varhato-reszlet]')) { varhatoReszletAblak(); return; }
     if (ev.target.closest('[data-kezdo-mind]')) { allapot.kezdoMind = !allapot.kezdoMind; megjelenitKezdolap(); return; }
     if (ev.target.closest('[data-kezdo-lejart]')) { allapot.kezdoLejart = !allapot.kezdoLejart; megjelenitKezdolap(); return; }

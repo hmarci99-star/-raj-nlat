@@ -150,7 +150,7 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 
 ## Kinézet
 
-Az Ajánlatok lépés alján a „Kinézet” kártyán választható: Kék (alap), Narancs, Sárga (fekete–sárga, szögletes), Smaragd (zöld, lekerekített) Letisztult (szinte fekete-fehér) vagy Üveg (mindig sötét: színátmenetes háttér, áttetsző kártyák, a kezdőlapon kerek gyorsgombok – Ajánlat, Bevétel, Kiadás, Naptár –, lebegő, csak ikonos alsó menü). Világos és sötét módban is működik; a választás az eszközön megmarad.
+Az Ajánlatok lépés alján a „Kinézet” kártyán választható: Kék (alap), Narancs, Sárga (fekete–sárga, szögletes), Smaragd (zöld, lekerekített) Letisztult (szinte fekete-fehér) vagy Üveg (mindig sötét: színátmenetes háttér, áttetsző kártyák, a kezdőlapon kerek gyorsgombok – Ajánlat, Bevétel, Kiadás, Naptár –, lebegő, csak ikonos alsó menü). Az Üveg kinézetben a Kezdőlap egy pénzügyi áttekintés: felül a havi profit, alatta a gyorsgombok, oldalra lapozható figyelmeztető kártyák (kezdés nélküli munkák, döntésre váró ajánlatok, lejárt tartozások – × elrejti), a Teendők, a **Közelgő · 2 hét** (a következő munkák végösszeggel, a határidős részletek és tartozások, a lejártak is) és a **Legutóbbi mozgások** (befejezett munkák profitja, kézi bevételek és kiadások; a befizetett részletek és rendezett tartozások előjel nélkül, csak tájékoztatásul) „Összes” gombbal. Bármelyik sorra koppintva megnyílik az ajánlat, a tétel vagy a tartozás. Világos és sötét módban is működik; a választás az eszközön megmarad.
 
 ## Csempés megadás
 
