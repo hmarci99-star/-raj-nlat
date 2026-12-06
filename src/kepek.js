@@ -38,9 +38,9 @@ async function kepBetoltes(fajl) {
 }
 
 // Egy fájlból: { media_type: 'image/jpeg', data: '<base64>', elonezet: 'data:image/jpeg;base64,…', nev }
-export async function kepTomorites(fajl) {
+export async function kepTomorites(fajl, max = MAX_OLDAL) {
   const forras = await kepBetoltes(fajl);
-  const { szel, mag } = kepMeret(forras.width || forras.naturalWidth, forras.height || forras.naturalHeight);
+  const { szel, mag } = kepMeret(forras.width || forras.naturalWidth, forras.height || forras.naturalHeight, max);
   const vaszon = document.createElement('canvas');
   vaszon.width = szel;
   vaszon.height = mag;

@@ -1675,14 +1675,14 @@
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
         <h2 class="nezet-cim">Tartozások</h2>
-        <p class="nezet-leiras">Akik még nem fizettek neked, határidővel. Bolti átutalásos számlát a PDF-jével is felvehetsz.</p>
+        <p class="nezet-leiras">Akik még nem fizettek neked, határidővel. Bolti átutalásos számlát PDF-fel vagy fotóval is felvehetsz.</p>
       </div>
     </div>
     <section class="kartya" id="tartozas-osszeg"></section>
     <div class="tartozas-gombok">
       <button type="button" class="button fo-gomb" data-tartozas-uj data-ikon="plusz">Ügyfél tartozik</button>
-      <label class="button fajl-gomb tartozas-pdf-gomb" for="tartozas-pdf" data-ikon="feltolt">Bolti számla PDF</label>
-      <input type="file" id="tartozas-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
+      <label class="button fajl-gomb tartozas-pdf-gomb" for="tartozas-pdf" data-ikon="feltolt">Bolti számla</label>
+      <input type="file" id="tartozas-pdf" accept="application/pdf,.pdf,image/*" class="rejtett-fajl">
     </div>
     <p class="muted tartozas-allapot" id="tartozas-allapot" role="status"></p>
     <section class="kartya" id="tartozas-lista"></section>
@@ -1858,6 +1858,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=3aa821e2fd"></script>
+<script type="module" src="dist/app.js?v=a4bf8f960a"></script>
 </body>
 </html>

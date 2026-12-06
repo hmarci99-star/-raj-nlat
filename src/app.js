@@ -4685,7 +4685,7 @@ function tartozasSor(t) {
       <button type="button" class="tartozas-nev" data-tartozas-szerk="${t.id}"><b>${escape(t.kinek || (t.irany === 'nekem' ? 'Ügyfél' : 'Bolt'))}</b>
         <span class="muted"><span class="tartozas-hatarido ${t.allapot}">${escape(al[0])}</span>${al.slice(1).map((x) => ` · ${escape(x)}`).join('')}</span></button>
       <span class="tartozas-jobb"><span class="tartozas-osszeg${t.irany === 'nekem' ? ' nekem' : ''}">${penz(Number(t.osszeg) || 0)}</span>
-        <span class="tartozas-muveletek">${t.pdf ? `<button type="button" class="kicsi button" data-tartozas-pdf-nyit="${t.id}" aria-label="PDF megnyitása">PDF</button>` : ''}
+        <span class="tartozas-muveletek">${t.pdf ? `<button type="button" class="kicsi button" data-tartozas-pdf-nyit="${t.id}" aria-label="Csatolmány megnyitása">${csatolmanyKep({ name: t.pdf.nev }) ? 'Fotó' : 'PDF'}</button>` : ''}
           ${t.kifizetve ? `<button type="button" class="kicsi button" data-tartozas-vissza="${t.id}">Visszavon</button>` : `<button type="button" class="kicsi" data-tartozas-fizet="${t.id}">Kifizetve</button>`}</span></span>
     </li>`;
 }
@@ -4710,7 +4710,7 @@ async function tartozasPdfNyit(id) {
   let blob;
   try { blob = await fajlBetoltes(t.pdf.id); } catch { blob = null; }
   if (!blob) {
-    kerdes({ cim: 'A PDF nincs meg', szoveg: 'Ezen a készüléken nincs meg a csatolt PDF (a PDF-ek csak azon a telefonon vannak, ahol feltöltötted, a biztonsági mentésbe nem kerülnek). Szerkesztésnél újra csatolhatod.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] });
+    kerdes({ cim: 'A csatolmány nincs meg', szoveg: 'Ezen a készüléken nincs meg a csatolt PDF / fotó (ezek csak azon a telefonon vannak, ahol feltöltötted, a biztonsági mentésbe nem kerülnek). Szerkesztésnél újra csatolhatod.', gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] });
     return;
   }
   const url = URL.createObjectURL(blob instanceof Blob && blob.type ? blob : new Blob([blob], { type: 'application/pdf' }));
@@ -4730,6 +4730,17 @@ function tartozasFizet(id, kifizetve) {
   tartozasFrissites();
 }
 
+// Csatolmány: PDF marad, a fotó (számla, papír) JPEG-re tömörítve (2000 px), hogy kevés helyet foglaljon.
+const csatolmanyKep = (f) => /^image\//.test(f?.type ?? '') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f?.name ?? '');
+async function csatolmanyElokeszites(f) {
+  if (!csatolmanyKep(f)) return f;
+  try {
+    const k = await kepTomorites(f, 2000);
+    const blob = await (await fetch(k.elonezet)).blob();
+    return new File([blob], `${(f.name || 'foto').replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
+  } catch { return f; } // ha nem tömöríthető (pl. HEIC), az eredeti marad
+}
+
 // Új vagy meglévő tartozás. A PDF kiválasztásakor a kiolvasott adatok kitöltik az üres mezőket.
 function tartozasAblak(id = null, elore = {}) {
   const t = tartozasok().find((x) => x.id === id) ?? { irany: 'nekem', kinek: '', osszeg: '', datum: maISO(), hatarido: '', megjegyzes: '', ajanlatId: allapot.aktualisId ?? '', ...elore };
@@ -4739,9 +4750,9 @@ function tartozasAblak(id = null, elore = {}) {
   if (t.ajanlatId && !ajanlatLista.some((a) => a.id === t.ajanlatId)) t.ajanlatId = '';
   const pdfSor = () => {
     const nev = ujPdf?.name ?? (!pdfTorles && t.pdf?.nev);
-    return nev ? `<span class="muted">PDF: <b>${escape(nev)}</b></span>${!ujPdf && t.pdf ? `<button type="button" class="kicsi button" data-tartozas-pdf-nyit="${t.id}">Megnyitás</button>` : ''}
+    return nev ? `<span class="muted">${csatolmanyKep(ujPdf ?? { name: nev }) ? 'Fotó' : 'PDF'}: <b>${escape(nev)}</b></span>${!ujPdf && t.pdf ? `<button type="button" class="kicsi button" data-tartozas-pdf-nyit="${t.id}">Megnyitás</button>` : ''}
         <label class="kicsi button fajl-gomb" for="tartozas-ablak-pdf">Csere</label><button type="button" class="kicsi button" data-pdf-levesz>Levesz</button>`
-      : `<span class="muted">Nincs csatolt PDF.</span><label class="kicsi button fajl-gomb" for="tartozas-ablak-pdf" data-ikon="feltolt">PDF csatolása</label>`;
+      : `<span class="muted">Nincs csatolmány.</span><label class="kicsi button fajl-gomb" for="tartozas-ablak-pdf" data-ikon="feltolt">PDF vagy fotó</label>`;
   };
   szerkesztoAblak({
     cim: id ? 'Tartozás' : 'Új tartozás',
@@ -4759,7 +4770,7 @@ function tartozasAblak(id = null, elore = {}) {
       </div>
       <label class="mezo"><span>Megjegyzés (nem kötelező)</span><input name="megjegyzes" value="${escape(t.megjegyzes ?? '')}" placeholder="Pl. ajánlatszám, számlaszám"></label>
       <div class="tartozas-pdf-sor" id="tartozas-pdf-sor">${pdfSor()}</div>
-      <input type="file" id="tartozas-ablak-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
+      <input type="file" id="tartozas-ablak-pdf" accept="application/pdf,.pdf,image/*" class="rejtett-fajl">
       <p class="muted" id="tartozas-pdf-info" style="margin:0" role="status"></p>
       ${id ? `<label class="check"><input type="checkbox" name="kifizetve"${t.kifizetve ? ' checked' : ''}><span>Kifizetve</span></label>` : ''}`,
     torles: id ? { felirat: 'Tartozás törlése', kerdes: 'Törlöd ezt a tartozást (a csatolt PDF-fel együtt)?', vegrehajt: () => {
@@ -4828,6 +4839,12 @@ function tartozasAblak(id = null, elore = {}) {
     const f = ev.target.files?.[0];
     ev.target.value = '';
     if (!f) return;
+    if (csatolmanyKep(f)) {
+      kiir('tartozas-pdf-info', 'Fotó előkészítése…');
+      ujPdf = await csatolmanyElokeszites(f); pdfTorles = false; frissitSor();
+      kiir('tartozas-pdf-info', 'Fotó csatolva. Az adatokat írd be kézzel.');
+      return;
+    }
     ujPdf = f; pdfTorles = false; frissitSor();
     kiir('tartozas-pdf-info', 'PDF beolvasása…');
     try { kitolt(pdfAdatok(await pdfKiolvasas(f))); } catch { kiir('tartozas-pdf-info', 'A PDF szövege nem olvasható; a fájl csatolva marad, az adatokat írd be kézzel.'); }
@@ -4840,6 +4857,12 @@ function tartozasAblak(id = null, elore = {}) {
 // A Tartozások oldal fő gombja: PDF kiválasztása, kiolvasás, és a kitöltött ablak.
 async function tartozasPdfFeltoltes(f) {
   if (!f) return;
+  if (csatolmanyKep(f)) { // fotóból nem olvas ki adatot, csak csatolja
+    const kep = await csatolmanyElokeszites(f);
+    tartozasAblak(null, { irany: 'en', fajl: kep, ajanlatId: '' });
+    kiir('tartozas-pdf-info', 'Fotó csatolva. Az adatokat írd be kézzel.');
+    return;
+  }
   kiir('tartozas-allapot', 'PDF beolvasása…');
   let adatok = null;
   try { adatok = pdfAdatok(await pdfKiolvasas(f)); } catch { adatok = null; }
