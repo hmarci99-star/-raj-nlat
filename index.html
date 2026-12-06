@@ -452,7 +452,7 @@
     /* az összecsukott csempén csak a cím és az összegzés: a magyarázó alcím kinyitva látszik */
     .szakasz-racs .szakasz:not(.nyitva) h2 .muted { display: none; }
     /* a Bevétel gombjai egy sorban, egyforma szélességben */
-    .actions.bevetel-gombok { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .actions.bevetel-gombok { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     .actions.bevetel-gombok button { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
     .szakasz-racs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .szakasz-racs > #projekt { display: contents; }
@@ -602,6 +602,9 @@
     .reszlet-osszeg { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .reszlet-sor.fizetve .reszlet-osszeg { color: var(--ok, #16a34a); }
     .ak-fizetve { color: var(--ok, #16a34a); font-weight: 600; }
+    .bevetel-lab { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .bevetel-lab .megj { margin: 0; font-size: .78rem; flex: 1 1 200px; }
+    #ajanlatok-osszesites .lenyilo { margin: 0; }
     .honap-varhato { width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .honap-info { font-size: .8em; opacity: .7; }
     .varhato-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; max-height: 55vh; overflow: auto; }
@@ -1754,7 +1757,6 @@
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
         <h2 class="nezet-cim">Bevétel</h2>
-        <p class="nezet-leiras">Bevétel és profit a teljesült munkákon, célok, havi bontás, a társ része.</p>
       </div>
       <div class="fej-gombok" id="bevetel-ev"></div>
     </div>
@@ -1898,6 +1900,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=eee454c748"></script>
+<script type="module" src="dist/app.js?v=23570c6d48"></script>
 </body>
 </html>
