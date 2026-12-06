@@ -580,7 +580,8 @@
     .honap-fej { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .honap-gyors { display: flex; gap: 6px; flex: none; }
     .honap-gyors-gomb { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: none;
-      font-size: 1.25rem; font-weight: 700; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+      display: grid; place-items: center; cursor: pointer; }
+    .honap-gyors-gomb svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
     .honap-gyors-gomb.plusz { color: var(--ok, #16a34a); border-color: color-mix(in srgb, var(--ok, #16a34a) 55%, transparent); }
     .honap-gyors-gomb.minusz { color: var(--error, #dc2626); border-color: color-mix(in srgb, var(--error, #dc2626) 55%, transparent); }
     .honap-sor { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .84rem; color: var(--muted); }
@@ -1864,6 +1865,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=664a8b6849"></script>
+<script type="module" src="dist/app.js?v=aa254047fa"></script>
 </body>
 </html>

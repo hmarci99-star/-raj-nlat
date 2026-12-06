@@ -4367,7 +4367,7 @@ function honapKorHtml(h, honapNev) {
   const sor = (cim, ertek, nagy = false) => `<div class="honap-sor${nagy ? ' nagy' : ''}"><span>${cim}</span><b>${ertek}</b></div>`;
   const utemSzoveg = a && a.hatravan ? (a.kulonbseg === 0 ? 'Ütemben vagy' : a.kulonbseg > 0 ? `▲ ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `▼ ütem szerint ${penz(-a.kulonbseg)}-tal lemaradva`) : a ? '✓ a cél teljesítve' : '';
   // gyorsgombok: kézi bevétel (+) és kiadás / levonás (−) beírása – a kártya többi része a Bevétel oldalt nyitja
-  const gyors = `<span class="honap-gyors"><button type="button" class="honap-gyors-gomb plusz" data-bevetel-uj="1" aria-label="Bevétel beírása" title="Bevétel beírása">+</button><button type="button" class="honap-gyors-gomb minusz" data-bevetel-uj="-1" aria-label="Kiadás beírása" title="Kiadás beírása">−</button></span>`;
+  const gyors = `<span class="honap-gyors"><button type="button" class="honap-gyors-gomb plusz" data-bevetel-uj="1" aria-label="Bevétel beírása" title="Bevétel beírása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button><button type="button" class="honap-gyors-gomb minusz" data-bevetel-uj="-1" aria-label="Kiadás beírása" title="Kiadás beírása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button></span>`;
   const szamok = `<div class="honap-szamok"><div class="honap-fej"><h3>${escape(honapNev)}</h3>${gyors}</div>
     ${sor('bevétel', penz(h.bevetel), true)}
     ${a ? sor(escape(c.mire === 'bevetel' ? 'cél' : `cél (${celCim(c).split(',')[0]})`), penz(a.osszeg)) : sor('profit', penz(h.profit))}
