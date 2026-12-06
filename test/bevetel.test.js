@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bevetelOsszesites, teljesitesNapja, teljesult } from '../src/bevetel.js';
+import { bevetelOsszesites, teljesitesNapja, teljesult, varhatoTetelek } from '../src/bevetel.js';
 
 const kiv = (idopont, idotartam) => ({ adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont, idotartam } } } });
 const ajanlatok = [
@@ -92,4 +92,21 @@ test('cél kezdőnaptól: csak az azóta teljesült számít, az ütem is onnan 
   assert.equal(c.utemSzerint, Math.round(1000000 * 19 / 52));
   const e = celAllas({ osszeg: 2000000, mire: 'bevetel', idoszak: 'egyedi', kezdet: '2026-11-10', veg: '2027-03-31' }, ajanlatok, kezi, '2026-11-29');
   assert.equal(e.varhato, 800000 + 100000 + 10000); // januári munka, dátum nélküli, decemberi kézi
+});
+
+test('varhatoTetelek: a hónapban befejeződő, még nem teljesült elfogadott munkák és a jövőbeli kézi tételek', () => {
+  const aj = (id, allapot, idopont, napok, vegosszeg, munkadij) => ({ id, ugyfel: id, allapot,
+    osszeg: { vegosszeg, munkadij, anyagBolti: vegosszeg - munkadij, anyagKedvezmenyes: vegosszeg - munkadij, anyagHaszon: 0 },
+    adat: { adatok: { ajanlat: idopont ? { idopontTipus: 'kivitelezes', idopont, idotartam: napok } : {} } } });
+  const lista = [
+    aj('A', 'elfogadva', '2026-12-15', 1, 200000, 90000), // decemberben fejeződik be → benne
+    aj('B', 'elfogadva', '2026-12-30', 4, 500000, 300000), // január elején fejeződik be → nincs benne
+    aj('C', 'elfogadva', '2026-12-01', 1, 100000, 50000), // már teljesült → nincs benne
+    aj('D', 'elkuldve', '2026-12-20', 1, 100000, 50000), // nincs elfogadva → nincs benne
+    aj('E', 'elfogadva', '', 1, 300000, 100000), // nincs időpont → havi ablakban nincs benne
+  ];
+  const kezi = [{ id: 'k1', nev: 'Csap', datum: '2026-12-20', osszeg: 15000 }, { id: 'k2', nev: 'Múlt', datum: '2026-12-02', osszeg: 9000 }];
+  const t = varhatoTetelek(lista, kezi, '2026-12-01', '2026-12-31', '2026-12-06');
+  assert.deepEqual(t.map((x) => [x.nev, x.vegosszeg]), [['A', 200000], ['Csap', 15000]]);
+  assert.equal(varhatoTetelek(lista, [], '2026-01-01', '2026-12-31', '2026-12-06', { datumNelkul: true }).some((x) => x.nev === 'E'), true);
 });

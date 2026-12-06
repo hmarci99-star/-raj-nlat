@@ -577,6 +577,14 @@
     .honap-kor-szoveg span { font-size: .72rem; color: var(--muted); }
     .honap-szamok { display: grid; gap: 4px; min-width: 0; }
     .honap-szamok h3 { margin: 0 0 2px; }
+    .honap-varhato { width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .honap-info { font-size: .8em; opacity: .7; }
+    .varhato-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; max-height: 55vh; overflow: auto; }
+    .varhato-tetel { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 0; padding: 8px 0;
+      border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .varhato-tetel > span { display: grid; gap: 1px; min-width: 0; }
+    .varhato-tetel .muted { font-size: .78rem; }
+    .varhato-tetel > b { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .honap-fej { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .honap-gyors { display: flex; gap: 6px; flex: none; }
     .honap-gyors-gomb { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: none;
@@ -1865,6 +1873,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=b800257da3"></script>
+<script type="module" src="dist/app.js?v=7ab4ab1bbb"></script>
 </body>
 </html>

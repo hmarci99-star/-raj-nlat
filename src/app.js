@@ -9,7 +9,7 @@ import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
-import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, szefOsztas, celAllas } from './bevetel.js';
+import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, szefOsztas, celAllas, varhatoTetelek, celAblak as celIdoablak } from './bevetel.js';
 import { teendok, munkaSablon, lezarandok } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
@@ -4353,6 +4353,35 @@ function celKorokHtml(lista, t) {
   }).join('');
 }
 
+// A „várható még” összetétele (a Kezdőlap hónap-kártyájáról): melyik munka mennyivel számít bele.
+function varhatoReszletAblak() {
+  const t = tarsBeallitas();
+  const ma = maISO();
+  const c = celok().filter((x) => t || !['en', 'tars'].includes(x.mire))[0];
+  const hoVege = new Date(Number(ma.slice(0, 4)), Number(ma.slice(5, 7)), 0).getDate();
+  const [tol, ig] = c ? celIdoablak(c, ma) : [`${ma.slice(0, 7)}-01`, `${ma.slice(0, 7)}-${String(hoVege).padStart(2, '0')}`];
+  const lista = varhatoTetelek(allapot.ajanlatok, allapot.bevetelek, tol, ig, ma, { datumNelkul: Boolean(c) && c.idoszak !== 'ho' && ig >= ma });
+  const profitban = c && c.mire !== 'bevetel';
+  const ossz = lista.reduce((x, e) => x + (profitban ? e.profit : e.vegosszeg), 0);
+  const hatter = document.createElement('div');
+  hatter.className = 'parbeszed-hatter';
+  hatter.innerHTML = `<div class="parbeszed varhato-ablak" role="dialog" aria-modal="true" aria-labelledby="vr-cim">
+    <h2 id="vr-cim">Várható még: ${penz(ossz)}</h2>
+    <p class="muted" style="margin:0">${escape(`${datumRovid(tol)} – ${datumRovid(ig)}`)} · az elfogadott, még nem befejezett munkák a befejezés napja szerint${profitban ? ' (profit)' : ' – a teljes végösszeg, az anyaggal együtt'}.</p>
+    ${lista.length ? `<ul class="varhato-lista">${lista.map((e) => `<li>
+      <button type="button" class="varhato-tetel"${e.kezi ? '' : ` data-varhato-nyit="${escape(e.id)}"`}>
+        <span><b>${escape(e.nev)}</b><span class="muted">${e.datum ? `befejezés: ${escape(datumRovid(e.datum))}` : 'nincs időpont'}${e.kezi ? ' · kézi tétel' : ` · profit ${penz(e.profit)}${e.anyag ? ` · anyag ${penz(e.anyag)}` : ''}`}</span></span>
+        <b>${penz(profitban ? e.profit : e.vegosszeg)}</b></button></li>`).join('')}</ul>` : '<p class="muted">Nincs ilyen munka ebben az időszakban.</p>'}
+    <div class="parbeszed-gombok"><button type="button" class="button vr-zar">Bezárás</button></div></div>`;
+  const zar = () => hatter.remove();
+  hatter.addEventListener('click', (ev) => {
+    if (ev.target === hatter || ev.target.closest('.vr-zar')) { zar(); return; }
+    const ny = ev.target.closest('[data-varhato-nyit]');
+    if (ny) { zar(); adatlapNyitas(ny.dataset.varhatoNyit); }
+  });
+  document.body.append(hatter);
+}
+
 // A Kezdőlap hónap-kártyája: kör alakú mutató (az első cél állása, cél nélkül a teljesült arány), mellette a számok.
 function honapKorHtml(h, honapNev) {
   const t = tarsBeallitas();
@@ -4370,7 +4399,7 @@ function honapKorHtml(h, honapNev) {
   const szamok = `<div class="honap-szamok"><div class="honap-fej"><h3>${escape(honapNev)}</h3>${gyors}</div>
     ${sor('bevétel', penz(h.bevetel), true)}
     ${a ? sor(escape(c.mire === 'bevetel' ? 'cél' : `cél (${celCim(c).split(',')[0]})`), penz(a.osszeg)) : sor('profit', penz(h.profit))}
-    ${sor('várható még', penz(a ? a.varhato : h.varhato))}
+    <button type="button" class="honap-sor honap-varhato" data-varhato-reszlet aria-label="Miből áll a várható összeg?"><span>várható még <span class="honap-info" aria-hidden="true">ⓘ</span></span><b>${penz(a ? a.varhato : h.varhato)}</b></button>
     ${lista.length > 1 ? lista.slice(1).map((x) => { const ax = celAllas(x, allapot.ajanlatok, allapot.bevetelek, maISO(), t); return `<div class="honap-tobb-cel">Cél: ${escape(celCim(x))} · ${Math.round(ax.arany * 100)}%</div>`; }).join('') : ''}
     ${a ? '' : '<button type="button" class="kicsi button" data-cel-uj data-ikon="plusz">Cél beállítása</button>'}</div>`;
   return kor + szamok;
@@ -5097,6 +5126,7 @@ function kezdolapEsemenyek() {
   $('gyors-feladat-mezo').addEventListener('input', gyorsElonezet);
   $('gyors-feladat').addEventListener('submit', gyorsFelvetel);
   $('nezet-kezdolap').addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-varhato-reszlet]')) { varhatoReszletAblak(); return; }
     if (ev.target.closest('[data-kezdo-mind]')) { allapot.kezdoMind = !allapot.kezdoMind; megjelenitKezdolap(); return; }
     if (ev.target.closest('[data-kezdo-lejart]')) { allapot.kezdoLejart = !allapot.kezdoLejart; megjelenitKezdolap(); return; }
     const lz = ev.target.closest('[data-lezar-kesz]');

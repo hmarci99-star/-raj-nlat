@@ -132,6 +132,24 @@ export function celAblak(cel, ma) {
   return [tol, ig];
 }
 
+// A „várható még” összetétele az időablakban [tol, ig]: az elfogadott, még nem teljesült munkák (a teljesítés
+// napja az ablakban; dátum nélkül csak ha datumNelkul) és a jövőbeli kézi tételek. Időrendben.
+export function varhatoTetelek(ajanlatok, kezi, tol, ig, ma, { datumNelkul = false } = {}) {
+  const lista = [];
+  for (const a of ajanlatok) {
+    if (!elfogadott(a.allapot) || teljesult(a, ma)) continue;
+    const d = teljesitesNapja(a);
+    if (d ? d < tol || d > ig : !datumNelkul) continue;
+    const vo = valosOsszeg(a);
+    lista.push({ id: a.id, nev: a.ugyfel || 'Névtelen ajánlat', datum: d, vegosszeg: vo.vegosszeg || 0, profit: profit(vo), anyag: vo.anyagBolti ?? 0 });
+  }
+  for (const k of kezi) {
+    const d = nap(k.datum); const o = Number(k.osszeg) || 0;
+    if (d > ma && d >= tol && d <= ig) lista.push({ id: k.id, nev: k.nev || 'Kézi tétel', datum: d, vegosszeg: o, profit: o, anyag: 0, kezi: true });
+  }
+  return lista.sort((x, y) => (x.datum || '9999').localeCompare(y.datum || '9999'));
+}
+
 // Cél állása a teljesült munkákból az időablakban; az ütem a kezdőnaptól a zárónapig egyenletes.
 // cel: { osszeg, mire: 'bevetel'|'profit'|'en'|'tars', idoszak: 'ho'|'ev'|'egyedi', kezdet?, veg? }
 export function celAllas(cel, ajanlatok, kezi, ma, tars = null) {
