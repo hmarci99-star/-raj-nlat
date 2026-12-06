@@ -11,7 +11,7 @@ import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
 import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, szefOsztas, celAllas, varhatoTetelek, celAblak as celIdoablak } from './bevetel.js';
 import { teendok, munkaSablon, lezarandok } from './teendok.js';
-import { pdfKeszit, pdfLetoltes, pdfMegoszthato } from './pdfgen.js';
+import { pdfKeszit, pdfLetoltes, pdfMegoszthato, elonezetDoboz, ELONEZET_SZELES } from './pdfgen.js';
 import { MAX_KEP, kepTomorites, elferoKepek } from './kepek.js';
 import { frissitesFigyeles, frissites } from './frissites.js';
 import { feladatEsemeny, feladatNaptarEsemenyek, kozeliFeladatok, gyorsFeladat } from './feladatok.js';
@@ -5549,6 +5549,7 @@ function megjelenitAdatlap() {
       ${sor('Kelte', r.datum ? escape(datumRovid(r.datum)) : '')}
       ${sor('Kivitelezés', ido ? escape(`${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} munkanap` : ''}`) : elf ? '<span class="ak-hiany">még nincs megadva</span>' : '')}
       <label class="mezo adatlap-allapot"><span>Állapot</span>${allapotValasztoHtml(r)}</label>
+      <button type="button" class="kicsi button adatlap-elonezet" data-adatlap-elonezet="${r.id}" data-ikon="dokumentum">Ajánlat előnézete${r.kuldott ? `<span class="muted elonezet-datum">kiküldve ${escape(mozgasDatum(r.kuldott.slice(0, 10)))}</span>` : ''}</button>
     </section>
     ${elf ? `<section class="kartya adatlap-kartya"><h3>Kivitelezés</h3><div class="ak-ido">
         <div class="mezo"><span>Időszak</span><input type="hidden" data-ak-kezd="${r.id}" value="${escape(ido?.kezd ?? '')}">
@@ -5690,6 +5691,8 @@ function ajanlatEsemenyek() {
     if (al) { adatlapNyitas(al.dataset.adatlap); return; }
     const ad = ev.target.closest('[data-adatlap-dontes]');
     if (ad) { ajanlatAllapotAllit(ad.dataset.adatlapDontes, ad.dataset.allapot); megjelenitAdatlap(); return; }
+    const ae = ev.target.closest('[data-adatlap-elonezet]');
+    if (ae) { kuldottElonezet(ae.dataset.adatlapElonezet); return; }
     const ap = ev.target.closest('[data-adatlap-pdf]');
     if (ap) { await ajanlatMegnyitasa(ap.dataset.adatlapPdf); if (allapot.aktualisId === ap.dataset.adatlapPdf) $('also-kuldes').click(); return; }
     if (ev.target.closest('[data-adatlap-vissza]')) { nezetValtas('ajanlatok'); return; }
@@ -5856,6 +5859,76 @@ function ugyfelAjanlatOpciok(p = allapot.projekt ?? olvas()) {
     kiallasok: osszesKiallas().filter((t) => Number(p.kiallasok?.[t.kod]) > 0).map((t) => ({ nev: kiallasCimke(t.nev), db: Number(p.kiallasok[t.kod]) })),
     modulok: valasztottModulok(adatokForm.elements['ajanlat.modulok']?.value, aktivModulok()),
   };
+}
+
+// Az ügyfélnek kimenő ajánlat HTML-je most (a kézzel átírt változat, ha van).
+function ugyfelHtmlMost() {
+  const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak);
+  const adatok = olvasAdatok();
+  return allapot.ugyfelSzerkesztett ? ny2StilusCsere(allapot.ugyfelSzerkesztett.html, adatok.vallalkozo) : ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok());
+}
+
+// Az ügyfélnek kiküldött változat elmentése (IndexedDB, ezen a készüléken), hogy az adatlapon később megnézhető legyen.
+const KULDOTT_FAJL = (id) => `kuldott-${id}`;
+async function kuldottMentes() {
+  const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+  if (!r || !allapot.munkadij) return;
+  try {
+    await fajlMentes(KULDOTT_FAJL(r.id), new Blob([ugyfelHtmlMost()], { type: 'text/html' }));
+    r.kuldott = mostISO();
+    ajanlatokMentese();
+  } catch (err) { console.warn('A kiküldött ajánlat mentése nem sikerült', err); }
+}
+
+// Adatlap → Előnézet: az elmentett kiküldött változat (ha nincs, a szerkesztés alatt állónál a mostani).
+async function kuldottElonezet(id) {
+  const r = allapot.ajanlatok.find((x) => x.id === id);
+  if (!r) return;
+  let html = null; let cim = '';
+  try {
+    const b = await fajlBetoltes(KULDOTT_FAJL(id));
+    if (b) { html = await b.text(); cim = `Kiküldve: ${r.kuldott ? datumRovid(r.kuldott.slice(0, 10)) : ''}`; }
+  } catch { /* nincs mentve */ }
+  if (!html && id === allapot.aktualisId && allapot.munkadij && !r.regi) { html = ugyfelHtmlMost(); cim = 'A mostani változat (PDF még nem készült belőle)'; }
+  if (!html) {
+    const v = await kerdes({
+      cim: 'Nincs elmentett előnézet',
+      szoveg: 'Ez az ajánlat még a funkció bevezetése előtt ment ki (vagy más eszközön), ezért a kiküldött változat nincs elmentve. Megnyitva a szerkesztőben látod, hogyan néz ki most – ha azóta nem módosítottad, ugyanez ment ki. Mostantól minden PDF-készítéskor és küldéskor elmentődik.',
+      gombok: [{ felirat: 'Megnyitás', ertek: 'nyit', stilus: 'fo' }, { felirat: 'Mégse', ertek: 'mégse', stilus: 'masodlagos' }],
+    });
+    if (v === 'nyit') await ajanlatMegnyitasa(id);
+    return;
+  }
+  const nev = `${['Arajanlat', (r.ugyfel || '').trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_')].filter(Boolean).join('_')}.pdf`;
+  const hatter = document.createElement('div');
+  hatter.className = 'csatolmany-nezo kuldott-nezo';
+  hatter.setAttribute('role', 'dialog');
+  hatter.setAttribute('aria-modal', 'true');
+  hatter.setAttribute('aria-label', cim);
+  hatter.innerHTML = `<div class="cs-nezo-fej"><span class="cs-nezo-nev">${escape(cim)}</span>
+      <button type="button" class="kicsi button cs-nezo-pdf">PDF</button>
+      <button type="button" class="cs-nezo-zar" aria-label="Bezárás">×</button></div>
+    <div class="cs-nezo-tartalom kuldott-tartalom"><div class="kuldott-lap">${elonezetDoboz(html)}</div></div>`;
+  const zar = () => { hatter.remove(); document.removeEventListener('keydown', bill); removeEventListener('resize', meret); };
+  const bill = (ev) => { if (ev.key === 'Escape') zar(); };
+  const lap = hatter.querySelector('.kuldott-lap');
+  const meret = () => { lap.style.zoom = String(Math.min(1, (hatter.clientWidth - 16) / (ELONEZET_SZELES + 48))); };
+  document.addEventListener('keydown', bill);
+  addEventListener('resize', meret);
+  hatter.addEventListener('click', async (ev) => {
+    if (ev.target.closest('.cs-nezo-zar')) { zar(); return; }
+    const g = ev.target.closest('.cs-nezo-pdf');
+    if (!g || g.disabled) return;
+    g.disabled = true; g.textContent = 'PDF készül…';
+    try {
+      const fajl = await pdfKeszit(html, nev.replace(/\.pdf$/, ''));
+      if (fajl && pdfMegoszthato(fajl) && matchMedia('(pointer: coarse)').matches) await navigator.share({ files: [fajl], title: fajl.name }).catch(() => {});
+      else if (fajl) pdfLetoltes(fajl);
+    } catch (err) { await kerdes({ cim: 'A PDF nem készült el', szoveg: err.message, gombok: [{ felirat: 'Rendben', ertek: 'ok', stilus: 'fo' }] }); }
+    finally { g.disabled = false; g.textContent = 'PDF'; }
+  });
+  document.body.append(hatter);
+  meret();
 }
 
 function nyomtat(tipus) {
@@ -6215,6 +6288,7 @@ async function indit() {
   // Az ügyfélnek küldött e-mail után a mentett ajánlat "Ajánlat elküldve" állapotba kerül (ha még folyamatban volt).
   $('email-ugyfel').addEventListener('click', () => {
     ugyfelEmailFrissites();
+    kuldottMentes();
     const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
     if (r && allapotAdat(r.allapot).csoport === 'folyamatban') {
       r.allapot = 'elkuldve';
@@ -6233,6 +6307,7 @@ async function indit() {
   const pdf = async (tipus, gomb = null) => {
     gombbol = true;
     nyomtat(tipus);
+    if (tipus === 'ugyfel') kuldottMentes();
     const felirat = gomb?.lastChild?.textContent;
     if (gomb) { gomb.disabled = true; gomb.lastChild.textContent = 'PDF készül…'; }
     try {

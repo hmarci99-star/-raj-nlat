@@ -112,3 +112,9 @@ export function pdfLetoltes(fajl) {
 }
 
 export const pdfMegoszthato = (fajl) => Boolean(navigator.canShare?.({ files: [fajl] }));
+
+// Előnézet az appban: ugyanaz a tároló és stílus, mint a PDF-nél (SZELES_PX széles, fehér lap).
+export const ELONEZET_SZELES = SZELES_PX;
+export function elonezetDoboz(html) {
+  return `<div class="pdf-render" style="width:${SZELES_PX}px;background:#fff;color:#000"><style>${nyomtatasiStilus()}</style>${html}</div>`;
+}
