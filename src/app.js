@@ -3736,15 +3736,15 @@ function megjelenitAjanlatAllapot() {
 // ---- Kézi munkadíj ennél az ajánlatnál (Projekt lépés alja) ----
 
 // ---- Projekt: a szakaszok nagy csempék, alapból csukva (rákoppintva nyílnak) ----
-// a nyitva hagyott csempék megmaradnak (újraindítás után is); első alkalommal az Ügyfélajánlat nyitva
+// minden indításkor mind csukva (átlátható); a megnyitott csak az app bezárásáig marad nyitva
 const SZAKASZ_KULCS = 'arajanlat.nyitott-csempek';
-const nyitottSzakaszok = new Set(betoltMentett(SZAKASZ_KULCS) ?? ['ugyfelajanlat']);
+try { localStorage.removeItem(SZAKASZ_KULCS); } catch { /* a régi, megjegyzett állapot */ }
+const nyitottSzakaszok = new Set();
 function szakaszAllit(sz, nyitva) {
   sz.classList.toggle('nyitva', nyitva);
   sz.classList.toggle('csukva', !nyitva);
   sz.querySelector(':scope > h2')?.setAttribute('aria-expanded', String(nyitva));
   if (nyitva) nyitottSzakaszok.add(sz.dataset.szakasz); else nyitottSzakaszok.delete(sz.dataset.szakasz);
-  ment(SZAKASZ_KULCS, [...nyitottSzakaszok]);
 }
 function szakaszokInit() {
   // a téma vagy a mentés gombja után frissül a csempe összegzése
@@ -5362,7 +5362,8 @@ function megjelenitAjanlatok() {
   };
   const csoportok = listaCsoportok(szurt, maISO());
   $('ajanlat-lista').innerHTML = szurt.length ? csoportok.map((c) => {
-    const csukva = allapot.ajanlatCsoportAllapot?.[c.kod] ?? (c.csukva && !kereses);
+    // alapból csak az aktuális hónap (és ami most zajlik) nyitva; kereséskor minden
+    const csukva = allapot.ajanlatCsoportAllapot?.[c.kod] ?? (!kereses && !['most', `ho-${maISO().slice(0, 7)}`].includes(c.kod));
     const ossz = c.tetelek.reduce((t, a) => t + profit(valosOsszeg(a)), 0); // a csoport fején a (valós) profit összege
     return `<li class="ak-csoport">
       <button type="button" class="ak-csoport-fej" data-ak-csoport="${c.kod}" aria-expanded="${!csukva}">
