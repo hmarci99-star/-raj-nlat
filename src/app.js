@@ -4366,7 +4366,9 @@ function honapKorHtml(h, honapNev) {
   const kor = korHtml({ kesz, varhato, utem, szam: `${a ? Math.round(a.arany * 100) : kesz}%`, cimke: a ? 'a célból' : 'teljesült' });
   const sor = (cim, ertek, nagy = false) => `<div class="honap-sor${nagy ? ' nagy' : ''}"><span>${cim}</span><b>${ertek}</b></div>`;
   const utemSzoveg = a && a.hatravan ? (a.kulonbseg === 0 ? 'Ütemben vagy' : a.kulonbseg > 0 ? `▲ ütem szerint ${penz(a.kulonbseg)}-tal előrébb` : `▼ ütem szerint ${penz(-a.kulonbseg)}-tal lemaradva`) : a ? '✓ a cél teljesítve' : '';
-  const szamok = `<div class="honap-szamok"><h3>${escape(honapNev)}</h3>
+  // gyorsgombok: kézi bevétel (+) és kiadás / levonás (−) beírása – a kártya többi része a Bevétel oldalt nyitja
+  const gyors = `<span class="honap-gyors"><button type="button" class="honap-gyors-gomb plusz" data-bevetel-uj="1" aria-label="Bevétel beírása" title="Bevétel beírása">+</button><button type="button" class="honap-gyors-gomb minusz" data-bevetel-uj="-1" aria-label="Kiadás beírása" title="Kiadás beírása">−</button></span>`;
+  const szamok = `<div class="honap-szamok"><div class="honap-fej"><h3>${escape(honapNev)}</h3>${gyors}</div>
     ${sor('bevétel', penz(h.bevetel), true)}
     ${a ? sor(escape(c.mire === 'bevetel' ? 'cél' : `cél (${celCim(c).split(',')[0]})`), penz(a.osszeg)) : sor('profit', penz(h.profit))}
     ${sor('várható még', penz(a ? a.varhato : h.varhato))}
@@ -5207,15 +5209,15 @@ function megjelenitBevetel() {
 function bevetelSzerkeszto(id, elojel = 1) {
   const k = allapot.bevetelek.find((x) => x.id === id);
   szerkesztoAblak({
-    cim: k ? 'Kézi tétel' : elojel < 0 ? 'Levonás a bevételből' : 'Bevétel hozzáadása',
-    leiras: 'Pl. ajánlat nélküli munka, készpénzes javítás vagy korrekció. Csak a bevételszámlálóban jelenik meg.',
+    cim: k ? 'Kézi tétel' : elojel < 0 ? 'Kiadás' : 'Bevétel',
+    leiras: elojel < 0 && !k ? 'Pl. üzemanyag, szerszám, apró anyag – levonódik a hónap bevételéből.' : 'Pl. ajánlat nélküli munka, készpénzes javítás vagy korrekció. Csak a bevételszámlálóban jelenik meg.',
     torzs: `<label class="mezo"><span>Megnevezés</span><input name="nev" placeholder="Pl. csapcsere, Kiss Anna" value="${escape(k?.nev ?? '')}"></label>
       <div class="harmas">
         <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${escape(k?.datum ?? maISO())}"></label>
         <label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required
           value="${k ? ezres(Math.abs(k.osszeg)) : ''}"></label>
         <label class="mezo"><span>Típus</span><select name="elojel"><option value="1"${(k ? k.osszeg >= 0 : elojel > 0) ? ' selected' : ''}>Bevétel (+)</option>
-          <option value="-1"${(k ? k.osszeg < 0 : elojel < 0) ? ' selected' : ''}>Levonás (−)</option></select></label>
+          <option value="-1"${(k ? k.osszeg < 0 : elojel < 0) ? ' selected' : ''}>Kiadás (−)</option></select></label>
       </div>
       ${tarsBeallitas() ? `<label class="mezo"><span>Kié?</span><select name="kie">${[['kozos', `Közös (a munkadíj arányában)`], ['en', tarsBeallitas().sajatNev], ['tars', tarsBeallitas().tarsNev]]
         .map(([v, n]) => `<option value="${v}"${(k?.kie ?? 'kozos') === v ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select></label>` : ''}`,

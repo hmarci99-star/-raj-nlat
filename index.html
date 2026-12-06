@@ -577,6 +577,12 @@
     .honap-kor-szoveg span { font-size: .72rem; color: var(--muted); }
     .honap-szamok { display: grid; gap: 4px; min-width: 0; }
     .honap-szamok h3 { margin: 0 0 2px; }
+    .honap-fej { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .honap-gyors { display: flex; gap: 6px; flex: none; }
+    .honap-gyors-gomb { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: none;
+      font-size: 1.25rem; font-weight: 700; line-height: 1; display: grid; place-items: center; cursor: pointer; }
+    .honap-gyors-gomb.plusz { color: var(--ok, #16a34a); border-color: color-mix(in srgb, var(--ok, #16a34a) 55%, transparent); }
+    .honap-gyors-gomb.minusz { color: var(--error, #dc2626); border-color: color-mix(in srgb, var(--error, #dc2626) 55%, transparent); }
     .honap-sor { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .84rem; color: var(--muted); }
     .honap-sor b { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .honap-sor.nagy b { font-size: 1.2rem; }
@@ -1858,6 +1864,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=a4bf8f960a"></script>
+<script type="module" src="dist/app.js?v=664a8b6849"></script>
 </body>
 </html>
