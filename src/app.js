@@ -3829,7 +3829,7 @@ function szakaszOsszegzes() {
       const t = szamKulcs(MENTES_IDO_KULCS);
       szoveg = t ? `Utolsó: ${datumRovid(new Date(t).toISOString().slice(0, 10))}` : '';
     } else if (kod === 'kinezet') {
-      szoveg = { narancs: 'Narancs', sarga: 'Sárga', smaragd: 'Smaragd', letisztult: 'Letisztult' }[document.documentElement.dataset.tema] ?? 'Kék';
+      szoveg = { narancs: 'Narancs', sarga: 'Sárga', smaragd: 'Smaragd', letisztult: 'Letisztult', uveg: 'Üveg' }[document.documentElement.dataset.tema] ?? 'Kék';
     } else if (kod === 'anyaglista') {
       const n = allapot.anyag?.sorok?.length ?? 0;
       const arazott = n ? allapot.anyag.sorok.filter(boltiArVan).length : 0;

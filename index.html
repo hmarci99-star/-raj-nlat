@@ -96,6 +96,52 @@
     html[data-tema="smaragd"] button, html[data-tema="smaragd"] .button { border-radius: 999px; }
     html[data-tema="smaragd"] .tema-gomb { border-radius: 12px; }
     html[data-tema="letisztult"] .kartya { border-color: transparent; box-shadow: none; }
+    /* ---- „Üveg” kinézet: mindig sötét, színátmenetes háttér, áttetsző kártyák, kerek gyorsgombok, lebegő alsó menü ---- */
+    html:root[data-tema="uveg"] {
+      --bg: #0a0c18; --card: #171a2c; --text: #f4f5fa; --muted: #a2a7bd; --line: rgba(255,255,255,.09);
+      --accent: #8fa2ff; --accent-soft: rgba(143,162,255,.16); --on-accent: #0a0c18;
+      --warn-bg: rgba(242,204,107,.12); --warn: #f2cc6b; --error: #ff7b72; --ok: #7ee2a0; --ok-bg: rgba(126,226,160,.12); --error-bg: rgba(255,123,114,.12);
+      --radius: 20px; --uveg: rgba(255,255,255,.065); --uveg-eros: rgba(255,255,255,.13);
+      color-scheme: dark; background: var(--bg);
+    }
+    html[data-tema="uveg"] body { background: transparent; }
+    html[data-tema="uveg"] body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(120% 60% at 15% 0%, rgba(124,58,237,.45), transparent 60%),
+        radial-gradient(90% 50% at 100% 15%, rgba(20,184,166,.30), transparent 60%),
+        radial-gradient(100% 60% at 50% 100%, rgba(37,99,235,.25), transparent 65%), #0a0c18; }
+    html[data-tema="uveg"] .felso { background: rgba(10,12,24,.55); border-bottom: 0; box-shadow: none;
+      -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); }
+    html[data-tema="uveg"] .menu-gomb { border-radius: 50%; background: var(--uveg-eros); }
+    html[data-tema="uveg"] .kartya:not(.nincs-kezdes), html[data-tema="uveg"] .kezdo-csempe:not(.fo),
+    html[data-tema="uveg"] .ajanlat-kartya:not(.nincs-kezdes), html[data-tema="uveg"] .csempe:not(.van) {
+      background: var(--uveg); border-color: var(--line);
+      -webkit-backdrop-filter: blur(20px) saturate(140%); backdrop-filter: blur(20px) saturate(140%); }
+    html[data-tema="uveg"] .fej-ikon { border-radius: 50%; }
+    html[data-tema="uveg"] button.kicsi, html[data-tema="uveg"] .button { border-radius: 999px; }
+    html[data-tema="uveg"] .parbeszed { border-radius: 24px; }
+    /* lebegő, csak ikonos alsó menü */
+    html[data-tema="uveg"] body.osszegek-nelkul { --nav-h: 86px; }
+    html[data-tema="uveg"] .also-menu { left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-width: 520px; margin: 0 auto;
+      padding: 6px; border: 1px solid var(--line); border-radius: 999px; background: rgba(28,31,50,.62);
+      -webkit-backdrop-filter: blur(22px) saturate(160%); backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    html[data-tema="uveg"] .also-menu button { height: 52px; font-size: 0; border-radius: 999px; color: var(--muted); }
+    html[data-tema="uveg"] .also-menu button[aria-current="page"], html[data-tema="uveg"] .also-menu button[aria-expanded="true"] { color: var(--text); background: var(--uveg-eros); }
+    html[data-tema="uveg"] .also-menu button[aria-current="page"] .tab-ikon { background: none; }
+    html[data-tema="uveg"] .also-menu .tab-ikon .ikon { width: 24px; height: 24px; }
+    html[data-tema="uveg"] .also-menu .jelveny { font-size: .62rem; top: 6px; }
+    html[data-tema="uveg"] .also-osszeg { background: rgba(20,22,38,.7); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+    /* kezdőlap: kerek gyorsgombok; a velük azonos csempék és a hónap +/− gombjai ilyenkor rejtve */
+    .kezdo-gyorssor { display: none; }
+    html[data-tema="uveg"] .kezdo-gyorssor { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 2px; }
+    .kezdo-gyorssor button { display: grid; justify-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text);
+      font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .kezdo-gyorssor .gy-kor { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--uveg-eros);
+      border: 1px solid var(--line); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+    .kezdo-gyorssor button:active .gy-kor { transform: scale(.94); }
+    .kezdo-gyorssor svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    html[data-tema="uveg"] #kezdo-racs .kezdo-csempe.fo, html[data-tema="uveg"] #kezdo-racs .kezdo-csempe[data-nezet="naptar"],
+    html[data-tema="uveg"] .kezdo-honap .honap-gyors { display: none; }
+    html[data-tema="uveg"] .kezdo-honap .honap-sor.nagy b { font-size: 1.7rem; }
     .tema-valaszto { display: flex; gap: 8px; flex-wrap: wrap; }
     .tema-gomb { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line);
       border-radius: var(--radius); background: var(--card); color: var(--text); cursor: pointer; font-weight: 600; }
@@ -1405,6 +1451,12 @@
       <ul class="kezdo-lista kezdo-talalatok" id="kezdo-talalatok" hidden></ul>
     </div>
     <div class="kezdo-fej"><b id="kezdo-datum"></b><span class="muted" id="kezdo-het"></span></div>
+    <div class="kezdo-gyorssor" aria-label="Gyors műveletek">
+      <button type="button" data-ajanlat-muvelet="uj"><span class="gy-kor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Ajánlat</button>
+      <button type="button" data-bevetel-uj="1"><span class="gy-kor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span>Bevétel</button>
+      <button type="button" data-bevetel-uj="-1"><span class="gy-kor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>Kiadás</button>
+      <button type="button" data-kezdo-ugras="naptar"><span class="gy-kor"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span>Naptár</button>
+    </div>
     <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
     <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" data-kezdo-ugras="bevetel"></section>
     <div id="kezdo-tartozas-fent"></div>
@@ -1870,6 +1922,7 @@
         <button type="button" class="tema-gomb" data-tema="sarga"><span class="tema-minta" style="background:linear-gradient(135deg,#ffd400 50%,#111 50%)"></span>Sárga</button>
         <button type="button" class="tema-gomb" data-tema="smaragd"><span class="tema-minta" style="background:#0f7a5a"></span>Smaragd</button>
         <button type="button" class="tema-gomb" data-tema="letisztult"><span class="tema-minta" style="background:linear-gradient(135deg,#f7f8fa 50%,#334155 50%);border:1px solid #cbd5e1"></span>Letisztult</button>
+        <button type="button" class="tema-gomb" data-tema="uveg"><span class="tema-minta" style="background:radial-gradient(circle at 25% 20%,#7c3aed,transparent 60%),radial-gradient(circle at 90% 30%,#14b8a6,transparent 60%),#0a0c18"></span>Üveg (sötét)</button>
       </div>
       <p class="megj" style="margin:12px 0 4px">Világosság – kint, napfényben a <strong>Napfény</strong> (világos, erős kontrasztú) a legjobban olvasható. A fejléc ☀ gombjával is váltható.</p>
       <div class="tema-valaszto szin-valaszto" role="group" aria-label="Világosság">
@@ -1904,6 +1957,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=73d7061573"></script>
+<script type="module" src="dist/app.js?v=5f79ba8e7d"></script>
 </body>
 </html>

@@ -150,7 +150,7 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 
 ## Kinézet
 
-Az Ajánlatok lépés alján a „Kinézet” kártyán választható: Kék (alap), Narancs, Sárga (fekete–sárga, szögletes), Smaragd (zöld, lekerekített) vagy Letisztult (szinte fekete-fehér). Világos és sötét módban is működik; a választás az eszközön megmarad.
+Az Ajánlatok lépés alján a „Kinézet” kártyán választható: Kék (alap), Narancs, Sárga (fekete–sárga, szögletes), Smaragd (zöld, lekerekített) Letisztult (szinte fekete-fehér) vagy Üveg (mindig sötét: színátmenetes háttér, áttetsző kártyák, a kezdőlapon kerek gyorsgombok – Ajánlat, Bevétel, Kiadás, Naptár –, lebegő, csak ikonos alsó menü). Világos és sötét módban is működik; a választás az eszközön megmarad.
 
 ## Csempés megadás
 
