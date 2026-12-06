@@ -209,3 +209,45 @@ export function importAdat(szoveg, meglevok) {
   }
   return { ajanlatok: [...terkep.values()], uj, frissitett, beallitasok: adat.beallitasok ?? {} };
 }
+
+// ---- Részletfizetés: nagyobb munkáknál a kifizetés több lépcsőben ----
+// r.reszletek: [{ id, nev, osszeg, hatarido?, fizetve?: 'ÉÉÉÉ-HH-NN' }] – a fizetett részlet dátuma, üresen még nyitott.
+// Visszaad: { osszes (a végösszeg), fizetve, hatra, arany (0–1), db, fizetettDb, kovetkezo (az első nyitott részlet), felosztva (a részletek összege) }.
+export function reszletAllas(r) {
+  const lista = Array.isArray(r?.reszletek) ? r.reszletek : [];
+  const osszes = valosOsszeg(r).vegosszeg || 0;
+  const fizetve = lista.filter((x) => x.fizetve).reduce((s, x) => s + (Number(x.osszeg) || 0), 0);
+  const felosztva = lista.reduce((s, x) => s + (Number(x.osszeg) || 0), 0);
+  return {
+    osszes,
+    fizetve,
+    hatra: Math.max(0, osszes - fizetve),
+    arany: osszes > 0 ? Math.min(1, fizetve / osszes) : 0,
+    db: lista.length,
+    fizetettDb: lista.filter((x) => x.fizetve).length,
+    kovetkezo: lista.find((x) => !x.fizetve) ?? null,
+    felosztva,
+  };
+}
+
+// Javasolt felosztás: 'anyag-munka' – előbb az anyag (a beszerzéskor), aztán a munkadíj (átadáskor);
+// 'harom' – előleg 30%, közben 40%, átadáskor 30% (ezresre kerekítve, a maradék az utolsóba).
+export function reszletJavaslat(r, tipus) {
+  const o = valosOsszeg(r);
+  const vegosszeg = o.vegosszeg || 0;
+  const kerek = (x) => Math.round(x / 1000) * 1000;
+  if (tipus === 'anyag-munka') {
+    const anyag = Math.min(vegosszeg, o.anyagBolti || 0);
+    return [
+      ...(anyag > 0 ? [{ nev: 'Anyag (a beszerzéskor)', osszeg: anyag }] : []),
+      { nev: 'Munkadíj (az átadáskor)', osszeg: vegosszeg - anyag },
+    ].filter((x) => x.osszeg > 0);
+  }
+  const elso = kerek(vegosszeg * 0.3);
+  const masodik = kerek(vegosszeg * 0.4);
+  return [
+    { nev: 'Előleg', osszeg: elso },
+    { nev: 'Részszámla (a munka közben)', osszeg: masodik },
+    { nev: 'Végszámla (az átadáskor)', osszeg: vegosszeg - elso - masodik },
+  ].filter((x) => x.osszeg > 0);
+}

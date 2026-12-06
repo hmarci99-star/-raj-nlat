@@ -115,3 +115,17 @@ test('utókalkuláció: valós profit (pótmunka, tényleges anyag, egyéb költ
   const atl = atlagosNapiProfit([r, { ...r, utokalk: null, adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont: '2026-12-07', idotartam: 1 } } } }], () => true);
   assert.deepEqual(atl, { munkanap: 4, profit: 330000 + 300000, atlag: 157500 });
 });
+
+test('reszletAllas és reszletJavaslat: több lépcsős kifizetés', async () => {
+  const { reszletAllas, reszletJavaslat } = await import('../src/ajanlatok.js');
+  const r = { osszeg: { vegosszeg: 1000000, munkadij: 400000, anyagBolti: 600000 },
+    reszletek: [{ id: 'a', nev: 'Anyag', osszeg: 600000, fizetve: '2026-12-01' }, { id: 'b', nev: 'Munkadíj', osszeg: 400000 }] };
+  const a = reszletAllas(r);
+  assert.equal(a.fizetve, 600000); assert.equal(a.hatra, 400000); assert.equal(a.arany, 0.6);
+  assert.equal(a.fizetettDb, 1); assert.equal(a.kovetkezo.id, 'b'); assert.equal(a.felosztva, 1000000);
+  assert.deepEqual(reszletJavaslat(r, 'anyag-munka').map((x) => x.osszeg), [600000, 400000]);
+  const h = reszletJavaslat({ osszeg: { vegosszeg: 2925448 } }, 'harom').map((x) => x.osszeg);
+  assert.deepEqual(h, [878000, 1170000, 877448]);
+  assert.equal(h.reduce((s, x) => s + x, 0), 2925448);
+  assert.equal(reszletAllas({ osszeg: { vegosszeg: 0 } }).arany, 0);
+});

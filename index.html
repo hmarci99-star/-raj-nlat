@@ -585,6 +585,23 @@
     .cs-nezo-tartalom { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; -webkit-overflow-scrolling: touch; }
     .cs-nezo-tartalom img { max-width: 100%; max-height: 100%; object-fit: contain; touch-action: pinch-zoom; }
     .cs-nezo-tartalom iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+    .fizetes-sav { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 4px 0 6px; }
+    .fizetes-sav span { display: block; height: 100%; border-radius: 99px; background: var(--ok, #16a34a); transition: width .3s; }
+    .fizetes-szamok { display: flex; justify-content: space-between; gap: 8px; font-size: .84rem; color: var(--muted); flex-wrap: wrap; }
+    .fizetes-szamok b { color: var(--text); font-variant-numeric: tabular-nums; }
+    .fizetes-szamok .ok-szoveg { color: var(--ok, #16a34a); }
+    .reszlet-lista { list-style: none; margin: 8px 0 4px; padding: 0; }
+    .reszlet-sor { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+    .reszlet-pipa { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--muted); background: none;
+      color: #fff; font-weight: 800; display: grid; place-items: center; cursor: pointer; }
+    .reszlet-sor.fizetve .reszlet-pipa { background: var(--ok, #16a34a); border-color: var(--ok, #16a34a); }
+    .reszlet-nev { flex: 1; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left;
+      display: grid; gap: 1px; cursor: pointer; }
+    .reszlet-nev .muted { font-size: .78rem; }
+    .reszlet-sor.fizetve .reszlet-nev b { color: var(--muted); }
+    .reszlet-osszeg { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .reszlet-sor.fizetve .reszlet-osszeg { color: var(--ok, #16a34a); }
+    .ak-fizetve { color: var(--ok, #16a34a); font-weight: 600; }
     .honap-varhato { width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .honap-info { font-size: .8em; opacity: .7; }
     .varhato-lista { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; max-height: 55vh; overflow: auto; }
@@ -1881,6 +1898,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=be61ea19dc"></script>
+<script type="module" src="dist/app.js?v=bba2445316"></script>
 </body>
 </html>

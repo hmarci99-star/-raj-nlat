@@ -26,7 +26,7 @@ import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, voltCsatlakozva, Be
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
 import {
   ALLAPOTOK, SZUROK, allapotAdat, elfogadott, osszesites, szur, evek, profit, ujAzonosito, javasoltAllapot, exportAdat, importAdat,
-  kivitelezesIdo, listaCsoportok, keres, valosOsszeg, profitMunkanapra, atlagosNapiProfit,
+  kivitelezesIdo, listaCsoportok, keres, valosOsszeg, profitMunkanapra, atlagosNapiProfit, reszletAllas, reszletJavaslat,
 } from './ajanlatok.js';
 
 const MENTES_KULCS = 'arajanlat.projekt';
@@ -5345,7 +5345,8 @@ function megjelenitAjanlatok() {
     const mikor = elf
       ? (ido ? `${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} nap` : ''}` : '')
       : (r.datum ? datumRovid(r.datum) : '');
-    const info = [mikor && `<span class="ak-mikor">${escape(mikor)}</span>`, r.cim && `<span class="ak-hely">${escape(r.cim)}</span>`].filter(Boolean).join('<span class="ak-pont"> · </span>');
+    const fiz = r.reszletek?.length ? reszletAllas(r) : null;
+    const info = [mikor && `<span class="ak-mikor">${escape(mikor)}</span>`, fiz && `<span class="ak-fizetve">fizetve ${fiz.fizetettDb}/${fiz.db}</span>`, r.cim && `<span class="ak-hely">${escape(r.cim)}</span>`].filter(Boolean).join('<span class="ak-pont"> · </span>');
     const o = valosOsszeg(r);
     return `<li class="ajanlat-kartya${r.id === allapot.aktualisId ? ' aktualis' : ''}" data-csoport="${allapotAdat(r.allapot).csoport}">
       <button type="button" class="ak-sor" data-ak-nyit="${r.id}" aria-label="${escape(r.ugyfel || 'Névtelen ajánlat')} – adatlap">
@@ -5377,6 +5378,69 @@ function adatlapNyitas(id) {
   if (r.regi) { regiAjanlatSzerkeszto(r); return; } // régi (beolvasott) ajánlat: saját szerkesztő
   allapot.adatlapId = id;
   nezetValtas('adatlap');
+}
+
+// ---- Részletfizetés az ügyfél adatlapján: hol tart a kifizetés (pl. előleg, részszámla, végszámla) ----
+function fizetesKartyaHtml(r) {
+  const f = reszletAllas(r);
+  const lista = r.reszletek ?? [];
+  const szazalek = Math.round(f.arany * 100);
+  const sorok = lista.map((x) => `<li class="reszlet-sor${x.fizetve ? ' fizetve' : ''}">
+      <button type="button" class="reszlet-pipa" data-reszlet-fizet="${r.id}" data-reszlet="${escape(x.id)}" aria-pressed="${Boolean(x.fizetve)}"
+        aria-label="${escape(x.nev)}: ${x.fizetve ? 'kifizetve – visszavonás' : 'kifizetettnek jelölés'}">${x.fizetve ? '✓' : ''}</button>
+      <button type="button" class="reszlet-nev" data-reszlet-szerk="${r.id}" data-reszlet="${escape(x.id)}"><b>${escape(x.nev || 'Részlet')}</b>
+        <span class="muted">${x.fizetve ? `kifizetve ${escape(datumRovid(x.fizetve))}` : x.hatarido ? `határidő ${escape(datumRovid(x.hatarido))}` : 'még nincs kifizetve'}</span></button>
+      <b class="reszlet-osszeg">${penz(Number(x.osszeg) || 0)}</b></li>`).join('');
+  const elteres = lista.length && f.felosztva !== f.osszes
+    ? `<p class="megj" style="margin:4px 0 0">A részletek összege ${penz(f.felosztva)}, a végösszeg ${penz(f.osszes)} (${f.felosztva > f.osszes ? 'több' : 'kevesebb'} ${penz(Math.abs(f.felosztva - f.osszes))}-tal).</p>` : '';
+  return `<section class="kartya adatlap-kartya fizetes-kartya"><h3>Fizetés${lista.length ? ` <span class="muted">${f.fizetettDb}/${f.db} részlet</span>` : ''}</h3>
+    ${lista.length ? `<div class="fizetes-sav" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${szazalek}"><span style="width:${szazalek}%"></span></div>
+      <div class="fizetes-szamok"><span>Kifizetve <b class="ok-szoveg">${penz(f.fizetve)}</b> · ${szazalek}%</span><span>Hátra <b>${penz(f.hatra)}</b></span></div>
+      <ul class="reszlet-lista">${sorok}</ul>${elteres}
+      <div class="actions kicsi-gombok"><button type="button" class="kicsi button" data-reszlet-uj="${r.id}" data-ikon="plusz">Részlet</button></div>`
+    : `<p class="muted" style="margin:0 0 8px">Nagyobb munkánál oszd fel a kifizetést lépcsőkre, és pipáld, ami megjött – itt mindig látszik, hol tartotok.</p>
+      <div class="actions kicsi-gombok reszlet-javaslat">
+        <button type="button" class="kicsi button" data-reszlet-javaslat="${r.id}" data-tipus="anyag-munka">Anyag + munkadíj</button>
+        <button type="button" class="kicsi button" data-reszlet-javaslat="${r.id}" data-tipus="harom">30 / 40 / 30 %</button>
+        <button type="button" class="kicsi button" data-reszlet-uj="${r.id}" data-ikon="plusz">Saját</button></div>`}
+  </section>`;
+}
+
+function reszletekMentese(r) {
+  r.modositva = mostISO();
+  ajanlatokMentese();
+  megjelenitAdatlap();
+  megjelenitAjanlatok();
+}
+
+function reszletAblak(r, id = null) {
+  const x = (r.reszletek ?? []).find((y) => y.id === id) ?? { nev: '', osszeg: '', hatarido: '', fizetve: '' };
+  const f = reszletAllas(r);
+  szerkesztoAblak({
+    cim: id ? 'Részlet' : 'Új részlet',
+    leiras: `${r.ugyfel || 'Az ajánlat'} · végösszeg ${penz(f.osszes)}${f.felosztva && !id ? ` · eddig felosztva ${penz(f.felosztva)}` : ''}`,
+    torzs: `<label class="mezo"><span>Megnevezés</span><input name="nev" value="${escape(x.nev ?? '')}" placeholder="Pl. előleg, 2. részlet, végszámla"></label>
+      <div class="harmas">
+        <label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required value="${ezres(x.osszeg || (id ? '' : Math.max(0, f.osszes - f.felosztva) || ''))}"></label>
+        <label class="mezo"><span>Határidő (nem kötelező)</span><input name="hatarido" type="date" value="${escape(x.hatarido ?? '')}"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="fizetve"${x.fizetve ? ' checked' : ''}><span>Kifizetve</span></label>
+      <label class="mezo"><span>A kifizetés napja</span><input name="fizetveNap" type="date" value="${escape(x.fizetve || maISO())}"></label>`,
+    mentes: (urlap) => {
+      const e = urlap.elements;
+      const osszeg = Math.round(ftSzam(e.osszeg.value) || 0);
+      if (!(osszeg > 0)) { e.osszeg.setCustomValidity('Adj meg összeget.'); e.osszeg.reportValidity(); return false; }
+      const uj = { id: x.id ?? `r${ujAzonosito()}`, nev: e.nev.value.trim() || `${(r.reszletek?.length ?? 0) + 1}. részlet`, osszeg,
+        hatarido: e.hatarido.value, fizetve: e.fizetve.checked ? (e.fizetveNap.value || maISO()) : '' };
+      r.reszletek = id ? r.reszletek.map((y) => (y.id === id ? uj : y)) : [...(r.reszletek ?? []), uj];
+      reszletekMentese(r);
+      return true;
+    },
+    torles: id ? { felirat: 'Részlet törlése', kerdes: 'Törlöd ezt a részletet?', vegrehajt: () => {
+      r.reszletek = r.reszletek.filter((y) => y.id !== id);
+      reszletekMentese(r);
+    } } : null,
+  });
 }
 
 function megjelenitAdatlap() {
@@ -5421,6 +5485,7 @@ function megjelenitAdatlap() {
         ? `Ajánlott profit ${penz(profit(r.osszeg))} → <b>valós ${penz(profit(vo))}</b>`
         : 'A munka után írd be a valós számokat (tényleges anyag, pótmunka, egyéb költség).'}</span>
         <button type="button" class="kicsi button" data-ak-utokalk="${r.id}" data-ikon="vegosszeg">Utókalkuláció</button></div></section>` : ''}
+    ${elf ? fizetesKartyaHtml(r) : ''}
     <div class="adatlap-gombok">
       <button type="button" data-ajanlat-muvelet="megnyit" data-id="${r.id}" data-ikon="ceruza">Szerkesztés</button>
       <button type="button" class="button" data-adatlap-pdf="${r.id}" data-ikon="level">PDF és küldés</button>
@@ -5463,6 +5528,20 @@ function ajanlatEsemenyek() {
       rejtve[tRejt.dataset.teendoRejt] = maISO();
       ment(TEENDO_REJTVE_KULCS, rejtve);
       megjelenitTeendok();
+      return;
+    }
+    const rsz = ev.target.closest('[data-reszlet-fizet], [data-reszlet-szerk], [data-reszlet-uj], [data-reszlet-javaslat]');
+    if (rsz) {
+      const r = allapot.ajanlatok.find((x) => x.id === (rsz.dataset.reszletFizet ?? rsz.dataset.reszletSzerk ?? rsz.dataset.reszletUj ?? rsz.dataset.reszletJavaslat));
+      if (!r) return;
+      if ('reszletFizet' in rsz.dataset) {
+        const x = r.reszletek?.find((y) => y.id === rsz.dataset.reszlet);
+        if (x) { x.fizetve = x.fizetve ? '' : maISO(); reszletekMentese(r); }
+      } else if ('reszletSzerk' in rsz.dataset) reszletAblak(r, rsz.dataset.reszlet);
+      else if ('reszletJavaslat' in rsz.dataset) {
+        r.reszletek = reszletJavaslat(r, rsz.dataset.tipus).map((x) => ({ id: `r${ujAzonosito()}`, ...x, hatarido: '', fizetve: '' }));
+        reszletekMentese(r);
+      } else reszletAblak(r);
       return;
     }
     if (ev.target.closest('[data-sablonok]')) { sablonAblak(); return; }
