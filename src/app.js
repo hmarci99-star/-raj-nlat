@@ -4357,20 +4357,20 @@ function celKorokHtml(lista, t) {
 function varhatoReszletAblak() {
   const t = tarsBeallitas();
   const ma = maISO();
-  const c = celok().filter((x) => t || !['en', 'tars'].includes(x.mire))[0];
+  const c = kezdoCel();
   const hoVege = new Date(Number(ma.slice(0, 4)), Number(ma.slice(5, 7)), 0).getDate();
   const [tol, ig] = c ? celIdoablak(c, ma) : [`${ma.slice(0, 7)}-01`, `${ma.slice(0, 7)}-${String(hoVege).padStart(2, '0')}`];
   const lista = varhatoTetelek(allapot.ajanlatok, allapot.bevetelek, tol, ig, ma, { datumNelkul: Boolean(c) && c.idoszak !== 'ho' && ig >= ma });
-  const profitban = c && c.mire !== 'bevetel';
+  const profitban = true; // a Kezdőlap a profitot mutatja
   const ossz = lista.reduce((x, e) => x + (profitban ? e.profit : e.vegosszeg), 0);
   const hatter = document.createElement('div');
   hatter.className = 'parbeszed-hatter';
   hatter.innerHTML = `<div class="parbeszed varhato-ablak" role="dialog" aria-modal="true" aria-labelledby="vr-cim">
-    <h2 id="vr-cim">Várható még: ${penz(ossz)}</h2>
-    <p class="muted" style="margin:0">${escape(`${datumRovid(tol)} – ${datumRovid(ig)}`)} · az elfogadott, még nem befejezett munkák a befejezés napja szerint${profitban ? ' (profit)' : ' – a teljes végösszeg, az anyaggal együtt'}.</p>
+    <h2 id="vr-cim">Várható profit: ${penz(ossz)}</h2>
+    <p class="muted" style="margin:0">${escape(`${datumRovid(tol)} – ${datumRovid(ig)}`)} · az elfogadott, még nem befejezett munkák a befejezés napja szerint: a tényleges profit (a munkadíj az egyéb költségek nélkül, utókalkulációnál a valós) – az anyag nem számít bele.</p>
     ${lista.length ? `<ul class="varhato-lista">${lista.map((e) => `<li>
       <button type="button" class="varhato-tetel"${e.kezi ? '' : ` data-varhato-nyit="${escape(e.id)}"`}>
-        <span><b>${escape(e.nev)}</b><span class="muted">${e.datum ? `befejezés: ${escape(datumRovid(e.datum))}` : 'nincs időpont'}${e.kezi ? ' · kézi tétel' : ` · profit ${penz(e.profit)}${e.anyag ? ` · anyag ${penz(e.anyag)}` : ''}`}</span></span>
+        <span><b>${escape(e.nev)}</b><span class="muted">${e.datum ? `befejezés: ${escape(datumRovid(e.datum))}` : 'nincs időpont'}${e.kezi ? ' · kézi tétel' : ` · végösszeg ${penz(e.vegosszeg)}`}</span></span>
         <b>${penz(profitban ? e.profit : e.vegosszeg)}</b></button></li>`).join('')}</ul>` : '<p class="muted">Nincs ilyen munka ebben az időszakban.</p>'}
     <div class="parbeszed-gombok"><button type="button" class="button vr-zar">Bezárás</button></div></div>`;
   const zar = () => hatter.remove();
@@ -4383,32 +4383,38 @@ function varhatoReszletAblak() {
 }
 
 // A Kezdőlap hónap-kártyája: kör alakú mutató (az első cél állása, cél nélkül a teljesült arány), mellette a számok.
+// A Kezdőlap hónap-kártyája a profitra kihegyezve: a munkáknál a tényleges (utókalkulációnál a valós) profit számít,
+// nem a végösszeg. A kör az első cél állása (profitban); a cél összege csak a Bevétel oldalon látszik.
+const kezdoCel = () => {
+  const t = tarsBeallitas();
+  const c = celok().filter((x) => t || !['en', 'tars'].includes(x.mire))[0];
+  return c ? { ...c, mire: c.mire === 'bevetel' ? 'profit' : c.mire } : null;
+};
 function honapKorHtml(h, honapNev) {
   const t = tarsBeallitas();
-  const lista = celok().filter((c) => t || !['en', 'tars'].includes(c.mire));
-  const c = lista[0];
+  const c = kezdoCel();
   const a = c ? celAllas(c, allapot.ajanlatok, allapot.bevetelek, maISO(), t) : null;
   const korlat = (x) => Math.max(0, Math.min(100, Math.round(x)));
-  const kesz = a ? korlat(a.arany * 100) : (h.bevetel + h.varhato ? korlat((h.bevetel / (h.bevetel + h.varhato)) * 100) : 0);
-  const varhato = a ? korlat(a.varhatoArany * 100) : (h.bevetel + h.varhato ? 100 : 0);
+  const profitMost = a ? a.tenyleges : h.profit;
+  const profitVarhato = a ? a.varhato : h.varhatoProfit;
+  const kesz = a ? korlat(a.arany * 100) : (profitMost + profitVarhato > 0 ? korlat((profitMost / (profitMost + profitVarhato)) * 100) : 0);
+  const varhato = a ? korlat(a.varhatoArany * 100) : (profitMost + profitVarhato > 0 ? 100 : 0);
   const utem = a && a.osszeg ? korlat((a.utemSzerint / a.osszeg) * 100) : null;
   const kor = korHtml({ kesz, varhato, utem, szam: `${a ? Math.round(a.arany * 100) : kesz}%`, cimke: a ? 'a célból' : 'teljesült' });
   const sor = (cim, ertek, nagy = false) => `<div class="honap-sor${nagy ? ' nagy' : ''}"><span>${cim}</span><b>${ertek}</b></div>`;
   // gyorsgombok: kézi bevétel (+) és kiadás / levonás (−) beírása – a kártya többi része a Bevétel oldalt nyitja
   const gyors = `<span class="honap-gyors"><button type="button" class="honap-gyors-gomb plusz" data-bevetel-uj="1" aria-label="Bevétel beírása" title="Bevétel beírása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button><button type="button" class="honap-gyors-gomb minusz" data-bevetel-uj="-1" aria-label="Kiadás beírása" title="Kiadás beírása"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button></span>`;
   const szamok = `<div class="honap-szamok"><div class="honap-fej"><h3>${escape(honapNev)}</h3>${gyors}</div>
-    ${sor('bevétel', penz(h.bevetel), true)}
-    ${a ? sor(escape(c.mire === 'bevetel' ? 'cél' : `cél (${celCim(c).split(',')[0]})`), penz(a.osszeg)) : sor('profit', penz(h.profit))}
-    <button type="button" class="honap-sor honap-varhato" data-varhato-reszlet aria-label="Miből áll a várható összeg?"><span>várható még <span class="honap-info" aria-hidden="true">ⓘ</span></span><b>${penz(a ? a.varhato : h.varhato)}</b></button>
-    ${lista.length > 1 ? lista.slice(1).map((x) => { const ax = celAllas(x, allapot.ajanlatok, allapot.bevetelek, maISO(), t); return `<div class="honap-tobb-cel">Cél: ${escape(celCim(x))} · ${Math.round(ax.arany * 100)}%</div>`; }).join('') : ''}
+    ${sor(a && c.mire !== 'profit' ? escape(`${c.mire === 'en' ? t?.sajatNev : t?.tarsNev} profitja`) : 'profit', penz(profitMost), true)}
+    <button type="button" class="honap-sor honap-varhato" data-varhato-reszlet aria-label="Miből áll a várható profit?"><span>várható még <span class="honap-info" aria-hidden="true">ⓘ</span></span><b>${penz(profitVarhato)}</b></button>
     ${a ? '' : '<button type="button" class="kicsi button" data-cel-uj data-ikon="plusz">Cél beállítása</button>'}</div>`;
   return kor + szamok;
 }
 
 function celAblak(id = null) {
-  const c = celok().find((x) => x.id === id) ?? { osszeg: '', mire: 'bevetel', idoszak: 'ho', kezdet: maISO() };
+  const c = celok().find((x) => x.id === id) ?? { osszeg: '', mire: 'profit', idoszak: 'ho', kezdet: maISO() };
   const t = tarsBeallitas();
-  const mik = [['bevetel', 'Bevétel'], ['profit', 'Profit (közös)'], ...(t ? [['en', `${t.sajatNev} profitja`], ['tars', `${t.tarsNev} profitja`]] : [])];
+  const mik = [['profit', 'Profit (közös)'], ['bevetel', 'Bevétel (végösszeg, anyaggal)'], ...(t ? [['en', `${t.sajatNev} profitja`], ['tars', `${t.tarsNev} profitja`]] : [])];
   szerkesztoAblak({
     cim: id ? 'Cél' : 'Új cél',
     leiras: 'A teljesült munkák alapján mutatja, hol tartotok, és hogy az eltelt időhöz képest előrébb vagytok-e vagy lemaradtatok.',
@@ -5912,6 +5918,14 @@ function cikkszamokTorlese() {
 
 async function indit() {
   cikkszamokTorlese();
+  // egyszeri: a célok a profitra (a munkáknál a tényleges profit számít, nem a végösszeg)
+  try {
+    if (!localStorage.getItem('arajanlat.cel-profit-v1')) {
+      const l = betoltMentett(CEL_KULCS);
+      if (Array.isArray(l) && l.some((c) => c?.mire === 'bevetel')) ment(CEL_KULCS, l.map((c) => (c?.mire === 'bevetel' ? { ...c, mire: 'profit' } : c)));
+      localStorage.setItem('arajanlat.cel-profit-v1', '1');
+    }
+  } catch { /* nem kötelező */ }
   nezetek();
   szakaszokInit();
   try {
