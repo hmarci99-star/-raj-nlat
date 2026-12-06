@@ -4680,7 +4680,7 @@ function hataridoSzoveg(t) {
 
 function tartozasSor(t) {
   const ajanlatNev = t.ajanlatId ? allapot.ajanlatok.find((a) => a.id === t.ajanlatId)?.ugyfel : '';
-  const al = [hataridoSzoveg(t), t.irany === 'nekem' ? 'nekem tartozik' : '', ajanlatNev && `munka: ${ajanlatNev}`, t.megjegyzes].filter(Boolean);
+  const al = [hataridoSzoveg(t), t.irany === 'nekem' ? '' : 'bolti számla', ajanlatNev && ajanlatNev !== t.kinek && `munka: ${ajanlatNev}`, t.megjegyzes].filter(Boolean);
   return `<li class="tartozas-sor">
       <button type="button" class="tartozas-nev" data-tartozas-szerk="${t.id}"><b>${escape(t.kinek || (t.irany === 'nekem' ? 'Ügyfél' : 'Bolt'))}</b>
         <span class="muted"><span class="tartozas-hatarido ${t.allapot}">${escape(al[0])}</span>${al.slice(1).map((x) => ` · ${escape(x)}`).join('')}</span></button>
@@ -4693,13 +4693,13 @@ function tartozasSor(t) {
 function megjelenitTartozasok() {
   const o = tartozasOsszesites(tartozasok(), maISO());
   $('tartozas-osszeg').innerHTML = `<div class="kpi-racs tartozas-kpi">
-      <div class="kpi"><span class="kpi-cim">Tartozom</span><span class="kpi-ertek">${penz(o.enTartozom)}</span><span class="kpi-al">${o.nyitott.filter((t) => (t.irany ?? 'en') === 'en').length} nyitott tétel</span></div>
+      <div class="kpi"><span class="kpi-cim">Nekem tartoznak</span><span class="kpi-ertek nekem">${penz(o.nekemTartoznak)}</span><span class="kpi-al">${o.nyitott.filter((t) => t.irany === 'nekem').length} ügyfél még nem fizetett</span></div>
       <div class="kpi${o.lejart ? ' lejart' : ''}"><span class="kpi-cim">Lejárt</span><span class="kpi-ertek">${penz(o.lejart)}</span><span class="kpi-al">${o.lejartDb ? `${o.lejartDb} tétel` : 'nincs lejárt'}</span></div>
-      ${o.nekemTartoznak ? `<div class="kpi"><span class="kpi-cim">Nekem tartoznak</span><span class="kpi-ertek">${penz(o.nekemTartoznak)}</span><span class="kpi-al">még nem fizették ki</span></div>` : ''}
+      ${o.enTartozom ? `<div class="kpi"><span class="kpi-cim">Én tartozom</span><span class="kpi-ertek">${penz(o.enTartozom)}</span><span class="kpi-al">${o.nyitott.filter((t) => (t.irany ?? 'en') === 'en').length} bolti számla</span></div>` : ''}
     </div>`;
   $('tartozas-lista').innerHTML = `<h2 class="kartya-fej"><span class="fej-ikon">${ikon('dokumentum')}</span>Nyitott tartozások</h2>
     ${o.nyitott.length ? `<ul class="lista-ures-nelkul" style="list-style:none;margin:0;padding:0">${o.nyitott.map(tartozasSor).join('')}</ul>`
-      : '<p class="muted" style="margin:4px 0">Nincs nyitott tartozás. Ha a boltban átutalásra vásárolsz, töltsd fel a PDF-et: a határidő előtt a Kezdőlapon szól.</p>'}
+      : '<p class="muted" style="margin:4px 0">Senki nem tartozik. Ha egy ügyfél még nem fizetett, vedd fel az „Ügyfél tartozik” gombbal: a határidő előtt és lejárat után a Kezdőlapon szól.</p>'}
     ${o.kifizetett.length ? `<details class="tartozas-kifizetett"><summary class="muted">Kifizetve (${o.kifizetett.length})</summary>
       <ul style="list-style:none;margin:0;padding:0">${o.kifizetett.map(tartozasSor).join('')}</ul></details>` : ''}`;
 }
@@ -4732,7 +4732,7 @@ function tartozasFizet(id, kifizetve) {
 
 // Új vagy meglévő tartozás. A PDF kiválasztásakor a kiolvasott adatok kitöltik az üres mezőket.
 function tartozasAblak(id = null, elore = {}) {
-  const t = tartozasok().find((x) => x.id === id) ?? { irany: 'en', kinek: '', osszeg: '', datum: maISO(), hatarido: '', megjegyzes: '', ajanlatId: allapot.aktualisId ?? '', ...elore };
+  const t = tartozasok().find((x) => x.id === id) ?? { irany: 'nekem', kinek: '', osszeg: '', datum: maISO(), hatarido: '', megjegyzes: '', ajanlatId: allapot.aktualisId ?? '', ...elore };
   let ujPdf = elore.fajl ?? null; // a mentésre váró új PDF
   let pdfTorles = false;
   const ajanlatLista = [...allapot.ajanlatok].sort((a, b) => String(b.modositva).localeCompare(String(a.modositva))).slice(0, 40);
@@ -4747,16 +4747,16 @@ function tartozasAblak(id = null, elore = {}) {
     cim: id ? 'Tartozás' : 'Új tartozás',
     leiras: 'A határidő előtti napon és a lejárat után a Kezdőlapon szól, amíg nincs kifizetve.',
     torzs: `<div class="harmas">
-        <label class="mezo"><span>Ki kinek?</span><select name="irany"><option value="en"${t.irany !== 'nekem' ? ' selected' : ''}>Én tartozom (bolt)</option><option value="nekem"${t.irany === 'nekem' ? ' selected' : ''}>Nekem tartoznak</option></select></label>
-        <label class="mezo"><span>Kinek / ki?</span><input name="kinek" required value="${escape(t.kinek ?? '')}" placeholder="Pl. a bolt neve"></label>
+        <label class="mezo"><span>Ki kinek?</span><select name="irany"><option value="nekem"${t.irany === 'nekem' ? ' selected' : ''}>Nekem tartozik (ügyfél)</option><option value="en"${t.irany !== 'nekem' ? ' selected' : ''}>Én tartozom (bolt)</option></select></label>
+        <label class="mezo"><span>Ki?</span><input name="kinek" required value="${escape(t.kinek ?? '')}" placeholder="${t.irany === 'nekem' ? 'Pl. az ügyfél neve' : 'Pl. a bolt neve'}"></label>
       </div>
+      <label class="mezo"><span>Melyik munka? (nem kötelező – kitölti a nevet)</span><select name="ajanlatId"><option value="">–</option>
+        ${ajanlatLista.map((a) => `<option value="${a.id}"${a.id === t.ajanlatId ? ' selected' : ''}>${escape([a.ugyfel || 'Névtelen ajánlat', a.cim].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
       <div class="harmas">
         <label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required value="${ezres(t.osszeg ?? '')}" placeholder="Pl. 120 000"></label>
-        <label class="mezo"><span>Vásárlás napja</span><input name="datum" type="date" value="${escape(t.datum ?? '')}"></label>
+        <label class="mezo"><span>Dátum</span><input name="datum" type="date" value="${escape(t.datum ?? '')}"></label>
         <label class="mezo"><span>Fizetési határidő</span><input name="hatarido" type="date" value="${escape(t.hatarido ?? '')}"></label>
       </div>
-      <label class="mezo"><span>Melyik munkához? (nem kötelező)</span><select name="ajanlatId"><option value="">–</option>
-        ${ajanlatLista.map((a) => `<option value="${a.id}"${a.id === t.ajanlatId ? ' selected' : ''}>${escape([a.ugyfel || 'Névtelen ajánlat', a.cim].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
       <label class="mezo"><span>Megjegyzés (nem kötelező)</span><input name="megjegyzes" value="${escape(t.megjegyzes ?? '')}" placeholder="Pl. ajánlatszám, számlaszám"></label>
       <div class="tartozas-pdf-sor" id="tartozas-pdf-sor">${pdfSor()}</div>
       <input type="file" id="tartozas-ablak-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
@@ -4815,6 +4815,15 @@ function tartozasAblak(id = null, elore = {}) {
     kiir('tartozas-pdf-info', talalt.length ? `A PDF-ből: ${talalt.join(' · ')}. Ellenőrizd!` : 'A PDF-ből nem sikerült adatot kiolvasni, töltsd ki kézzel.');
   };
   if (elore.adatok) kitolt(elore.adatok);
+  // ügyfél tartozásnál a munka kiválasztása kitölti az üres nevet; az irány váltásakor a minta is vált
+  urlap.elements.ajanlatId.addEventListener('change', () => {
+    const e = urlap.elements;
+    const a = allapot.ajanlatok.find((x) => x.id === e.ajanlatId.value);
+    if (a?.ugyfel && e.irany.value === 'nekem' && !e.kinek.value.trim()) e.kinek.value = a.ugyfel;
+  });
+  urlap.elements.irany.addEventListener('change', () => {
+    urlap.elements.kinek.placeholder = urlap.elements.irany.value === 'nekem' ? 'Pl. az ügyfél neve' : 'Pl. a bolt neve';
+  });
   urlap.querySelector('#tartozas-ablak-pdf').addEventListener('change', async (ev) => {
     const f = ev.target.files?.[0];
     ev.target.value = '';
@@ -4835,7 +4844,7 @@ async function tartozasPdfFeltoltes(f) {
   let adatok = null;
   try { adatok = pdfAdatok(await pdfKiolvasas(f)); } catch { adatok = null; }
   kiir('tartozas-allapot', '');
-  tartozasAblak(null, { fajl: f, adatok: adatok ?? {}, ajanlatId: '' });
+  tartozasAblak(null, { irany: 'en', fajl: f, adatok: adatok ?? {}, ajanlatId: '' }); // a bolti PDF: én tartozom
   if (!adatok) kiir('tartozas-pdf-info', 'A PDF szövege nem olvasható; a fájl csatolva marad, az adatokat írd be kézzel.');
 }
 

@@ -268,8 +268,8 @@ Az Ajánlat oldalon, az Ügyfélajánlat részben kiválasztható szöveges blok
 
 ## Tartozások
 
-Külön menüpont (Nyilvántartás csoport): az átutalásos anyagszámlák és a nekem járó, még ki nem fizetett összegek.
-- **Anyag PDF feltöltése:** a bolti ajánlat / számla PDF-jéből kiolvassa a bolt nevét, a bruttó végösszeget, a dátumot, a fizetési határidőt (pl. „Átutalás (20 nap)” → dátum + 20 nap, vagy a „Fizetési határidő” sor) és az ajánlatszámot; ellenőrzés után menthető. A PDF csatolva marad, a listából egy koppintással megnyitható.
+A Pénz fül alatt: elsősorban az **ügyfelek, akik még nem fizettek** („Ügyfél tartozik” – ez az alap; a munka kiválasztása kitölti az ügyfél nevét), mellette az átutalásos bolti számlák. Felül a „Nekem tartoznak” összeg, a lejárt, és – ha van – az „Én tartozom”.
+- **Bolti számla PDF:** a bolti ajánlat / számla PDF-jéből kiolvassa a bolt nevét, a bruttó végösszeget, a dátumot, a fizetési határidőt (pl. „Átutalás (20 nap)” → dátum + 20 nap, vagy a „Fizetési határidő” sor) és az ajánlatszámot; ellenőrzés után menthető. A PDF csatolva marad, a listából egy koppintással megnyitható.
 - Munkához (ajánlathoz) köthető, kézzel is felvehető; „Kifizetve” gombbal lezárható (visszavonható).
 - A lejárt és a holnap / ma esedékes tételek a Kezdőlapon a „Ma és holnap” listában jelennek meg (kipipálva kifizetett), a menüben jelvény mutatja a sürgőseket, a Kezdőlapon csempe az összeget.
 - A tartozások a biztonsági mentésbe (fájl, Drive) bekerülnek, **a csatolt PDF-ek nem**: azok csak azon a készüléken vannak (IndexedDB), ahol feltöltötted.

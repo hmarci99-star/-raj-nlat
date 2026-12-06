@@ -793,6 +793,7 @@
     .tartozas-hatarido.hamarosan { color: #f97316; font-weight: 600; }
     .tartozas-jobb { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; }
     .tartozas-osszeg { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi-ertek.nekem { color: var(--ok, #16a34a); }
     .tartozas-osszeg.nekem { color: var(--ok, #16a34a); }
     .tartozas-muveletek { display: flex; gap: 6px; }
     .tartozas-muveletek .kicsi { min-height: 32px; }
@@ -1674,14 +1675,14 @@
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
         <h2 class="nezet-cim">Tartozások</h2>
-        <p class="nezet-leiras">Átutalásos anyagszámlák és ki nem fizetett összegek, határidővel. Töltsd fel a bolti PDF-et: az összeget, a dátumot és a fizetési határidőt kiolvassa.</p>
+        <p class="nezet-leiras">Akik még nem fizettek neked, határidővel. Bolti átutalásos számlát a PDF-jével is felvehetsz.</p>
       </div>
     </div>
     <section class="kartya" id="tartozas-osszeg"></section>
     <div class="tartozas-gombok">
-      <label class="button fajl-gomb fo-gomb tartozas-pdf-gomb" for="tartozas-pdf" data-ikon="feltolt">Anyag PDF feltöltése</label>
+      <button type="button" class="button fo-gomb" data-tartozas-uj data-ikon="plusz">Ügyfél tartozik</button>
+      <label class="button fajl-gomb tartozas-pdf-gomb" for="tartozas-pdf" data-ikon="feltolt">Bolti számla PDF</label>
       <input type="file" id="tartozas-pdf" accept="application/pdf,.pdf" class="rejtett-fajl">
-      <button type="button" class="button" data-tartozas-uj data-ikon="plusz">Kézzel</button>
     </div>
     <p class="muted tartozas-allapot" id="tartozas-allapot" role="status"></p>
     <section class="kartya" id="tartozas-lista"></section>
@@ -1857,6 +1858,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=4ec2f41e89"></script>
+<script type="module" src="dist/app.js?v=3aa821e2fd"></script>
 </body>
 </html>
