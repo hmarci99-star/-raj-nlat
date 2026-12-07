@@ -152,6 +152,12 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 2. Csomag-felülírás szerkesztése a felületen; a gerinc idomai és a 25-ös cső.
 3. Több ajánlat mentése és kezelése, ajánlat-követés: állapot, következő lépés, határidő.
 
+## Mentés, becsült árak, ellenőrzés küldés előtt
+
+- **Automatikus mentés:** nincs külön „Mentés” gomb. Az új ajánlat az első érdemi szerkesztéskor (ügyfél neve / címe / telefonja, egy tétel, kézi munkadíj) magától az Ajánlatok közé kerül piszkozatként, utána minden változás kis késleltetéssel mentődik. Az üresen hagyott új ajánlat nem kerül a listába. Az app megnyitása és egy ajánlat puszta megnyitása nem írja át a módosítás idejét. A 3. lépés tetején az **Állapot** választó és a „Mentve” jelzés látszik.
+- **Becsült és friss ár:** új ajánlatnál a lista tételei, amelyeknek korábbról ismert a bolti ára (ármemória), azonnal árat kapnak, „becsült ár” jelöléssel (dőlt, halvány). A bolt PDF-je vagy beillesztett válasza után az ár „friss ár” lesz; kézzel átírva a jelölés eltűnik. Az „Árak törlése” után nem tölt vissza magától (a „Korábbi árak beírása” gombbal visszahozható). A korábban mentett ajánlatok árai megnyitáskor nem változnak.
+- **Ellenőrzés küldés előtt:** a 3. lépésen a „PDF és küldés” fölött sáv jelzi, ha hiányzik az ügyfél neve, nincs telefonszám és e-mail sem, vagy vannak anyag-tételek, de 0 az anyagköltség (piros), illetve ha becsült árak vannak még (narancs). A „Kitöltöm” / „Árak” gomb a hiányzó mezőhöz visz. Hiányos ajánlatnál a küldés előtt rákérdez: „Kitöltöm” vagy „Küldés így is”.
+
 ## Kinézet
 
 Egyetlen, egységes színrendszer (a korábbi választható színtémák – Kék, Narancs, Sárga, Smaragd, Letisztult, Üveg – megszűntek; a régi beállítás magától törlődik):

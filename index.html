@@ -1342,6 +1342,21 @@
     .kartya.belso.szakasz.csukva, .kartya.belso { border: 1px dashed var(--line-eros); }
     /* másodlagos szöveg: világosabb, de a hierarchia megmarad */
     .muted, .megj, .nezet-leiras { color: var(--muted); }
+    /* ---- 2. fázis: állapotsor, becsült / friss ár, ellenőrzés küldés előtt ---- */
+    .ajanlat-allapot-sor { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; }
+    .ajanlat-allapot-cim { color: var(--muted); font-size: .9rem; }
+    .ajanlat-allapot-sor .allapot-valaszto { flex: 1 1 auto; max-width: 240px; }
+    .ajanlat-mentve { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: .82rem; white-space: nowrap; }
+    .ajanlat-mentve svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    input.ar.becsult { color: var(--muted); font-style: italic; }
+    .ar-forras { display: block; margin-top: 2px; font-size: .68rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; color: var(--muted); }
+    .ar-forras.friss { color: var(--ok); }
+    .kuldes-ellenorzes { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; display: grid; gap: 6px;
+      padding: 10px 12px; border-radius: var(--radius); background: var(--elem); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+    .ke-sor { display: flex; align-items: center; gap: 10px; font-size: .88rem; }
+    .ke-sor > span { flex: 1; min-width: 0; padding-left: 10px; border-left: 3px solid var(--accent); }
+    .ke-sor.sulyos > span { border-left-color: var(--error); }
+    .ke-sor button { flex: none; }
     .pdf-render, .pdf-render * { color-scheme: light; }
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
@@ -1693,11 +1708,8 @@
   <!-- 4. Ajánlat -->
   <div class="nezet" id="nezet-ajanlat" hidden>
     <h2 class="nezet-cim">Ajánlat</h2>
+    <div class="ajanlat-allapot-sor" id="ajanlat-allapot" hidden></div>
     <div class="szakasz-racs">
-    <section class="kartya allapot-kartya szakasz" data-szakasz="allapot">
-      <h2 data-ikon="mentes">Mentés és állapot</h2>
-      <div id="ajanlat-allapot"></div>
-    </section>
     <section class="kartya szakasz" data-szakasz="adatok">
       <h2 data-ikon="szemely">Ajánlat adatai</h2>
       <form id="adatok" class="adatok">
@@ -1784,6 +1796,7 @@
       <div class="actions"><button type="button" id="pdf-belso" class="button" data-ikon="letolt">Belső összesítő PDF</button></div>
     </section>
     </div>
+    <div class="kuldes-ellenorzes" id="kuldes-ellenorzes" role="status" aria-live="polite" hidden></div>
   </div>
 
   <!-- 5. Ajánlatok -->
@@ -1982,6 +1995,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=795c2ee7fc"></script>
+<script type="module" src="dist/app.js?v=fae9dc1e0e"></script>
 </body>
 </html>
