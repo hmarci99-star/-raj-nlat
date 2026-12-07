@@ -43,6 +43,8 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 ## Felület
 
+**Egységes elrendezés:** a fejléc minden oldalon azonos magasságú; az ügyfél adatlapján bal fent vissza nyíl (oda visz, ahonnan jöttél – Kezdőlap, Naptár, Ajánlatok…). A biztonsági mentés emlékeztetője csak a Kezdőlapon és a Beállításokban jelenik meg (a tárhely-hiba mindenhol). A Pénz fülei (Bevétel, Tartozás, Széf, Közös) egyforma szélesek és kiférnek. A szöveges gombok (pl. „Másolás új ajánlatként”) aláhúzás nélküliek, a kis kerek gombok legalább 40 px-esek, a billentyűzetes fókusz jól látszik, és ha a telefonon a „Mozgás csökkentése” be van kapcsolva, az app sem animál.
+
 **Színek:** minden menüpontnak saját színe van (Projekt kék, Anyag türkiz, Árak narancs, Ajánlat lila, Ajánlatok zöld, Naptár piros, Bevétel sárga, Beállítások szürke); a menüben színes ikon-négyzet, a kijelölt pont a saját színével kiemelve, a fejléc alján vékony csík az aktuális oldal színével, és a Kezdőlap csempéi is ezeket a színeket használják.
 
 **Lapozás csúsztatással:** balra húzva a következő, jobbra húzva az előző menüpontra lép (a menü sorrendjében, rövid beúszással). Nem lapoz, ha a húzás beviteli mezőn, oldalra görgethető sávon / táblázaton, az ajánlat előnézetén, nyitott ablakban vagy menüben, vagy a képernyő szélén indul; a Naptár rácsán a hónapot lapozza.

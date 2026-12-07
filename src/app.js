@@ -217,6 +217,8 @@ function nezetValtas(nev, gorget = true) {
   $('kereses-gomb').setAttribute('aria-controls', nev === 'ajanlatok' ? 'ajanlat-kereses-sor' : 'kezdo-kereses-doboz');
   $('felvetel-gomb').hidden = nev !== 'ajanlatok'; // az Ajánlatoknál egy kis +: ajánlat felvétele
   document.querySelector('.felso').dataset.nezet = nev; // a fejléc alján az oldal színe
+  document.body.dataset.nezet = nev;
+  $('vissza-gomb').hidden = nev !== 'adatlap';
   // az alsó Munka / Anyag / Össz. sáv csak az ajánlat készítése közben (Projekt, Anyag, Árak, Ajánlat)
   document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'ajanlat'].includes(nev));
   $('also-kuldes').hidden = nev !== 'ajanlat'; // az Ajánlat oldalon az alsó sávban a fő gomb
@@ -5341,7 +5343,7 @@ function megjelenitKozos(letolt = true) {
   if (!b?.szerep) {
     hol.innerHTML = `<section class="kartya kozos-ures"><h3>Közös könyv a társsal</h3>
       <p class="muted">Egy közös felület, ahol a társad is látja a közös munkák munkadíját és a saját részét, és ő is beírhatja a közös bevételeket, kiadásokat. Minden más (ügyfelek, anyag, árak, a többi munkád) csak nálad marad – ezt a szerver ellenőrzi.</p>
-      <p class="muted">Kell hozzá egy saját, ingyenes Cloudflare Worker (a leírás a README „Közös könyv” részében).${tarsBeallitas() ? '' : ' Előbb állítsd be a társat (Beállítások → Társ / profitmegosztás).'}</p>
+      <p class="muted">Kell hozzá egy saját, ingyenes közös szerver (Cloudflare Worker): a címét és a belépőkódodat a Beállításnál adod meg. A társ a meghívó linkkel és a saját kódjával lép be.${tarsBeallitas() ? '' : ' Előbb állítsd be a társat (Beállítások → Társ / profitmegosztás).'}</p>
       <button type="button" class="button kicsi" data-kozos-beallit>Beállítás</button></section>`;
     return;
   }
@@ -5695,6 +5697,9 @@ function adatlapNyitas(id) {
   if (!r) return;
   if (r.regi) { regiAjanlatSzerkeszto(r); return; } // régi (beolvasott) ajánlat: saját szerkesztő
   allapot.adatlapId = id;
+  // a vissza gomb oda visz, ahonnan jöttél (Kezdőlap, Naptár, Pénz…), alapból az Ajánlatokhoz
+  const most = document.body.dataset.nezet;
+  if (most && most !== 'adatlap') allapot.adatlapHonnan = ['projekt', 'anyag', 'ajanlat'].includes(most) ? 'ajanlatok' : most;
   nezetValtas('adatlap');
 }
 
@@ -5779,7 +5784,7 @@ function megjelenitAdatlap() {
     <button type="button" class="link-gomb adatlap-vissza" data-adatlap-vissza>‹ Ajánlatok</button>
     <section class="kartya adatlap-kartya">
       <div class="adatlap-fej"><div><h2>${escape(r.ugyfel || 'Névtelen ajánlat')}</h2>
-        <span class="muted">${[u.munkaHelye || u.cim || r.cim, u.telefon].filter(Boolean).map(escape).join(' · ')}</span></div>${allapotCimke(r.allapot)}</div>
+        <span class="muted adatlap-al">${[u.munkaHelye || u.cim || r.cim, u.telefon].filter(Boolean).map((x) => `<span>${escape(x)}</span>`).join(' · ')}</span></div>${allapotCimke(r.allapot)}</div>
       ${kapcsolatGombok(r.id) ? `<div class="adatlap-kapcsolat">${kapcsolatGombok(r.id)}</div>` : ''}
     </section>
     ${csoport === 'elkuldve' ? `<div class="adatlap-dontes"><button type="button" data-adatlap-dontes="${r.id}" data-allapot="elfogadva">Elfogadta</button>
@@ -5942,7 +5947,7 @@ function ajanlatEsemenyek() {
     if (ae) { kuldottElonezet(ae.dataset.adatlapElonezet); return; }
     const ap = ev.target.closest('[data-adatlap-pdf]');
     if (ap) { await ajanlatMegnyitasa(ap.dataset.adatlapPdf); if (allapot.aktualisId === ap.dataset.adatlapPdf) $('also-kuldes').click(); return; }
-    if (ev.target.closest('[data-adatlap-vissza]')) { nezetValtas('ajanlatok'); return; }
+    if (ev.target.closest('[data-adatlap-vissza]')) { nezetValtas(allapot.adatlapHonnan || 'ajanlatok'); return; }
     const cs = ev.target.closest('[data-ak-csoport]');
     if (cs) { allapot.ajanlatCsoportAllapot[cs.dataset.akCsoport] = cs.getAttribute('aria-expanded') === 'true'; megjelenitAjanlatok(); }
   });

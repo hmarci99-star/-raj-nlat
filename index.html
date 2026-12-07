@@ -195,6 +195,21 @@
     .mozgas-sor:disabled { cursor: default; opacity: 1; }
     .mozgas-ikon { font-size: 1.1rem; font-weight: 700; }
     .kozos-sav .check { margin: 4px 0; }
+    /* ---- Egységes fejléc, fülek, figyelmeztetés ---- */
+    .felso-belso { min-height: 44px; }
+    .vissza-gomb svg { stroke-linejoin: round; }
+    body:has(#vissza-gomb:not([hidden])) #menu-gomb { display: none; }
+    .adatlap-vissza { display: none; } /* a fejléc vissza gombja váltja ki */
+    /* a mentés-emlékeztető csak a Kezdőlapon és a Beállításokban (a tárhely-hiba mindenhol) */
+    body:not([data-nezet="kezdolap"]):not([data-nezet="beallitasok"]) #mentes-emlekezteto:not(.mentes-sav-hiba) { display: none; }
+    /* Pénz fülek: négy egyforma fül, kilógás nélkül */
+    .penz-fulek { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .penz-fulek button { min-width: 0; padding: 7px 4px; font-size: .88rem; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 400px) { .penz-fulek button .ikon { display: none; } }
+    .adatlap-al > span { white-space: nowrap; }
+    /* billentyűzetes használat: jól látható fókusz; kevesebb mozgás, ha a rendszer kéri */
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; scroll-behavior: auto !important; } }
     .tema-valaszto { display: flex; gap: 8px; flex-wrap: wrap; }
     .tema-gomb { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line);
       border-radius: var(--radius); background: var(--card); color: var(--text); cursor: pointer; font-weight: 600; }
@@ -257,7 +272,7 @@
     #mentes-emlekezteto > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #mentes-emlekezteto .mentes-sav-gombok { flex: none; align-items: center; }
     #mentes-emlekezteto button.kicsi { padding: 4px 10px; min-height: 0; font-size: .8rem; }
-    .mentes-x { min-height: 0; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+    .mentes-x { min-height: 0; width: 36px; height: 36px; padding: 0; border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
     .mentes-sav.frissites-sav { background: var(--accent-soft); color: var(--text); }
     .mentes-sav.mentes-sav-hiba { background: var(--danger-bg, #fde8e8); color: var(--danger, #b42318); }
     .rejtett-lista { display: flex; flex-direction: column; gap: 4px; }
@@ -650,7 +665,8 @@
       padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--text); }
     input[type=number] { width: 80px; text-align: right; }
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
-    .link-gomb { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; min-height: 0; }
+    .link-gomb { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; min-height: 0; }
+    .link-gomb:hover { text-decoration: underline; text-underline-offset: 3px; }
     .beallitas-lista { display: grid; gap: 6px; }
     .drive-mentes { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
     .drive-mentes h3 { margin: 0; font-size: .95rem; }
@@ -722,7 +738,7 @@
     .varhato-tetel > b { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .honap-fej { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .honap-gyors { display: flex; gap: 6px; flex: none; }
-    .honap-gyors-gomb { width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: none;
+    .honap-gyors-gomb { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: none;
       display: grid; place-items: center; cursor: pointer; }
     .honap-gyors-gomb svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
     .honap-gyors-gomb.plusz { color: var(--ok, #16a34a); border-color: color-mix(in srgb, var(--ok, #16a34a) 55%, transparent); }
@@ -1422,6 +1438,8 @@
   <div class="felso-belso">
     <button type="button" class="menu-gomb" id="menu-gomb" aria-label="Menü" aria-expanded="false" aria-controls="fomenu">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="jelveny" id="jelveny-menu"></span></button>
+    <button type="button" class="menu-gomb vissza-gomb" id="vissza-gomb" data-adatlap-vissza aria-label="Vissza" title="Vissza" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <h1 id="oldal-cim">Árajánlat</h1>
     <button type="button" class="menu-gomb kereses-gomb" id="kereses-gomb" aria-label="Keresés" aria-expanded="false" aria-controls="kezdo-kereses-doboz" title="Keresés" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
@@ -1832,7 +1850,7 @@
   <!-- Tartozások -->
   <div class="nezet" id="nezet-tartozasok" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -1856,13 +1874,13 @@
   <!-- Széf: az anyagon maradó haszon, külön a profittól -->
   <div class="nezet" id="nezet-kozos" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="true">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="true">Közös</button>
     </div>
     <div id="kozos-tartalom" class="nezet"></div>
   </div>
   <div class="nezet" id="nezet-szef" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="true" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="true" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -1877,7 +1895,7 @@
   <!-- 6. Bevétel -->
   <div class="nezet" id="nezet-bevetel" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="true">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="true">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -2027,6 +2045,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=9bf5a04fa5"></script>
+<script type="module" src="dist/app.js?v=d2ff4a9ba8"></script>
 </body>
 </html>
