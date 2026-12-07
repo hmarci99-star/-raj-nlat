@@ -1,4 +1,4 @@
-// A Kezdőlap pénzügyi áttekintése („Üveg” kinézet): közelgő tételek és a legutóbbi mozgások egy listában.
+// A Kezdőlap pénzügyi áttekintése: közelgő tételek és a legutóbbi mozgások egy listában.
 // Tiszta függvények (a "ma" kívülről jön); a számítás ugyanaz, mint a Bevétel oldalon.
 
 import { elfogadott, profit, valosOsszeg } from './ajanlatok.js';

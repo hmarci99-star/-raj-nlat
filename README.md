@@ -87,7 +87,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Beszédes csempék:** a kitöltött csempe a lényeget mutatja (pl. „2 WC-tartály, 1 zuhanyzó, 1 bojler +1”), az üres csempe kisebb és háttér nélküli. Az üres Anyag oldal elmondja, honnan jön a lista, és egy gombbal a Projektre visz.
 
-**Világosság (Napfény mód):** a Beállítások → Kinézet alatt: automatikus (a telefon beállítása szerint), **Napfény** (világos, erősebb kontraszt – kint, napon is olvasható) vagy sötét. Minden színtémával működik, és megmarad.
+**Világosság (Napfény mód):** a Beállítások → Kinézet alatt: **sötét** (alap), **Napfény** (világos, erősebb kontraszt – kint, napon is olvasható) vagy automatikus (a telefon beállítása szerint). A választás az eszközön megmarad.
 
 **Kereső a Kezdőlapon:** a fejléc **nagyító** ikonjával megjelenő mező (üresen, máshova koppintva eltűnik) egyszerre keres az ajánlatokban és a saját feladatokban – ügyfélnév, cím, munka helye, e-mail, ajánlatszám, feladatnév, megjegyzés szerint, ékezet nélkül is; telefonszámnál csak a számjegyek számítanak (a „30 123” és a „06 30…” is megtalálja a „+36 30 123…”-at). A találatra koppintva megnyílik az ajánlat / a feladat; az ajánlatoknál hívás és útvonal gomb.
 
@@ -154,7 +154,15 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 
 ## Kinézet
 
-Az Ajánlatok lépés alján a „Kinézet” kártyán választható: Kék (alap), Narancs, Sárga (fekete–sárga, szögletes), Smaragd (zöld, lekerekített) Letisztult (szinte fekete-fehér) vagy Üveg (mindig sötét: színátmenetes háttér, áttetsző kártyák, a kezdőlapon kerek gyorsgombok – Ajánlat, Bevétel, Kiadás, Naptár –, lebegő, csak ikonos alsó menü). Az Üveg kinézetben a Kezdőlap egy pénzügyi áttekintés: felül a havi profit, alatta a gyorsgombok, oldalra lapozható figyelmeztető kártyák (kezdés nélküli munkák, döntésre váró ajánlatok, lejárt tartozások – × elrejti), a Teendők, a **Közelgő · 2 hét** (a következő munkák végösszeggel, a határidős részletek és tartozások, a lejártak is) és a **Legutóbbi mozgások** (befejezett munkák profitja, kézi bevételek és kiadások; a befizetett részletek és rendezett tartozások előjel nélkül, csak tájékoztatásul) „Összes” gombbal. Bármelyik sorra koppintva megnyílik az ajánlat, a tétel vagy a tartozás. Világos és sötét módban is működik; a választás az eszközön megmarad.
+Egyetlen, egységes színrendszer (a korábbi választható színtémák – Kék, Narancs, Sárga, Smaragd, Letisztult, Üveg – megszűntek; a régi beállítás magától törlődik):
+
+- **Egy márkaszín, a narancs:** a fő gomb (pl. Új ajánlat, Tovább, PDF és küldés), az aktív menüpont, a lépésjelző, a fejléc alatti vonal és a kiválasztott elem (pl. a Gyakori kiállások közül, aminél a darabszám 0-nál több). A másodlagos gombok szürkék.
+- **Jelentéshez kötött színek:** zöld csak a profit, a bevétel és az elfogadott / kész; piros csak a kiadás, a lejárt és a hiányzó adat.
+- **Keretek helyett rétegek:** háttér `#111111` → kártya `#1D1D1D` → kezelőelem (gomb, mező, lista-elem) `#2A2A2A`. A belső összesítő (amit az ügyfél nem lát) szaggatott keretet kap.
+- A másodlagos szöveg világosabb, a számok egy oszlopban állnak (`tabular-nums`).
+- Sötét az alap; a **Napfény** ugyanez világosban (Beállítások → Kinézet).
+
+A Kezdőlap pénzügyi áttekintése (lapozható figyelmeztető kártyák – kezdés nélküli munkák, döntésre váró ajánlatok, lejárt tartozások, × elrejti –, a **Közelgő · 2 hét** és a **Legutóbbi mozgások** „Összes” gombbal) mostantól mindig látszik. Bármelyik sorra koppintva megnyílik az ajánlat, a tétel vagy a tartozás.
 
 ## Csempés megadás
 

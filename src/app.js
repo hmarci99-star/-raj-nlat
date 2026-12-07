@@ -3839,7 +3839,7 @@ function szakaszOsszegzes() {
       const t = szamKulcs(MENTES_IDO_KULCS);
       szoveg = t ? `Utolsó: ${datumRovid(new Date(t).toISOString().slice(0, 10))}` : '';
     } else if (kod === 'kinezet') {
-      szoveg = { narancs: 'Narancs', sarga: 'Sárga', smaragd: 'Smaragd', letisztult: 'Letisztult', uveg: 'Üveg' }[document.documentElement.dataset.tema] ?? 'Kék';
+      szoveg = { vilagos: 'Napfény (világos)', auto: 'Automatikus' }[document.documentElement.dataset.szin] ?? 'Sötét';
     } else if (kod === 'anyaglista') {
       const n = allapot.anyag?.sorok?.length ?? 0;
       const arazott = n ? allapot.anyag.sorok.filter(boltiArVan).length : 0;
@@ -4954,8 +4954,8 @@ function tartozasEsemenyekBekotes() {
 }
 
 // ---- Kezdőlap: ma és holnap, a hónap bevétele, csempék minden funkcióhoz ----
-// „Üveg” kinézet: lapozható figyelmeztető kártyák, Közelgő (14 nap) és Legutóbbi mozgások a Kezdőlapon.
-// A többi kinézetben rejtve (CSS); a számok ugyanazok, mint a Bevétel / Tartozások oldalon.
+// Áttekintés a Kezdőlapon: lapozható figyelmeztető kártyák, Közelgő (14 nap) és Legutóbbi mozgások.
+// A számok ugyanazok, mint a Bevétel / Tartozások oldalon.
 const mozgasDatum = (d) => {
   const dt = new Date(`${d}T12:00:00`);
   const ev = d.slice(0, 4) === maISO().slice(0, 4);
