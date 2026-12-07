@@ -99,8 +99,8 @@ export function kivitelezesIdo(a) {
 
 const HONAPOK = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
 
-// A lista csoportokra bontva, hogy sok ajánlatnál is átlátható legyen. Sorrend: ami most zajlik, a következő munkák
-// hónaponként (kezdés szerint), elfogadott de kezdés nélküli, döntésre vár, folyamatban, befejezett, elutasított.
+// A lista csoportokra bontva, hogy sok ajánlatnál is átlátható legyen. Sorrend: elfogadott de kezdés nélküli,
+// utánkövetendő (döntésre vár), ami most zajlik, a következő munkák hónaponként (kezdés szerint), folyamatban, befejezett, elutasított.
 // Visszaad: [{ kod, cim, csukva, tetelek }] csak a nem üres csoportokkal.
 export function listaCsoportok(lista, ma) {
   const csoportok = new Map();
@@ -119,7 +119,7 @@ export function listaCsoportok(lista, ma) {
         const [y, h] = ido.kezd.split('-');
         tesz(`ho-${y}-${h}`, `Kezdés ${y === ev ? '' : `${y}. `}${HONAPOK[Number(h) - 1]}`, a);
       } else tesz('nincs-kezdes', 'Kezdés nélkül', a);
-    } else if (cs === 'elkuldve') tesz('dontes', 'Döntésre vár', a);
+    } else if (cs === 'elkuldve') tesz('dontes', 'Utánkövetendő', a);
     else if (cs === 'elutasitva') tesz('elutasitva', 'Elutasított', a, true);
     else tesz('folyamatban', 'Készülő ajánlatok', a);
   }
@@ -129,7 +129,8 @@ export function listaCsoportok(lista, ma) {
     c.tetelek.sort(c.kod === 'befejezett' ? (x, y) => (kezd(y) || '').localeCompare(kezd(x) || '') || ujabb(x, y)
       : c.kod === 'most' || c.kod.startsWith('ho-') ? (x, y) => kezd(x).localeCompare(kezd(y)) : ujabb);
   }
-  const rend = (k) => (k === 'most' ? 0 : k.startsWith('ho-') ? 1 : k === 'nincs-kezdes' ? 2 : k === 'dontes' ? 3 : k === 'folyamatban' ? 4 : k === 'befejezett' ? 5 : 6);
+  // elöl a teendőt kérők: kezdés nélküli elfogadott munkák és a rákérdezésre váró elküldött ajánlatok
+  const rend = (k) => (k === 'nincs-kezdes' ? 0 : k === 'dontes' ? 1 : k === 'most' ? 2 : k.startsWith('ho-') ? 3 : k === 'folyamatban' ? 4 : k === 'befejezett' ? 5 : 6);
   return [...csoportok.values()].sort((x, y) => rend(x.kod) - rend(y.kod) || x.kod.localeCompare(y.kod));
 }
 
@@ -250,4 +251,47 @@ export function reszletJavaslat(r, tipus) {
     { nev: 'Részszámla (a munka közben)', osszeg: masodik },
     { nev: 'Végszámla (az átadáskor)', osszeg: vegosszeg - elso - masodik },
   ].filter((x) => x.osszeg > 0);
+}
+
+// A munka rövid neve (pl. „Fürdőszoba felújítás”): az ajánlat adataiból, régebbinél a közös munka megnevezéséből.
+export const munkaNeve = (r) => String(r?.adat?.adatok?.ajanlat?.munkaNev || r?.kozos?.nev || '').trim();
+
+// A cím település része a listához: „9700 Szombathely, Fő u. 12.” → „Szombathely”. Ha nem ismerhető fel, ''.
+const UTCA = /\b(utca|u\.|út|útja|tér|tere|köz|körút|krt\.?|sor|sétány|fasor|dűlő|lakótelep|ltp\.?|liget|park|rakpart|hrsz)\b|\d/i;
+export function varosResz(cim) {
+  const reszek = String(cim ?? '').split(',').map((x) => x.replace(/^\s*\d{4}\s*/, '').trim()).filter(Boolean);
+  return reszek.find((x) => !UTCA.test(x)) ?? '';
+}
+
+// Hány napja ment el az ajánlat (csak „Ajánlat elküldve” állapotban), vagy null.
+// A küldés ideje: az elküldött változat mentése, különben az állapotváltás, végső esetben a módosítás.
+export function elkuldveNapja(r, ma) {
+  if (r?.allapot !== 'elkuldve') return null;
+  const mikor = String(r.kuldott || r.allapotValtozas || r.modositva || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(mikor)) return null;
+  return Math.max(0, Math.round((new Date(`${ma}T12:00:00Z`) - new Date(`${mikor}T12:00:00Z`)) / 86400000));
+}
+
+// A szövegesen megadott kivitelezési időből a napok száma: „4–5 munkanap” → 5 (a nagyobbik, óvatos becslés), „3 nap” → 3.
+export function napokSzovegbol(s) {
+  const szamok = String(s ?? '').match(/\d+(?:[.,]\d+)?/g)?.map((x) => Number(x.replace(',', '.'))).filter((x) => x > 0 && x < 1000) ?? [];
+  return szamok.length ? Math.max(...szamok) : null;
+}
+
+// Az Ajánlat lépés belső számai (csak neked): munkadíj, anyagköltség (beszerzés), anyag árrés %, profit, profit/munkanap.
+// o: ajanlatOsszeg() alakú ({ munkadij, anyagBolti, anyagKedvezmenyes, anyagHaszon, vegosszeg, egyebKoltseg? }); napok: becsült munkanap.
+export function belsoSzamok(o, napok) {
+  const anyagBolti = Number(o?.anyagBolti) || 0;
+  const haszon = Number(o?.anyagHaszon) || 0;
+  const p = profit(o);
+  const n = Number(napok) > 0 ? Number(napok) : null;
+  return {
+    munkadij: Number(o?.munkadij) || 0,
+    anyagKoltseg: Number(o?.anyagKedvezmenyes) || 0,
+    anyagHaszon: haszon,
+    arresSzazalek: anyagBolti > 0 ? Math.round((haszon / anyagBolti) * 1000) / 10 : null,
+    profit: p,
+    napok: n,
+    profitNapra: n ? Math.round(p / n) : null,
+  };
 }

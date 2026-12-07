@@ -158,6 +158,13 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 - **Becsült és friss ár:** új ajánlatnál a lista tételei, amelyeknek korábbról ismert a bolti ára (ármemória), azonnal árat kapnak, „becsült ár” jelöléssel (dőlt, halvány). A bolt PDF-je vagy beillesztett válasza után az ár „friss ár” lesz; kézzel átírva a jelölés eltűnik. Az „Árak törlése” után nem tölt vissza magától (a „Korábbi árak beírása” gombbal visszahozható). A korábban mentett ajánlatok árai megnyitáskor nem változnak.
 - **Ellenőrzés küldés előtt:** a 3. lépésen a „PDF és küldés” fölött sáv jelzi, ha hiányzik az ügyfél neve, nincs telefonszám és e-mail sem, vagy vannak anyag-tételek, de 0 az anyagköltség (piros), illetve ha becsült árak vannak még (narancs). A „Kitöltöm” / „Árak” gomb a hiányzó mezőhöz visz. Hiányos ajánlatnál a küldés előtt rákérdez: „Kitöltöm” vagy „Küldés így is”.
 
+## Kezdőlap, Projekt, Ajánlat lépés (3. fázis)
+
+- **Kezdőlap:** felül a teljes szélességű **Új ajánlat** gomb, alatta csak akkor a „Folytatás”, ha van félbehagyott ajánlat. A **Következő munka** kártya a legközelebbi elfogadott munkát mutatja (ügyfél, munka neve, időpont, cím) Navigáció és Hívás gombbal. A havi körnél a gyors gombok feliratosak: **Bevétel** / **Kiadás**. A Teendők feljebb kerültek.
+- **Projekt (1. lépés):** felül ügyfélsáv: név, **a munka rövid neve** (pl. „Fürdőszoba felújítás” – ez látszik az Ajánlatok listán és a Következő munka kártyán), cím. A cím melletti gomb a telefon helyéből írja be a címet: a koordinátát az OpenStreetMap (Nominatim) fordítja címre; ha ez nem megy, a koordináta kerül be. A **Fotó, jegyzet** gomb: belső jegyzet és helyszíni fotók – csak ezen a készüléken (a fotók a böngésző tárhelyén), nem kerülnek az ügyfélajánlatba, a biztonsági mentésbe és az AI-hoz sem. A Gyakori kiállások kártyáira koppintva +1, a sarokban lévő „−” csak akkor látszik, ha már van belőle. A Foglalási link küldése a Naptárba került.
+- **Ajánlat (3. lépés):** felül az ügyfél és a munka kártyája (Adatok gomb), alatta a **Belső számok** (csak neked): munkadíj, anyagköltség (beszerzés), anyag árrés %, ügyfél fizet, nettó profit, a **Becsült munkanap** (alapból a kivitelezés idejéből, átírható) és belőle élőben a **profit / munkanap**. Az Ügyfélajánlat mindig nyitva, a tetején **Csomagáras / Tételes** váltó (a munkadíj és az anyaglista megjelenését állítja). Az Ajánlat adatai és a Belső összesítő alul, kompakt sorként nyílik.
+- **Ajánlatok lista:** legfelül a „Kezdés nélkül” és az **Utánkövetendő** (elküldött, döntésre vár) csoport; a kártyán a munka neve és csak a település, az elküldött ajánlatnál „N napja elküldve” (3 naptól kiemelve).
+
 ## Kinézet
 
 Egyetlen, egységes színrendszer (a korábbi választható színtémák – Kék, Narancs, Sárga, Smaragd, Letisztult, Üveg – megszűntek; a régi beállítás magától törlődik):
@@ -184,7 +191,9 @@ Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, 
 
 ## Anyaglista a boltnak
 
-Az e-mailben (és a Másolás / Megosztás gombbal) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
+Az Anyaglista csempén (csukva is) a **Küldés a boltnak** gomb: Megosztás (telefonon Viber, Messenger…), E-mail vagy Másolás. Küldés után a „Bolti árajánlat” rész nyílik meg (a bolt PDF-jének feltöltése), és amíg nincs feltöltve, a csempén „Lista elküldve · a bolt válaszára vár” látszik. A Boltok összevetése és az Egységárak alul, kompakt sorként érhető el.
+
+Az e-mailben (és a Másolás / Megosztás lehetőséggel) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
 
 **Cső és idomok: Rehau vagy Comap.** Az Anyaglista kártya tetején választható, ajánlatonként mentve (alapból Rehau). Comapnál a Rautitan cső Comap MultiSkin ötrétegű csőre, a PX/RX idomok és falikorongok Comap SkinPress megfelelőire cserélődnek (az azonos tételek összevonva); a toldóhüvely és az O-tartók kimaradnak, mert a Comaphoz nem kellenek. Az ügyfélajánlatban ilyenkor a gyártó Comap, a „német, prémium minőségű” kiemelés nélkül.
 

@@ -43,3 +43,26 @@ test('figyelmeztetések: kezdés nélküli, döntésre váró, lejárt tartozás
   assert.equal(f[2].osszeg, 60000);
   assert.deepEqual(figyelmeztetesek([], [], MA), []);
 });
+
+test('következő munka: a legközelebbi elfogadott kezdéssel, a zajló elöl, a kész és a lejárt nem', async () => {
+  const { kovetkezoMunka } = await import('../src/attekintes.js');
+  const kiv = (idopont, idotartam, extra = {}) => ({ adat: { adatok: { ugyfel: { nev: 'X', cim: 'Győr, Fő u. 1.', telefon: '+36 30 1', ...extra.u }, ajanlat: { idopontTipus: 'kivitelezes', idopont, idotartam, munkaNev: extra.mn, kezdesIdo: extra.ido } } } });
+  const ma = '2026-12-07';
+  const lista = [
+    { id: 'kesobb', ugyfel: 'Később', allapot: 'elfogadva', ...kiv('2026-12-20', 1) },
+    { id: 'kesz', ugyfel: 'Kész', allapot: 'kesz', ...kiv('2026-12-08', 1) },
+    { id: 'holnap', ugyfel: 'Holnapi', allapot: 'elfogadva', ...kiv('2026-12-08', 2, { mn: 'Fürdő', ido: '07:30', u: { munkaHelye: 'Pápa, Kis u. 2.' } }) },
+    { id: 'mult', ugyfel: 'Múlt', allapot: 'elfogadva', ...kiv('2026-11-02', 1) },
+    { id: 'kuldve', ugyfel: 'Elküldött', allapot: 'elkuldve', ...kiv('2026-12-07', 1) },
+  ];
+  const k = kovetkezoMunka(lista, ma);
+  assert.equal(k.id, 'holnap');
+  assert.equal(k.munkaNev, 'Fürdő');
+  assert.equal(k.ido, '07:30');
+  assert.equal(k.cim, 'Pápa, Kis u. 2.');
+  assert.equal(k.most, false);
+  lista.push({ id: 'zajlik', ugyfel: 'Zajló', allapot: 'kivitelezes', ...kiv('2026-12-04', 5) });
+  assert.equal(kovetkezoMunka(lista, ma).id, 'zajlik');
+  assert.equal(kovetkezoMunka(lista, ma).most, true);
+  assert.equal(kovetkezoMunka([], ma), null);
+});

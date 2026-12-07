@@ -1,7 +1,7 @@
 // A Kezdőlap pénzügyi áttekintése: közelgő tételek és a legutóbbi mozgások egy listában.
 // Tiszta függvények (a "ma" kívülről jön); a számítás ugyanaz, mint a Bevétel oldalon.
 
-import { elfogadott, profit, valosOsszeg } from './ajanlatok.js';
+import { elfogadott, profit, valosOsszeg, kivitelezesIdo, munkaNeve } from './ajanlatok.js';
 import { teljesitesNapja, teljesult } from './bevetel.js';
 import { napHozzaad } from './tartozasok.js';
 
@@ -89,4 +89,22 @@ export function figyelmeztetesek(ajanlatok, tartozasok, ma) {
     ki.push({ kod: 'tartozas', cim: `${lejart.length} lejárt tartozás`, al: `${ossz.toLocaleString('hu-HU')} Ft jár neked, a határidő elmúlt.`, ugras: 'tartozasok', osszeg: ossz });
   }
   return ki;
+}
+
+// A Kezdőlap „Következő munka” kártyája: a legközelebbi (vagy épp zajló) elfogadott munka kezdéssel. Ha nincs, null.
+// Visszaad: { id, ugyfel, munkaNev, kezd, vege, napok, ido, most, cim, telefon }
+export function kovetkezoMunka(ajanlatok, ma) {
+  let legjobb = null;
+  for (const a of ajanlatok) {
+    if (!elfogadott(a.allapot) || a.allapot === 'kesz') continue;
+    const ido = kivitelezesIdo(a);
+    if (!ido || ido.vege < ma) continue;
+    const kulcs = `${ido.kezd < ma ? ma : ido.kezd} ${ido.ido || '99:99'}`;
+    if (!legjobb || kulcs < legjobb.kulcs) legjobb = { a, ido, kulcs };
+  }
+  if (!legjobb) return null;
+  const { a, ido } = legjobb;
+  const u = a.adat?.adatok?.ugyfel ?? {};
+  return { id: a.id, ugyfel: a.ugyfel || u.nev || '', munkaNev: munkaNeve(a), kezd: ido.kezd, vege: ido.vege, napok: ido.napok, ido: ido.ido,
+    most: ido.kezd <= ma, cim: String(u.munkaHelye || u.cim || a.cim || '').trim(), telefon: String(u.telefon || '').trim() };
 }

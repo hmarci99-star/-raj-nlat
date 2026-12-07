@@ -64,7 +64,7 @@ test('mentés fájlba és vissza: összefésülés, a frissebb marad', () => {
   assert.throws(() => importAdat('nem json', lista), /mentésfájl/);
 });
 
-test('lista csoportokra: most zajlik, következő munkák hónaponként, kezdés nélkül, döntésre vár, befejezett', async () => {
+test('lista csoportokra: kezdés nélkül és utánkövetendő elöl, most zajlik, következő munkák hónaponként, befejezett', async () => {
   const { listaCsoportok, kivitelezesIdo, keres } = await import('../src/ajanlatok.js');
   const kiv = (idopont, idotartam) => ({ adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont, idotartam } } } });
   const lista = [
@@ -81,11 +81,11 @@ test('lista csoportokra: most zajlik, következő munkák hónaponként, kezdés
   ];
   const cs = listaCsoportok(lista, '2026-12-02');
   assert.deepEqual(cs.map((c) => [c.cim, c.tetelek.map((a) => a.id).join(','), c.csukva]), [
+    ['Kezdés nélkül', 'nincs', false],
+    ['Utánkövetendő', 'kuldve', false],
     ['Most zajlik', 'most', false],
     ['Kezdés december', 'dec1,dec2', false],
     ['Kezdés 2027. január', 'jan', false],
-    ['Kezdés nélkül', 'nincs', false],
-    ['Döntésre vár', 'kuldve', false],
     ['Készülő ajánlatok', 'felm', false],
     ['Befejezett munkák', 'lejart,kesz', true],
     ['Elutasított', 'nem', true],
@@ -128,4 +128,36 @@ test('reszletAllas és reszletJavaslat: több lépcsős kifizetés', async () =>
   assert.deepEqual(h, [878000, 1170000, 877448]);
   assert.equal(h.reduce((s, x) => s + x, 0), 2925448);
   assert.equal(reszletAllas({ osszeg: { vegosszeg: 0 } }).arany, 0);
+});
+
+test('munka rövid neve, város a címből, hány napja elküldve', async () => {
+  const { munkaNeve, varosResz, elkuldveNapja } = await import('../src/ajanlatok.js');
+  assert.equal(munkaNeve({ adat: { adatok: { ajanlat: { munkaNev: ' Fürdő felújítás ' } } }, kozos: { nev: 'X' } }), 'Fürdő felújítás');
+  assert.equal(munkaNeve({ kozos: { nev: 'WC csere' } }), 'WC csere');
+  assert.equal(munkaNeve({}), '');
+  assert.equal(varosResz('9700 Szombathely, Fő u. 12.'), 'Szombathely');
+  assert.equal(varosResz('Szombathely, Fő u. 12.'), 'Szombathely');
+  assert.equal(varosResz('Fő utca 12., Miskolc'), 'Miskolc');
+  assert.equal(varosResz('Petőfi tér 3'), '');
+  assert.equal(varosResz(''), '');
+  assert.equal(varosResz('Budapest XI. ker., Bartók Béla út 5.'), 'Budapest XI. ker.');
+  const ma = '2026-12-07';
+  assert.equal(elkuldveNapja({ allapot: 'elkuldve', kuldott: '2026-12-04T10:00:00Z' }, ma), 3);
+  assert.equal(elkuldveNapja({ allapot: 'elkuldve', allapotValtozas: '2026-12-07T08:00:00Z' }, ma), 0);
+  assert.equal(elkuldveNapja({ allapot: 'elfogadva', kuldott: '2026-12-04' }, ma), null);
+  assert.equal(elkuldveNapja({ allapot: 'elkuldve' }, ma), null);
+});
+
+test('napokSzovegbol és belsoSzamok', async () => {
+  const { napokSzovegbol, belsoSzamok } = await import('../src/ajanlatok.js');
+  assert.equal(napokSzovegbol('4–5 munkanap'), 5);
+  assert.equal(napokSzovegbol('kb. 2,5 nap'), 2.5);
+  assert.equal(napokSzovegbol(''), null);
+  assert.equal(napokSzovegbol(undefined), null);
+  const b = belsoSzamok({ munkadij: 300000, anyagBolti: 200000, anyagKedvezmenyes: 170000, anyagHaszon: 30000, vegosszeg: 500000 }, 4);
+  assert.deepEqual(b, { munkadij: 300000, anyagKoltseg: 170000, anyagHaszon: 30000, arresSzazalek: 15, profit: 300000, napok: 4, profitNapra: 75000 });
+  const c = belsoSzamok({ munkadij: 100000, egyebKoltseg: 10000 }, 0);
+  assert.equal(c.arresSzazalek, null);
+  assert.equal(c.profit, 90000);
+  assert.equal(c.profitNapra, null);
 });
