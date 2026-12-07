@@ -165,6 +165,10 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 - **Ajánlat (3. lépés):** felül az ügyfél és a munka kártyája (Adatok gomb), alatta a **Belső számok** (csak neked): munkadíj, anyagköltség (beszerzés), anyag árrés %, ügyfél fizet, nettó profit, a **Becsült munkanap** (alapból a kivitelezés idejéből, átírható) és belőle élőben a **profit / munkanap**. Az Ügyfélajánlat mindig nyitva, a tetején **Csomagáras / Tételes** váltó (a munkadíj és az anyaglista megjelenését állítja). Az Ajánlat adatai és a Belső összesítő alul, kompakt sorként nyílik.
 - **Ajánlatok lista:** legfelül a „Kezdés nélkül” és az **Utánkövetendő** (elküldött, döntésre vár) csoport; a kártyán a munka neve és csak a település, az elküldött ajánlatnál „N napja elküldve” (3 naptól kiemelve).
 
+## Pakolólista (elfogadott munkák)
+
+Elfogadott (elfogadva, kivitelezés, kész) ajánlatnál az anyaglista kipipálható pakolólistaként nyílik meg: az ügyfél adatlapján és a Kezdőlap „Következő munka” kártyáján a **Pakolólista** gomb mutatja az állást („14 / 22 tétel megvan”, sávval). A pipák az ajánlathoz mentődnek (a rekord `pakolas` mezője), a „Pipák törlése” mindet leveszi. Az anyaglista az ajánlat mentésekor eltárolódik (`adat.anyagLista`); a korábban mentett ajánlatoknál ez még hiányzik, ilyenkor a „Anyaglista betöltése” egyszer betölti az ajánlatot, és utána ott marad.
+
 ## Kinézet
 
 Egyetlen, egységes színrendszer (a korábbi választható színtémák – Kék, Narancs, Sárga, Smaragd, Letisztult, Üveg – megszűntek; a régi beállítás magától törlődik):

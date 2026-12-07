@@ -1459,6 +1459,32 @@
     .ao-mod .szegmens { width: 100%; }
     .ao-mod .szegmens button { flex: 1; }
     .ao-mod .megj { margin: 0; }
+    /* ---- 4. fázis: Pakolólista ---- */
+    .pk-gomb { display: grid; gap: 8px; width: 100%; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--elem); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .pk-gomb-sor { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .pk-gomb-sor .ikon { width: 20px; height: 20px; color: var(--accent); flex: none; }
+    .pk-gomb-allas { margin-left: auto; color: var(--muted); font-size: .88rem; font-weight: 600; white-space: nowrap; }
+    .pk-gomb.kesz .pk-gomb-allas { color: var(--ok); }
+    .pk-gomb .nyil { color: var(--muted); font-size: 1.2rem; }
+    .pk-sav { display: block; height: 6px; border-radius: 3px; background: var(--line-eros); overflow: hidden; }
+    .pk-sav > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s; }
+    .pk-gomb.kesz .pk-sav > span { background: var(--ok); }
+    .pk-kartya h3 { margin: 0 0 8px; }
+    .kovetkezo-munka .pk-gomb { padding: 10px 12px; }
+    .pakolas-ablak { display: flex; flex-direction: column; gap: 10px; max-height: calc(100dvh - 32px); box-sizing: border-box; }
+    .pakolas-ablak h2 { margin: 0; }
+    .pakolas-ablak .pk-al { margin: 2px 0 0; font-size: .88rem; }
+    .pk-allas { display: grid; gap: 6px; }
+    .pk-allas b { font-size: 1.05rem; }
+    .pk-lista { list-style: none; margin: 0 -6px; padding: 0; overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+    .pk-sor { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px; border-radius: 10px; cursor: pointer; }
+    .pk-sor:active { background: var(--elem); }
+    .pk-sor input { width: 24px; height: 24px; flex: none; accent-color: var(--accent); margin: 0; }
+    .pk-nev { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .pk-menny { flex: none; font-weight: 700; white-space: nowrap; }
+    .pk-sor.megvan .pk-nev { color: var(--muted); text-decoration: line-through; }
+    .pk-sor.megvan .pk-menny { color: var(--muted); }
+    .pk-gombok { flex: none; }
     .pdf-render, .pdf-render * { color-scheme: light; }
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
@@ -2118,6 +2144,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1ec41b0a2e"></script>
+<script type="module" src="dist/app.js?v=8e74f3c8b3"></script>
 </body>
 </html>
