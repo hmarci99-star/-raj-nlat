@@ -369,6 +369,27 @@ function ugyfelSavInit() {
   $('jegyzet-gomb').addEventListener('click', jegyzetAblak);
 }
 
+// ---- iPhone: elcsúszott alsó menü és fejléc ----
+// A Safari (és a kezdőképernyős app) a billentyűzet bezárása vagy a lap hirtelen rövidülése után a lap vége alá ragadhat;
+// ilyenkor a rögzített alsó menü a képernyő közepére, a fejléc a képernyőn kívülre kerül. Ilyenkor visszaigazítjuk a görgetést.
+function nezetablakIgazitas() {
+  const mezoFokuszban = () => Boolean(document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]'));
+  const igazit = () => {
+    if (mezoFokuszban()) return;
+    const vv = window.visualViewport;
+    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (window.scrollY > max) window.scrollTo(0, max);
+    else if (vv && Math.abs(vv.scale - 1) < 0.01 && vv.offsetTop > 1) window.scrollTo(0, window.scrollY);
+  };
+  let idozito = 0;
+  const kesobb = (ms = 80) => { clearTimeout(idozito); idozito = setTimeout(igazit, ms); };
+  document.addEventListener('focusout', () => kesobb(120)); // a billentyűzet bezárása után
+  window.visualViewport?.addEventListener('resize', () => kesobb());
+  window.addEventListener('orientationchange', () => kesobb(300));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kesobb(); });
+  if (window.ResizeObserver) new ResizeObserver(() => kesobb(30)).observe(document.body); // a lap rövidült (csoport csukva, sor törölve)
+}
+
 // Gyakori kiállások a Projekt oldal tetején, nagy +/– gombokkal: a valódi mezőket állítják (a csempékben ugyanez látszik).
 const GYAKORI = [['wc_tartaly', 'WC'], ['mosdo', 'Mosdó'], ['zuhanyzo', 'Zuhanyzó'], ['kad', 'Kád'], ['konyha', 'Mosogató'], ['bojler', 'Bojler']];
 function gyakoriFrissites() {
@@ -492,6 +513,7 @@ function nezetek() {
   });
   $('also-kuldes').addEventListener('click', () => $('ajanlat-kesz').click());
   kinezetInit();
+  nezetablakIgazitas();
   ugyfelSavInit();
   ajanlatOsszefoglaloInit();
   $('also-tovabb').addEventListener('click', (ev) => nezetValtas(ev.currentTarget.dataset.cel));
