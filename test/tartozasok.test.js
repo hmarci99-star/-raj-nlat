@@ -74,3 +74,10 @@ test('kozeliTartozasok: lejárt, ma, holnap; a későbbi és a kifizetett nem', 
   ], '2026-12-05');
   assert.deepEqual(r.map((t) => [t.id, t.mikor]), [['b', 'lejart'], ['c', 'ma'], ['a', 'holnap']]);
 });
+
+test('kozeliTartozasok: a hét többi napja (napok = 7)', () => {
+  const r = kozeliTartozasok([
+    { id: 'a', hatarido: '2026-12-06' }, { id: 'd', hatarido: '2026-12-07' }, { id: 'x', hatarido: '2026-12-12' }, { id: 'y', hatarido: '2026-12-13' },
+  ], '2026-12-05', 7);
+  assert.deepEqual(r.map((t) => [t.id, t.mikor]), [['a', 'holnap'], ['d', '2026-12-07'], ['x', '2026-12-12']]);
+});

@@ -16,7 +16,7 @@ export function teendok(ajanlatok, ma, elrejtve = {}) {
   const add = (r, tipus, prioritas, szoveg, al = '', mikor = '') => {
     const kulcs = `${r.id}:${tipus}`;
     if (elrejtve[kulcs] === ma) return;
-    lista.push({ kulcs, id: r.id, tipus, prioritas, szoveg, al, mikor });
+    lista.push({ kulcs, id: r.id, tipus, prioritas, szoveg, al, mikor, nap: mikor.slice(0, 10) });
   };
   for (const r of ajanlatok) {
     const nev = r.ugyfel || 'névtelen ajánlat';

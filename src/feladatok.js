@@ -36,13 +36,14 @@ export const feladatNaptarEsemenyek = (feladatok) => feladatok.filter((f) => f.d
   return { ...e, start: helyi(e.start), end: helyi(e.end), id: `feladat-${f.id}`, forras: 'feladat', feladatId: f.id, kesz: Boolean(f.kesz) };
 });
 
-// A Kezdőlapra: a nem kész feladatok közül a lejártak, a maiak és a holnapiak, időrendben.
-// Visszaad: [{ ...feladat, mikor: 'lejart' | 'ma' | 'holnap' }]
-export function kozeliFeladatok(feladatok, ma) {
+// A Kezdőlapra: a nem kész feladatok közül a lejártak, a maiak, a holnapiak (és napok > 1 esetén a későbbiek), időrendben.
+// Visszaad: [{ ...feladat, mikor: 'lejart' | 'ma' | 'holnap' | 'ÉÉÉÉ-HH-NN' (a későbbi nap) }]
+export function kozeliFeladatok(feladatok, ma, napok = 1) {
   const holnap = kovNap(ma);
+  const utolso = kovNap(ma, Math.max(1, napok));
   return feladatok
-    .filter((f) => !f.kesz && f.datum && f.datum <= holnap)
-    .map((f) => ({ ...f, mikor: f.datum < ma ? 'lejart' : f.datum === ma ? 'ma' : 'holnap' }))
+    .filter((f) => !f.kesz && f.datum && f.datum <= utolso)
+    .map((f) => ({ ...f, mikor: f.datum < ma ? 'lejart' : f.datum === ma ? 'ma' : f.datum === holnap ? 'holnap' : f.datum }))
     .sort((a, b) => a.datum.localeCompare(b.datum) || String(a.ido || '99').localeCompare(String(b.ido || '99')));
 }
 

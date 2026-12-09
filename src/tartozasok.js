@@ -73,10 +73,12 @@ export function tartozasOsszesites(lista, ma) {
   };
 }
 
-// A Kezdőlapra: a ki nem fizetett tartozások, amelyek lejártak, vagy ma / holnap esedékesek.
-export function kozeliTartozasok(lista, ma) {
+// A Kezdőlapra: a ki nem fizetett tartozások, amelyek lejártak, vagy ma / holnap (napok > 1 esetén a következő napokban) esedékesek.
+// mikor: 'lejart' | 'ma' | 'holnap' | 'ÉÉÉÉ-HH-NN' (a későbbi nap)
+export function kozeliTartozasok(lista, ma, napok = 1) {
   const holnap = napHozzaad(ma, 1);
-  return (lista ?? []).filter((t) => !t.kifizetve && t.hatarido && t.hatarido <= holnap)
-    .map((t) => ({ ...t, mikor: t.hatarido < ma ? 'lejart' : t.hatarido === ma ? 'ma' : 'holnap' }))
+  const utolso = napHozzaad(ma, Math.max(1, napok));
+  return (lista ?? []).filter((t) => !t.kifizetve && t.hatarido && t.hatarido <= utolso)
+    .map((t) => ({ ...t, mikor: t.hatarido < ma ? 'lejart' : t.hatarido === ma ? 'ma' : t.hatarido === holnap ? 'holnap' : t.hatarido }))
     .sort((a, b) => a.hatarido.localeCompare(b.hatarido));
 }

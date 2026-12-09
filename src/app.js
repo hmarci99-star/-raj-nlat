@@ -5383,6 +5383,9 @@ function megjelenitKezdolap() {
   kiir('kezdo-datum', `${resz('weekday').charAt(0).toUpperCase()}${resz('weekday').slice(1)}, ${resz('month')} ${resz('day')}.`.replace('..', '.'));
   // Ma és holnap: csoportokban (lezárásra / döntésre vár, lejárt, ma, holnap), az időpontosak elöl időrendben
   const lista = teendok(allapot.ajanlatok, ma, betoltMentett(TEENDO_REJTVE_KULCS) ?? {});
+  const HET_NAPOK = 7; // ma után ennyi nap teendői látszanak (holnap + a hét többi napja)
+  const napUtan = (n) => { const d = new Date(`${ma}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const holnapIso = napUtan(1);
   const elemek = []; // { csoport, datum, ido, html } – a csoporton belül dátum, majd óra szerint (időrendben)
   // a döntést kérő soroknál (Kész / Elfogadta) a gombok külön sorba kerülnek, hogy a szöveg elférjen
   const sor = ({ csoport, datum = '', ido = '', cim, al = '', attr = '', elotte = '', utana = '' }) => elemek.push({ csoport, datum, ido, html: `<li class="kezdo-elem${utana ? ' kapcsolattal' : ''}${/kezdo-dontes/.test(utana) ? ' ketsoros' : ''}">${elotte}
@@ -5393,6 +5396,12 @@ function megjelenitKezdolap() {
       utana: `<span class="kezdo-dontes"><button type="button" class="kicsi" data-lezar-kesz="${z.id}">Kész</button><button type="button" class="kicsi button" data-ak-utokalk="${z.id}">Utókalk.</button></span>` });
   }
   for (const t of lista) {
+    // a hét többi napjának időpontjai: napok szerinti csoportban (a szövegből a nap neve kimarad, az a csoport címe)
+    if (t.prioritas === 3 && t.tipus === 'idopont') {
+      const h = /^[^–]*?(?: (\d{2}:\d{2}))? – (.*)$/.exec(t.szoveg);
+      sor({ csoport: t.nap, ido: h?.[1] ?? '', cim: h ? h[2] : t.szoveg, al: escape(t.al), attr: `data-teendo-nyit="${t.id}"`, utana: kapcsolatGombok(t.id) });
+      continue;
+    }
     if (t.prioritas > 2) continue;
     if (t.tipus === 'hivas') {
       // régóta elküldött ajánlat: hívás, és egy koppintással rögzíthető a döntés
@@ -5403,36 +5412,40 @@ function megjelenitKezdolap() {
     const m = /^(Ma|Holnap)(?: (\d{2}:\d{2}))? – (.*)$/.exec(t.szoveg);
     sor({ csoport: t.tipus === 'idopont' && t.prioritas === 1 ? 'holnap' : 'ma', ido: m?.[2] ?? '', cim: m ? m[3] : t.szoveg, al: escape(t.al), attr: `data-teendo-nyit="${t.id}"`, utana: kapcsolatGombok(t.id) });
   }
-  for (const f of kozeliFeladatok(feladatok(), ma)) {
+  for (const f of kozeliFeladatok(feladatok(), ma, HET_NAPOK)) {
     const al = [f.mikor === 'lejart' && escape(datumRovid(f.datum)), Number(f.bevetel) > 0 && `<span class="feladat-bevetel">+${escape(penz(Number(f.bevetel)))}</span>`, f.megjegyzes && escape(f.megjegyzes)].filter(Boolean).join(' · ');
     sor({ csoport: f.mikor, datum: f.datum || '', ido: f.ido || '', cim: f.nev, al, attr: `data-feladat-szerk="${f.id}"`,
       elotte: `<button type="button" class="feladat-pipa" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>` });
   }
-  for (const t of kozeliTartozasok(tartozasok(), ma)) {
+  for (const t of kozeliTartozasok(tartozasok(), ma, HET_NAPOK)) {
     const nekem = t.irany === 'nekem';
     sor({ csoport: t.mikor, datum: t.hatarido || '', cim: `${nekem ? 'Pénz jár' : 'Fizetni'}: ${t.kinek || (nekem ? 'ügyfél' : 'bolt')}`,
       al: `<b>${escape(penz(Number(t.osszeg) || 0))}</b>${t.mikor === 'lejart' ? ` · lejárt ${escape(datumRovid(t.hatarido))}` : ' · fizetési határidő'}`, attr: `data-tartozas-szerk="${t.id}"`,
       elotte: `<button type="button" class="feladat-pipa" data-tartozas-fizet="${t.id}" aria-label="Kifizetve: ${escape(t.kinek || '')}" title="Kifizetve"></button>` });
   }
   if (gnaptarBe() && vanToken()) {
-    for (const n of napokraBontas(naptarCache.esemenyek, ma, 2)) {
+    for (const n of napokraBontas(naptarCache.esemenyek, ma, HET_NAPOK + 1)) {
       for (const e of n.esemenyek.filter((x) => !x.extendedProperties?.private?.arajanlatId && !x.extendedProperties?.private?.arajanlatFeladat)) {
         const { kezd, egesznapos } = esemenyIdo(e);
-        sor({ csoport: n.nap === ma ? 'ma' : 'holnap', ido: egesznapos ? '' : oraPerc(kezd), cim: e.summary || '(nincs cím)', al: `${e.location ? `${escape(e.location)} · ` : ''}Google Naptár` });
+        sor({ csoport: n.nap === ma ? 'ma' : n.nap === holnapIso ? 'holnap' : n.nap, ido: egesznapos ? '' : oraPerc(kezd), cim: e.summary || '(nincs cím)', al: `${e.location ? `${escape(e.location)} · ` : ''}Google Naptár` });
       }
     }
   }
   const datumSzovegRovid = (d) => new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }).format(d);
   const holnapD = new Date(); holnapD.setDate(holnapD.getDate() + 1);
-  const CSOPORTOK = [['lezar', 'Lezárásra, döntésre vár'], ['lejart', 'Lejárt'], ['ma', 'Ma'], ['holnap', `Holnap · ${escape(datumSzovegRovid(holnapD))}`]];
-  const MAX = 6;
+  const nagyKezdo = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  const kesobbiNapok = Array.from({ length: HET_NAPOK - 1 }, (_, i) => napUtan(i + 2))
+    .map((n) => { const d = new Date(`${n}T12:00:00`);
+      return [n, escape(`${nagyKezdo(new Intl.DateTimeFormat('hu-HU', { weekday: 'long' }).format(d))} · ${new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric' }).format(d)}`)]; });
+  const CSOPORTOK = [['lezar', 'Lezárásra, döntésre vár'], ['lejart', 'Lejárt'], ['ma', 'Ma'], ['holnap', `Holnap · ${escape(datumSzovegRovid(holnapD))}`], ...kesobbiNapok];
+  const MAX = 8;
   let mutatott = 0;
   let rejtett = 0;
   const csoportHtml = CSOPORTOK.map(([kod, cim0]) => {
     let cim = cim0;
     // időrendben: a korábbi nap elöl, napon belül az órás elöl óra szerint; dátum nélküli (pl. felhívandó) a csoport végén
-    // (a Ma és Holnap csoportban mind ugyanaz a nap, ott csak az óra számít)
-    const nap = (x) => (kod === 'ma' || kod === 'holnap' ? '' : x.datum || '9999');
+    // (a napok csoportjaiban mind ugyanaz a nap, ott csak az óra számít)
+    const nap = (x) => (kod === 'lejart' || kod === 'lezar' ? x.datum || '9999' : '');
     const benne = elemek.filter((x) => x.csoport === kod).sort((a, b) => nap(a).localeCompare(nap(b))
       || (a.ido ? 0 : 1) - (b.ido ? 0 : 1) || a.ido.localeCompare(b.ido));
     if (!benne.length) return '';
@@ -5446,7 +5459,7 @@ function megjelenitKezdolap() {
   }).join('');
   $('kezdo-ma-lista').innerHTML = `${elemek.length ? `<ul class="kezdo-lista">${csoportHtml}</ul>
       ${rejtett ? `<button type="button" class="link-gomb kezdo-tobb" data-kezdo-mind>+${rejtett} további</button>` : allapot.kezdoMind && elemek.length > MAX ? '<button type="button" class="link-gomb kezdo-tobb" data-kezdo-mind>Kevesebb</button>' : ''}`
-      : '<p class="muted" style="margin:4px 0 0">Mára nincs bejegyzés, és nincs sürgős teendő.</p>'}`;
+      : '<p class="muted" style="margin:4px 0 0">A héten nincs bejegyzés, és nincs sürgős teendő.</p>'}`;
   // a hónap bevétele (cél nélkül)
   const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, ma.slice(0, 4), ma, tarsBeallitas());
   const h = b.honapok.find((x) => x.honap === ma.slice(0, 7)) ?? { bevetel: 0, profit: 0, varhato: 0 };

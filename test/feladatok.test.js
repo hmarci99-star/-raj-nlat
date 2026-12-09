@@ -54,3 +54,9 @@ test('gyors feladat: „12.15.” és „dec 20”, „25e”, pontos időpont, 
 test('gyors feladat: a házszám nem összeg, nem időpont', () => {
   assert.deepEqual(gyorsFeladat('holnap Fő u. 12 szifon', '2026-12-03'), { nev: 'Fő u. 12 szifon', datum: '2026-12-04', ido: '', bevetel: '' });
 });
+
+test('Kezdőlap: a hét többi napjának feladatai (napok = 7), a nap a mikor', () => {
+  const l = [{ id: 'k1', nev: 'a', datum: '2026-12-06' }, { id: 'k2', nev: 'b', datum: '2026-12-10' }, { id: 'k3', nev: 'c', datum: '2026-12-11' }];
+  assert.deepEqual(kozeliFeladatok(l, '2026-12-03', 7).map((f) => `${f.id}:${f.mikor}`), ['k1:2026-12-06', 'k2:2026-12-10']);
+  assert.deepEqual(kozeliFeladatok(l, '2026-12-03').map((f) => f.id), []);
+});
