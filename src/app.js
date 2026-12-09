@@ -191,6 +191,7 @@ function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
   if (!NEZETEK.includes(nev)) nev = 'projekt';
   if (document.body.classList.contains('tars-mod')) nev = 'kozos'; // a társ csak a közös könyvet látja
+  if (nev === 'kezdolap' || nev === 'naptar') naptarHelyre(nev);
   for (const n of NEZETEK) $(`nezet-${n}`).hidden = n !== nev;
   for (const f of document.querySelectorAll('.ful')) {
     if (f.dataset.nezet === nev) f.setAttribute('aria-current', 'page');
@@ -205,7 +206,7 @@ function nezetValtas(nev, gorget = true) {
   szakaszOsszegzes();
   if (nev === 'ajanlatok') naptarBetoltes();
   if (nev === 'naptar') naptarNezetFrissites(true);
-  if (nev === 'kezdolap') megjelenitKezdolap();
+  if (nev === 'kezdolap') { megjelenitKezdolap(); naptarNezetFrissites(true); }
   if (nev === 'tartozasok') megjelenitTartozasok();
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
@@ -2429,6 +2430,7 @@ async function wsPdfFeltoltes(fajl) {
       szallito: String(adat.supplierName ?? ''), fajl: fajl.name, eredmeny: null, elavult: false, hibas: [],
     });
     wsMentes();
+    csukAllit('ws-feltoltes', false); // az új lista látsszon
     hol.innerHTML = ws.tetelek.length
       ? `<p class="ok-szoveg">${ws.tetelek.length} tétel beolvasva. Nézd át, javítsd, ha kell, aztán keresd meg a legolcsóbb árakat.</p>`
       : '<p class="warn">A PDF-ben nem talált megvásárolható tételt. Ha szkennelt vagy nagyon kusza a PDF, próbáld erősebb modellel (ANTHROPIC_MODEL), vagy vedd fel a sorokat kézzel.</p>';
@@ -2506,7 +2508,7 @@ function wsEredmenyHtml() {
     </tr>`;
   }).join('');
   const datum = e.datum ? new Date(e.datum).toLocaleString('hu-HU', { dateStyle: 'medium', timeStyle: 'short' }) : '';
-  return `<h2 id="ws-cim-3"><span class="ws-lepes">3</span>Eredmény</h2>
+  return `<h2 id="ws-cim-3" class="csuk-fej"><span class="ws-lepes">3</span>Eredmény</h2>
     ${ws.elavult ? '<p class="warn">A lista azóta módosult. A friss eredményhez keress újra.</p>' : ''}
     <p>Online olcsóbb: <b class="ok-szoveg">${o.olcsobbDb} tétel</b> · a bolt a jobb: <b>${o.boltJobbDb}</b> · nincs találat: <b>${o.nincsDb}</b>${datum ? ` <span class="muted">(${escape(datum)})</span>` : ''}</p>
     <div class="ws-reszp"><table class="ws-eredmeny-tabla">
@@ -2523,12 +2525,14 @@ function wsMegjelenit() {
   const eredmeny = wsEredmenyHtml();
   $('ws-eredmeny').innerHTML = eredmeny;
   $('ws-eredmeny').hidden = !eredmeny;
+  csukGombok($('nezet-webshop'));
 }
 
 function wsModosult() {
   if (ws.eredmeny && !ws.elavult) {
     ws.elavult = true;
     $('ws-eredmeny').innerHTML = wsEredmenyHtml();
+    csukGombok($('nezet-webshop'));
   }
   wsMentes();
 }
@@ -2562,6 +2566,7 @@ async function wsOsszehasonlitas() {
     ws.elavult = false;
     wsMentes();
     hol.innerHTML = '';
+    csukAllit('ws-eredmeny', false); // a friss eredmény látsszon
     wsMegjelenit();
     $('ws-eredmeny').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (err) {
@@ -2913,7 +2918,7 @@ function idoszakGombEsemeny() {
 
 function naptarNezetEsemenyek() {
   idoszakGombEsemeny();
-  $('nezet-naptar').addEventListener('click', (ev) => {
+  const naptarKattintas = (ev) => {
     const lep = ev.target.closest('[data-nn-lep]');
     if (lep) {
       const n = Number(lep.dataset.nnLep);
@@ -2936,7 +2941,16 @@ function naptarNezetEsemenyek() {
     }
     if (ev.target.closest('[data-nn-uj]')) { naptarHozzaadas(naptarNezetAllapot.valasztott); return; }
     if (ev.target.closest('[data-gnaptar="csatlakozas"]')) gnaptarCsatlakozas();
-  });
+  };
+  // a két kártya a Naptár oldal és a Kezdőlap között vándorol, ezért az esemény rajtuk van, nem az oldalon
+  $('naptar-nezet').addEventListener('click', naptarKattintas);
+  $('naptar-nap').addEventListener('click', naptarKattintas);
+}
+
+// A naptár (havi rács + a kiválasztott nap) a Naptár oldalon és a Kezdőlapon is látszik: mindig oda kerül, amelyik nyitva van.
+function naptarHelyre(nev) {
+  const cel = nev === 'kezdolap' ? $('kezdo-naptar-test') : $('nezet-naptar');
+  if (cel && $('naptar-nezet').parentElement !== cel) cel.append($('naptar-nezet'), $('naptar-nap'));
 }
 
 // Gyors hozzáadás a Naptárban a kiválasztott napra: megnevezés, időpont, összeg (nem kötelező) – feladatként mentődik
@@ -4306,16 +4320,63 @@ function megjelenitAjanlatAllapot() {
 // ---- Kézi munkadíj ennél az ajánlatnál (Projekt lépés alja) ----
 
 // ---- Projekt: a szakaszok nagy csempék, alapból csukva (rákoppintva nyílnak) ----
-// minden indításkor mind csukva (átlátható); a megnyitott csak az app bezárásáig marad nyitva
-const SZAKASZ_KULCS = 'arajanlat.nyitott-csempek';
-try { localStorage.removeItem(SZAKASZ_KULCS); } catch { /* a régi, megjegyzett állapot */ }
-const nyitottSzakaszok = new Set();
+// Megjegyzi, melyiket hogyan hagytad (nyitva / csukva), és a következő indításkor is úgy nyílik meg.
+try { localStorage.removeItem('arajanlat.nyitott-csempek'); } catch { /* a régi (csak indításig élő) változat kulcsa */ }
+const SZAKASZ_ALLAS_KULCS = 'arajanlat.szakaszok'; // { szakasz kódja: true = nyitva, false = csukva }
+let szakaszAllas = null;
 function szakaszAllit(sz, nyitva) {
   sz.classList.toggle('nyitva', nyitva);
   sz.classList.toggle('csukva', !nyitva);
   sz.querySelector(':scope > h2')?.setAttribute('aria-expanded', String(nyitva));
-  if (nyitva) nyitottSzakaszok.add(sz.dataset.szakasz); else nyitottSzakaszok.delete(sz.dataset.szakasz);
+  szakaszAllas ??= { ...(betoltMentett(SZAKASZ_ALLAS_KULCS) ?? {}) };
+  const kod = sz.dataset.szakasz;
+  if (kod && szakaszAllas[kod] !== nyitva) { szakaszAllas[kod] = nyitva; ment(SZAKASZ_ALLAS_KULCS, szakaszAllas); }
 }
+// Lecsukható nagy kártyák (Kezdőlap, Webshop árak): [data-csuk] kártya, a fejlécére koppintva csukódik / nyílik.
+// A lecsukottakat megjegyzi; a fejléc az első .csuk-fej / .km-fej / .kezdo-ma-fej / .mozgas-fej / .honap-fej elem.
+const CSUK_KULCS = 'arajanlat.csukott-kartyak'; // { kártya kulcsa: true } – csak a lecsukottak
+const CSUK_FEJ = '.csuk-fej, .km-fej, .kezdo-ma-fej, .mozgas-fej, .honap-fej';
+const csukottKartyak = () => betoltMentett(CSUK_KULCS) ?? {};
+function csukGombok(gyoker = document) {
+  const allas = csukottKartyak();
+  for (const k of gyoker.querySelectorAll('[data-csuk]')) {
+    const fej = k.querySelector(CSUK_FEJ);
+    if (!fej) continue;
+    const csukva = Boolean(allas[k.dataset.csuk]);
+    k.classList.toggle('kk-csukott', csukva);
+    fej.classList.add('kk-fej');
+    let g = fej.querySelector(':scope > .csuk-gomb');
+    if (!g) {
+      fej.insertAdjacentHTML('beforeend', '<button type="button" class="csuk-gomb"><span class="nyil" aria-hidden="true"></span></button>');
+      g = fej.lastElementChild;
+    }
+    const cim = (fej.querySelector('h2, h3') ?? fej).textContent.trim();
+    g.setAttribute('aria-expanded', String(!csukva));
+    g.setAttribute('aria-label', `${cim}: ${csukva ? 'kinyitás' : 'lecsukás'}`);
+  }
+}
+function csukAllit(kulcs, csukva) {
+  const allas = csukottKartyak();
+  if (csukva) allas[kulcs] = true; else delete allas[kulcs];
+  ment(CSUK_KULCS, allas);
+  for (const k of document.querySelectorAll(`[data-csuk="${kulcs}"]`)) csukGombok(k.parentElement);
+}
+// a fejlécre (vagy a nyílra) koppintva; a fejléc többi gombja (pl. „+”) a saját dolgát végzi.
+// Elkapva fut, hogy a kártya saját koppintása (pl. a hónap kártyája → Bevétel) ne induljon el.
+document.addEventListener('click', (ev) => {
+  const fej = ev.target.closest?.('.kk-fej');
+  const k = fej?.closest('[data-csuk]');
+  if (!k) return;
+  const masik = ev.target.closest('button, a, input, select, textarea, label');
+  if (masik && !masik.classList.contains('csuk-gomb')) {
+    // a fejléc egy másik gombja (pl. „+” új feladat) a csukott kártyát ki is nyitja, hogy látsszon, amit nyit
+    if (k.classList.contains('kk-csukott')) csukAllit(k.dataset.csuk, false);
+    return;
+  }
+  ev.stopPropagation();
+  ev.preventDefault();
+  csukAllit(k.dataset.csuk, !k.classList.contains('kk-csukott'));
+}, true);
 function szakaszokInit() {
   // a téma vagy a mentés gombja után frissül a csempe összegzése
   document.addEventListener('click', (ev) => { if (ev.target.closest('.tema-gomb, #mentes-fajlba')) setTimeout(szakaszOsszegzes, 300); });
@@ -4326,7 +4387,7 @@ function szakaszokInit() {
     h2.setAttribute('role', 'button');
     h2.tabIndex = 0;
     h2.insertAdjacentHTML('beforeend', '<span class="szakasz-osszegzes"></span>');
-    szakaszAllit(sz, nyitottSzakaszok.has(sz.dataset.szakasz));
+    szakaszAllit(sz, Boolean((szakaszAllas ??= { ...(betoltMentett(SZAKASZ_ALLAS_KULCS) ?? {}) })[sz.dataset.szakasz]));
     sz.addEventListener('click', (ev) => {
       // csukott csempe: bárhova koppintva nyílik; nyitottnál a fejléc csukja
       if (sz.classList.contains('csukva')) { szakaszAllit(sz, true); sz.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
@@ -5337,8 +5398,8 @@ function kapcsolatGombok(id) {
 const feladatok = () => (betoltMentett(FELADAT_KULCS) ?? []).filter((f) => f?.id && f.nev);
 const feladatokMentese = (lista) => ment(FELADAT_KULCS, lista);
 function feladatFrissites() {
-  if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
-  if (!$('nezet-naptar').hidden) naptarNezetFrissites();
+  if (!$('nezet-kezdolap').hidden) megjelenitKezdolap(); // a Kezdőlapon a naptárat is frissíti
+  else if (!$('nezet-naptar').hidden) naptarNezetFrissites();
 }
 
 // A Google Naptárba (ha be van állítva): létrehozás / frissítés / törlés. Belépést kérhet (gombnyomásból hívva).
@@ -5739,6 +5800,7 @@ function kezdoAttekintes(ma) {
     const jelol = () => { const i = Math.round(sav.scrollLeft / Math.max(1, sav.clientWidth)); pontok.forEach((p, j) => p.classList.toggle('akt', j === i)); };
     sav.addEventListener('scroll', jelol, { passive: true }); jelol();
   }
+  csukGombok($('nezet-kezdolap'));
 }
 
 function mozgasOsszesAblak(mit) {
@@ -5875,7 +5937,9 @@ function megjelenitKezdolap() {
       <span class="${to.lejartDb ? 'kiemelt' : 'muted'}">${escape(to.lejartDb ? `${to.lejartDb} lejárt · ${penz(to.lejart)}` : to.enTartozom ? `nincs lejárt · ${penz(to.enTartozom)} nyitott` : 'nincs nyitott tartozás')}</span></span><span class="nyil" aria-hidden="true">›</span></button>`;
   $('kezdo-tartozas-fent').innerHTML = to.lejartDb ? toSor : '';
   $('kezdo-tartozas-lent').innerHTML = to.lejartDb ? '' : toSor;
+  if ($('kezdo-naptar-test').contains($('naptar-nezet'))) naptarNezetFrissites(false);
   ikonozas();
+  csukGombok($('nezet-kezdolap'));
 }
 
 // Következő munka: ügyfél, munka, mikor, hol – Navigáció és Hívás egy koppintással. A kártya az adatlapot nyitja.

@@ -1552,6 +1552,23 @@
       .ws-reszp tr.ws-hibas .ws-torol-cella { right: 8px; }
       .ws-reszp tfoot tr { grid-template-columns: 1fr auto; }
     }
+    /* ---- Lecsukható nagy kártyák (Kezdőlap, Webshop árak): a fejlécre koppintva csukódik / nyílik, az állapotot megjegyzi ---- */
+    .kk-fej { cursor: pointer; -webkit-user-select: none; user-select: none; }
+    .kk-fej h2, .kk-fej h3 { flex: 1 1 auto; min-width: 0; }
+    .csuk-gomb { flex: none; width: 32px; height: 32px; min-height: 0; margin: -6px -6px -6px 0; padding: 0; display: inline-grid; place-items: center;
+      background: none; border: 0; box-shadow: none; color: var(--muted); }
+    .csuk-gomb:hover { background: var(--elem); }
+    .kk-fej > .csuk-gomb { margin-left: auto; }
+    .csuk-gomb .nyil { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+      transform: translateY(2px) rotate(-135deg); transition: transform .2s; }
+    .kk-csukott .csuk-gomb .nyil { transform: translateY(-2px) rotate(45deg); }
+    .kk-csukott > :not(.kk-fej):not(:has(.kk-fej)), .kk-csukott :has(> .kk-fej) > :not(.kk-fej) { display: none !important; }
+    .kezdo-honap.kk-csukott { display: block; }
+    .kk-csukott .kk-fej h3, .kk-csukott .kk-fej { margin-bottom: 0; }
+    /* Naptár a Kezdőlapon: a havi rács és a kiválasztott nap egy kártyában */
+    .kezdo-naptar .kezdo-ma-fej { margin-bottom: 6px; }
+    .kezdo-naptar .kartya { background: none; border: 0; border-radius: 0; padding: 0; }
+    .kezdo-naptar #naptar-nap { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
     .pdf-render, .pdf-render * { color-scheme: light; }
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
@@ -1698,10 +1715,14 @@
     </div>
     <div class="kezdo-fej"><b id="kezdo-datum"></b><span class="muted" id="kezdo-het"></span></div>
     <div class="kezdo-racs" id="kezdo-racs"></div>
-    <section class="kartya kezdo-kartya kovetkezo-munka" id="kezdo-kovetkezo" hidden></section>
+    <section class="kartya kezdo-kartya kovetkezo-munka" id="kezdo-kovetkezo" data-csuk="kezdo-kovetkezo" hidden></section>
     <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
     <div id="kezdo-tartozas-fent"></div>
-    <section class="kartya kezdo-kartya" id="kezdo-ma">
+    <section class="kartya kezdo-kartya kezdo-naptar" id="kezdo-naptar" data-csuk="kezdo-naptar" aria-label="Naptár">
+      <div class="kezdo-ma-fej csuk-fej"><h3>Naptár</h3></div>
+      <div id="kezdo-naptar-test"></div>
+    </section>
+    <section class="kartya kezdo-kartya" id="kezdo-ma" data-csuk="kezdo-ma">
       <div class="kezdo-ma-fej"><h3>Teendők</h3><button type="button" class="plusz-gomb" id="gyors-nyit" aria-label="Új feladat" aria-expanded="false" aria-controls="gyors-feladat" data-ikon="plusz"></button></div>
       <form class="gyors-feladat" id="gyors-feladat" autocomplete="off" hidden>
         <input name="gyors" id="gyors-feladat-mezo" placeholder="Pl. holnap 8:00 Kiss Béla 25000" enterkeyhint="done" aria-label="Gyors feladat egy sorban">
@@ -1711,10 +1732,10 @@
       </form>
       <div id="kezdo-ma-lista"></div>
     </section>
-    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" data-kezdo-ugras="bevetel"></section>
+    <section class="kartya kezdo-kartya kezdo-honap" id="kezdo-honap" data-kezdo-ugras="bevetel" data-csuk="kezdo-honap"></section>
     <div class="kezdo-figyelj" id="kezdo-figyelj"></div>
-    <section class="kartya kezdo-kartya" id="kezdo-kozelgo"></section>
-    <section class="kartya kezdo-kartya" id="kezdo-mozgasok"></section>
+    <section class="kartya kezdo-kartya" id="kezdo-kozelgo" data-csuk="kezdo-kozelgo"></section>
+    <section class="kartya kezdo-kartya" id="kezdo-mozgasok" data-csuk="kezdo-mozgasok"></section>
     <div id="kezdo-tartozas-lent"></div>
   </div>
 
@@ -2044,20 +2065,20 @@
       </div>
       <div class="fej-gombok"><button type="button" class="kicsi button" id="ws-beallitas" data-ikon="csavarkulcs">Kapcsolat beállítása</button></div>
     </div>
-    <section class="kartya ws-kartya" id="ws-feltoltes" aria-labelledby="ws-cim-1">
-      <h2 id="ws-cim-1"><span class="ws-lepes">1</span>Feltöltés és ellenőrzés</h2>
+    <section class="kartya ws-kartya" id="ws-feltoltes" aria-labelledby="ws-cim-1" data-csuk="ws-feltoltes">
+      <h2 id="ws-cim-1" class="csuk-fej"><span class="ws-lepes">1</span>Feltöltés és ellenőrzés</h2>
       <div class="actions"><label class="button fajl-gomb fo-feltoltes" for="ws-pdf" data-ikon="feltolt">Bolti PDF feltöltése</label>
         <input type="file" id="ws-pdf" accept="application/pdf,.pdf" class="rejtett-fajl"></div>
       <p class="megj">Legfeljebb 10 MB. A PDF feldolgozásra az Anthropic AI-hoz kerül (a benne lévő név és cím is), a kulcsok a saját szervereden vannak.</p>
       <div id="ws-pdf-allapot" aria-live="polite"></div>
       <div id="ws-tetelek"></div>
     </section>
-    <section class="kartya ws-kartya" id="ws-kereses" aria-labelledby="ws-cim-2" hidden>
-      <h2 id="ws-cim-2"><span class="ws-lepes">2</span>Összehasonlítás</h2>
+    <section class="kartya ws-kartya" id="ws-kereses" aria-labelledby="ws-cim-2" data-csuk="ws-kereses" hidden>
+      <h2 id="ws-cim-2" class="csuk-fej"><span class="ws-lepes">2</span>Összehasonlítás</h2>
       <div class="actions"><button type="button" id="ws-keres" data-ikon="kereses">Legolcsóbb árak keresése</button></div>
       <div id="ws-kereses-allapot" aria-live="polite"></div>
     </section>
-    <section class="kartya ws-kartya" id="ws-eredmeny" aria-labelledby="ws-cim-3" hidden></section>
+    <section class="kartya ws-kartya" id="ws-eredmeny" aria-labelledby="ws-cim-3" data-csuk="ws-eredmeny" hidden></section>
   </div>
 
   <!-- Tartozások -->
@@ -2245,6 +2266,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=99ad405df2"></script>
+<script type="module" src="dist/app.js?v=3b1d912df1"></script>
 </body>
 </html>
