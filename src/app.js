@@ -370,24 +370,44 @@ function ugyfelSavInit() {
 }
 
 // ---- iPhone: elcsúszott alsó menü és fejléc ----
-// A Safari (és a kezdőképernyős app) a billentyűzet bezárása vagy a lap hirtelen rövidülése után a lap vége alá ragadhat;
-// ilyenkor a rögzített alsó menü a képernyő közepére, a fejléc a képernyőn kívülre kerül. Ilyenkor visszaigazítjuk a görgetést.
+// Az iOS (főleg a kezdőképernyős app) a billentyűzet bezárása után néha a billentyűzetes, rövidebb méretben ragad:
+// a rögzített alsó menü a képernyő közepén marad (ahol a billentyűzet teteje volt), a fejléc kicsúszik felül.
+// Ilyenkor először visszaigazítjuk a görgetést; ha ez nem elég, a látható terület (visualViewport) szerint
+// eltoljuk az alsó sávokat és a fejlécet (--vv-lent, --vv-fent), amíg az iOS magától helyre nem áll.
 function nezetablakIgazitas() {
-  const mezoFokuszban = () => Boolean(document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable="true"]'));
-  const igazit = () => {
-    if (mezoFokuszban()) return;
+  const gyoker = document.documentElement.style;
+  const mezoFokuszban = () => Boolean(document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable="true"]'));
+  const kiegyenlit = () => {
     const vv = window.visualViewport;
-    const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    if (window.scrollY > max) window.scrollTo(0, max);
-    else if (vv && Math.abs(vv.scale - 1) < 0.01 && vv.offsetTop > 1) window.scrollTo(0, window.scrollY);
+    let lent = 0; let fent = 0;
+    // gépelés közben (nyitott billentyűzetnél) és ránagyításnál nem nyúlunk hozzá
+    if (vv && !mezoFokuszban() && Math.abs(vv.scale - 1) < 0.01) {
+      lent = Math.round(vv.offsetTop + vv.height - window.innerHeight);
+      fent = Math.round(vv.offsetTop);
+    }
+    gyoker.setProperty('--vv-lent', `${Math.abs(lent) > 2 ? lent : 0}px`);
+    gyoker.setProperty('--vv-fent', `${fent > 2 ? fent : 0}px`);
+  };
+  const igazit = () => {
+    if (!mezoFokuszban()) {
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (window.scrollY > max) window.scrollTo(0, max);
+      else if (window.visualViewport?.offsetTop > 2) window.scrollTo(0, window.scrollY);
+    }
+    requestAnimationFrame(kiegyenlit);
   };
   let idozito = 0;
-  const kesobb = (ms = 80) => { clearTimeout(idozito); idozito = setTimeout(igazit, ms); };
-  document.addEventListener('focusout', () => kesobb(120)); // a billentyűzet bezárása után
-  window.visualViewport?.addEventListener('resize', () => kesobb());
+  const kesobb = (ms = 60) => { clearTimeout(idozito); idozito = setTimeout(igazit, ms); };
+  document.addEventListener('focusout', () => { kesobb(120); setTimeout(igazit, 600); }); // a billentyűzet bezárása után (az animáció végén is)
+  document.addEventListener('focusin', () => kiegyenlit());
+  window.visualViewport?.addEventListener('resize', () => { kiegyenlit(); kesobb(); });
+  window.visualViewport?.addEventListener('scroll', kiegyenlit);
+  window.addEventListener('scroll', kiegyenlit, { passive: true });
+  window.addEventListener('resize', () => kesobb());
   window.addEventListener('orientationchange', () => kesobb(300));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kesobb(); });
   if (window.ResizeObserver) new ResizeObserver(() => kesobb(30)).observe(document.body); // a lap rövidült (csoport csukva, sor törölve)
+  kiegyenlit();
 }
 
 // Gyakori kiállások a Projekt oldal tetején, nagy +/– gombokkal: a valódi mezőket állítják (a csempékben ugyanez látszik).

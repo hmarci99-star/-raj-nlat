@@ -1488,6 +1488,9 @@
     .nn-nap-fej { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
     .nn-nap-fej h2 { margin: 0; }
     .nn-nap-fej button { flex: none; }
+    /* iPhone: a beragadt (billentyűzetes méretű) nézet kiegyenlítése – lásd nezetablakIgazitas() */
+    .also-menu, .also-osszeg { translate: 0 var(--vv-lent, 0px); }
+    .felso { translate: 0 var(--vv-fent, 0px); }
     .pdf-render, .pdf-render * { color-scheme: light; }
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
@@ -2147,6 +2150,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=5364754cd4"></script>
+<script type="module" src="dist/app.js?v=68908dc361"></script>
 </body>
 </html>
