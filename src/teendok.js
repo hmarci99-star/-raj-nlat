@@ -12,10 +12,11 @@ const NAPNEV = ['vasárnap', 'hétfő', 'kedd', 'szerda', 'csütörtök', 'pént
 // ajanlatok: a mentett ajánlatok; ma: 'ÉÉÉÉ-HH-NN'; elrejtve: { kulcs: 'ÉÉÉÉ-HH-NN' } (aznapra elrejtve)
 export function teendok(ajanlatok, ma, elrejtve = {}) {
   const lista = [];
-  const add = (r, tipus, prioritas, szoveg, al = '') => {
+  // mikor: rendezési kulcs (nap és óra), hogy a teendők időrendben jöjjenek
+  const add = (r, tipus, prioritas, szoveg, al = '', mikor = '') => {
     const kulcs = `${r.id}:${tipus}`;
     if (elrejtve[kulcs] === ma) return;
-    lista.push({ kulcs, id: r.id, tipus, prioritas, szoveg, al });
+    lista.push({ kulcs, id: r.id, tipus, prioritas, szoveg, al, mikor });
   };
   for (const r of ajanlatok) {
     const nev = r.ugyfel || 'névtelen ajánlat';
@@ -31,12 +32,13 @@ export function teendok(ajanlatok, ma, elrejtve = {}) {
       const kulonbseg = napKulonbseg(nap, ma);
       const mi = kivitelezes ? 'Kivitelezés' : 'Felmérés';
       const hol = r.cim || aj.munkaHelye || '';
-      if (kulonbseg === 0) add(r, 'idopont', 0, `Ma${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
-      else if (kivitelezes && kulonbseg < 0 && napjai.includes(ma)) add(r, 'idopont', 0, `Ma – Kivitelezés (${napjai.indexOf(ma) + 1}. nap / ${napjai.length}): ${nev}`, hol);
-      else if (kulonbseg === 1) add(r, 'idopont', 1, `Holnap${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
+      const mikor = (n) => `${n} ${ido || '99:99'}`; // idő nélkül a nap végére
+      if (kulonbseg === 0) add(r, 'idopont', 0, `Ma${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol, mikor(nap));
+      else if (kivitelezes && kulonbseg < 0 && napjai.includes(ma)) add(r, 'idopont', 0, `Ma – Kivitelezés (${napjai.indexOf(ma) + 1}. nap / ${napjai.length}): ${nev}`, hol, `${ma} 00:00`);
+      else if (kulonbseg === 1) add(r, 'idopont', 1, `Holnap${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol, mikor(nap));
       else if (kulonbseg > 1 && kulonbseg <= 7) {
         const d = datumNap(nap);
-        add(r, 'idopont', 3, `${NAPNEV[d.getDay()]}, ${HONAP[d.getMonth()]} ${d.getDate()}.${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol);
+        add(r, 'idopont', 3, `${NAPNEV[d.getDay()]}, ${HONAP[d.getMonth()]} ${d.getDate()}.${ido ? ` ${ido}` : ''} – ${mi}: ${nev}`, hol, mikor(nap));
       }
     }
     const valtozas = String(r.allapotValtozas || r.modositva || r.letrehozva || '').slice(0, 10);
@@ -45,7 +47,7 @@ export function teendok(ajanlatok, ma, elrejtve = {}) {
     if (r.allapot === 'anyag-elkuldve' && ota >= 2) add(r, 'bolt', 2, `A bolt még nem válaszolt: ${nev}`, `az anyaglista ${ota} napja ment el`);
     if (r.allapot === 'felmeres' && ota >= 7) add(r, 'elakadt', 4, `Folyamatban maradt: ${nev}`, `${ota} napja nem változott`);
   }
-  return lista.sort((a, b) => a.prioritas - b.prioritas || a.szoveg.localeCompare(b.szoveg, 'hu'));
+  return lista.sort((a, b) => a.prioritas - b.prioritas || a.mikor.localeCompare(b.mikor) || a.szoveg.localeCompare(b.szoveg, 'hu'));
 }
 
 // Sablon / másolat egy ajánlat adataiból: a munka marad (kiállások, munkák, plusz és kézi tételek),

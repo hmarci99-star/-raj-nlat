@@ -55,3 +55,16 @@ test('lezárásra váró munkák: elfogadott, a kivitelezés utolsó munkanapja 
   ];
   assert.deepEqual(lezarandok(lista, '2026-11-30').map((x) => `${x.id}:${x.vege}`), ['e:2026-11-16', 'a:2026-11-27']);
 });
+
+test('teendők: azonos csoportban időrendben (nem betűrendben)', () => {
+  const ma = '2026-12-09'; // szerda
+  const ki = (id, idopont, kezdesIdo = '') => ({ id, ugyfel: id, allapot: 'elfogadva',
+    adat: { adatok: { ajanlat: { idopontTipus: 'kivitelezes', idopont, idotartam: 1, kezdesIdo } } } });
+  const lista = [
+    ki('Szabó', '2026-12-15', '08:00'), // kedd
+    ki('Molnár', '2026-12-11', '14:00'), // péntek
+    ki('Horváth', '2026-12-16'), // szerda
+    ki('Kiss', '2026-12-11', '09:00'), // péntek, korábban
+  ];
+  assert.deepEqual(teendok(lista, ma).map((t) => t.id), ['Kiss', 'Molnár', 'Szabó', 'Horváth']);
+});
