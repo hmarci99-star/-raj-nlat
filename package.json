@@ -5,9 +5,18 @@
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build.mjs",
-    "start": "npx --yes serve -l 3000 ."
+    "start": "npx --yes serve -l 3000 .",
+    "build:worker": "node scripts/build-worker.mjs",
+    "szerver": "node scripts/szerver.mjs",
+    "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "esbuild": "0.24.2"
+    "@types/node": "^26.6.11",
+    "buffer": "^6.0.3",
+    "esbuild": "0.24.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0"
   }
 }

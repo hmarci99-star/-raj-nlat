@@ -1491,6 +1491,67 @@
     /* iPhone: a beragadt (billentyűzetes méretű) nézet kiegyenlítése – lásd nezetablakIgazitas() */
     .also-menu, .also-osszeg { translate: 0 var(--vv-lent, 0px); }
     .felso { translate: 0 var(--vv-fent, 0px); }
+    /* ---- Webshop árak (bolti PDF árösszehasonlító) ---- */
+    .ws-kartya h2 { display: flex; align-items: center; gap: 8px; }
+    .ws-belepo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ws-belepo h2 { margin: 0; }
+    .ws-belepo .megj { margin-top: 2px; }
+    .ws-belepo button { flex: none; }
+    .ws-lepes { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-size: .8rem; font-weight: 700; }
+    .ws-fej { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 10px 0 4px; }
+    .ws-fej .check { min-height: 32px; }
+    .ws-tabla input { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 8px; font-size: .9rem; }
+    .ws-tabla td { vertical-align: middle; }
+    .ws-tabla .ws-szam input { text-align: right; }
+    .ws-tabla .ws-eredeti { display: block; margin-top: 2px; font-size: .72rem; color: var(--muted); text-align: right; white-space: nowrap; }
+    .ws-tabla tr.ws-hibas td { background: var(--error-bg); }
+    .ws-torol { min-height: 0; width: 34px; height: 34px; padding: 0; justify-content: center; font-size: 1.1rem; line-height: 1; }
+    .ws-eredmeny-tabla td { font-size: .88rem; }
+    .ws-eredmeny-tabla tr.ws-olcsobb td { background: var(--ok-bg); }
+    .ws-eredmeny-tabla tr.ws-olcsobb .ws-kul, .ws-eredmeny-tabla tr.ws-olcsobb .ws-megt { color: var(--ok); font-weight: 700; }
+    .ws-eredmeny-tabla a { color: var(--accent); overflow-wrap: anywhere; }
+    .ws-eredmeny-tabla .ws-bolt a { font-weight: 600; }
+    .ws-eredmeny-tabla th { white-space: normal; }
+    .ws-eredmeny-tabla th.ws-o-bolt { width: 34%; }
+    .ws-eredmeny-tabla .ws-kul { white-space: normal; }
+    .ws-eredmeny-tabla .ws-termek { display: block; color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+    .ws-eredmeny-tabla details { margin-top: 4px; font-size: .78rem; }
+    .ws-eredmeny-tabla details summary { cursor: pointer; color: var(--muted); }
+    .ws-eredmeny-tabla details ol { margin: 4px 0 0; padding-left: 18px; }
+    .ws-eredmeny-tabla tfoot td { font-size: .95rem; }
+    .ws-eredmeny-tabla tfoot .ws-megt { color: var(--ok); }
+    .ws-toltes { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+    .ws-porgo { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2.5px solid var(--line-eros); border-top-color: var(--accent);
+      animation: wsPorog .8s linear infinite; }
+    @keyframes wsPorog { to { transform: rotate(360deg); } }
+    .ws-sav { height: 6px; border-radius: 99px; background: var(--elem); overflow: hidden; margin-top: 8px; }
+    .ws-sav span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+    @media (min-width: 641px) {
+      .ws-tabla { table-layout: fixed; }
+      .ws-o-cikk { width: 17%; } .ws-o-menny { width: 11%; } .ws-o-egys { width: 10%; } .ws-o-ar { width: 20%; } .ws-o-torol { width: 44px; }
+    }
+    /* Telefonon a táblázat sorai kártyák: minden cella a saját feliratával */
+    @media (max-width: 640px) {
+      .ws-reszp table, .ws-reszp tbody, .ws-reszp tr, .ws-reszp td, .ws-reszp tfoot { display: block; }
+      .ws-reszp thead { display: none; }
+      .ws-reszp tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .ws-reszp td { border: none; padding: 0; min-width: 0; }
+      .ws-reszp td[data-cim]::before { content: attr(data-cim); display: block; font-size: .7rem; color: var(--muted);
+        text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+      .ws-reszp td.ws-teljes { grid-column: 1 / -1; }
+      .ws-reszp td.num { text-align: left; }
+      .ws-reszp .ws-eredeti { text-align: left; }
+      .ws-reszp tr.ws-olcsobb, .ws-reszp tr.ws-hibas { padding: 10px 8px; border-radius: 10px; margin: 6px 0; }
+      .ws-reszp tr.ws-olcsobb { background: var(--ok-bg); }
+      .ws-reszp tr.ws-hibas { background: var(--error-bg); }
+      .ws-reszp tr.ws-olcsobb td, .ws-reszp tr.ws-hibas td { background: none; }
+      .ws-reszp tr { position: relative; }
+      .ws-reszp .ws-nev-cella { padding-right: 44px; }
+      .ws-reszp .ws-torol-cella { position: absolute; top: 10px; right: 0; }
+      .ws-reszp tr.ws-hibas .ws-torol-cella { right: 8px; }
+      .ws-reszp tfoot tr { grid-template-columns: 1fr auto; }
+    }
     .pdf-render, .pdf-render * { color-scheme: light; }
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
@@ -1608,6 +1669,9 @@
     <button type="button" class="ful alsoban" data-nezet="tartozasok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6.5 14.5h4"/></svg>
       Tartozások<span class="jelveny" id="jelveny-tartozasok"></span></button>
+    <button type="button" class="ful alsoban" data-nezet="webshop">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 7H6"/></svg>
+      Webshop árak</button>
     <button type="button" class="ful" data-nezet="beallitasok">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
       Beállítások</button>
@@ -1825,6 +1889,7 @@
           <div class="actions"><button type="button" id="beolvas" class="kicsi">Beolvasás</button></div>
           <div id="beolvasas-eredmeny" aria-live="polite"></div>
         </details>
+        <div class="actions kicsi-gombok"><button type="button" class="kicsi button" data-ws-nyit data-ikon="kereses">Olcsóbb webshop-árak keresése</button></div>
       </section>
       <div id="ar-becsles" class="info-doboz racs-szeles" hidden></div>
       <section class="kartya szakasz szakasz-sor" data-szakasz="boltok">
@@ -1970,6 +2035,31 @@
     <section class="kartya" id="naptar-nap"></section>
   </div>
 
+  <!-- Webshop árak: bolti PDF árösszehasonlító -->
+  <div class="nezet" id="nezet-webshop" hidden>
+    <div class="nezet-fej">
+      <div class="nezet-fej-szoveg">
+        <h2 class="nezet-cim">Webshop árak</h2>
+        <p class="nezet-leiras">Töltsd fel a bolt árajánlatát (PDF): az AI kiolvassa a tételeket, az app tételenként megkeresi a legolcsóbb webshop-árat (Google Shopping), és megmutatja, mennyit spórolhatsz.</p>
+      </div>
+      <div class="fej-gombok"><button type="button" class="kicsi button" id="ws-beallitas" data-ikon="csavarkulcs">Kapcsolat beállítása</button></div>
+    </div>
+    <section class="kartya ws-kartya" id="ws-feltoltes" aria-labelledby="ws-cim-1">
+      <h2 id="ws-cim-1"><span class="ws-lepes">1</span>Feltöltés és ellenőrzés</h2>
+      <div class="actions"><label class="button fajl-gomb fo-feltoltes" for="ws-pdf" data-ikon="feltolt">Bolti PDF feltöltése</label>
+        <input type="file" id="ws-pdf" accept="application/pdf,.pdf" class="rejtett-fajl"></div>
+      <p class="megj">Legfeljebb 10 MB. A PDF feldolgozásra az Anthropic AI-hoz kerül (a benne lévő név és cím is), a kulcsok a saját szervereden vannak.</p>
+      <div id="ws-pdf-allapot" aria-live="polite"></div>
+      <div id="ws-tetelek"></div>
+    </section>
+    <section class="kartya ws-kartya" id="ws-kereses" aria-labelledby="ws-cim-2" hidden>
+      <h2 id="ws-cim-2"><span class="ws-lepes">2</span>Összehasonlítás</h2>
+      <div class="actions"><button type="button" id="ws-keres" data-ikon="kereses">Legolcsóbb árak keresése</button></div>
+      <div id="ws-kereses-allapot" aria-live="polite"></div>
+    </section>
+    <section class="kartya ws-kartya" id="ws-eredmeny" aria-labelledby="ws-cim-3" hidden></section>
+  </div>
+
   <!-- Tartozások -->
   <div class="nezet" id="nezet-tartozasok" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
@@ -2038,6 +2128,11 @@
         <p class="nezet-leiras">Ami minden ajánlatra érvényes: saját adatok, szövegek, sablonok, mentés, kinézet.</p>
       </div>
     </div>
+    <section class="kartya ws-belepo" aria-labelledby="ws-belepo-cim">
+      <div><h2 id="ws-belepo-cim" data-ikon="kereses">Webshop árak</h2>
+        <p class="megj">A bolt PDF-je alapján tételenként megkeresi a legolcsóbb webshop-árat.</p></div>
+      <button type="button" class="kicsi" data-ws-nyit>Megnyitás</button>
+    </section>
     <div class="szakasz-racs">
     <section class="kartya szakasz beallitas-mezok" data-szakasz="sajat">
       <h2 data-ikon="szemely">Saját adataim</h2>
@@ -2150,6 +2245,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=ed02649daa"></script>
+<script type="module" src="dist/app.js?v=99ad405df2"></script>
 </body>
 </html>

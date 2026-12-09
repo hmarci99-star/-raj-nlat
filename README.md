@@ -282,6 +282,65 @@ Beállítás egyszer:
 
 **Helyszíni fotók:** a leírás alatti „Fotók hozzáadása (max. 6)” gombbal telefonon a kamerával vagy a galériából csatolhatók képek (kazánház, strang, meglévő csövek, fürdőszoba). Bélyegképként látszanak, a × törli őket; 6 fotó után több nem adható hozzá. Az app a küldés előtt átméretezi őket (hosszabbik oldal legfeljebb 1200 px) és JPEG-be tömöríti (0,78 minőség), így egy kép jellemzően 100–250 kB. A fotók csak a memóriában vannak (nem foglalják a böngésző tárhelyét), új vagy másik ajánlat megnyitásakor törlődnek. Fotóval akkor is kérhető javaslat, ha az anyaglista és a leírás üres; az AI a képen látható csatlakozásokat, csőtípusokat és a hiányzó átalakítókat is figyelembe veszi.
 
+## Webshop árak (bolti PDF árösszehasonlító)
+
+Megnyitás: **Több → Webshop árak**, vagy az Anyag oldalon, a bolti PDF alatt az „Olcsóbb webshop-árak keresése” gomb.
+
+1. **Feltöltés és ellenőrzés.** Feltöltöd a bolt árajánlatát (PDF, legfeljebb 10 MB). Az AI (Claude) kiolvassa a tételeket: megnevezés, cikkszám, mennyiség, egység és a tényleges (kedvezményes) egységár. A tételek szerkeszthető táblázatba kerülnek, minden mező átírható, sor törölhető vagy kézzel felvehető. A táblázat fölötti „A PDF árai nettók (+27% ÁFA)” kapcsoló alapból arra áll, amit az AI felismert. Átkapcsoláskor a bruttó egységár a PDF-ben álló eredeti árból számolódik újra. A kézzel átírt bruttó árat a kapcsoló nem írja vissza.
+2. **Összehasonlítás.** A „Legolcsóbb árak keresése” gomb tételenként keres a Google Shoppingban (Serper.dev), és egy sáv mutatja, hány tételnél tart.
+3. **Eredmény.** Tételenként látszik:
+   - a bolti bruttó egységár;
+   - a legolcsóbb webshop neve és linkje (új lapon nyílik), a webshopos terméknév és az ár (a top 3 találat lenyitható);
+   - az egységár-különbség és a tételen elérhető megtakarítás.
+
+   Ahol a net olcsóbb, a sor zöld. Alul a teljes megtakarítható összeg látszik. Az irreális találatokat (a bolti ár 35%-a alatt vagy 250%-a felett, pl. más kiszerelés vagy alkatrész) az app kiszűri. A webshop-árak szállítási díj nélkül értendők.
+
+A lista és az utolsó eredmény ezen az eszközön megmarad, de a biztonsági mentésbe nem kerül.
+
+**Adatvédelem:** a teljes PDF az Anthropic API-hoz kerül, a benne lévő név és cím is. A webshop-keresésbe csak a terméknév és a cikkszám kerül.
+
+**Felépítés.** A két kulcs csak a szerveren van, az appba és a repóba soha nem kerül:
+
+| Fájl | Szerep |
+|---|---|
+| `lib/pdfExtractor.ts` | Claude-dal kiolvassa a PDF tételeit. A modell alapból `claude-haiku-4-5`, az `ANTHROPIC_MODEL` változóval állítható. |
+| `lib/priceChecker.ts` | Webshop-keresés és összehasonlítás. |
+| `server/kezelo.ts` | A két végpont. A Workerben és a helyi szerveren ugyanez fut. |
+
+A két végpont:
+- `POST …/pdf-tetelek`: multipart, „pdf” mező, csak `application/pdf`, max. 10 MB.
+- `POST …/ar-osszehasonlitas`: JSON `{ items }`, egy kérésben legfeljebb 50 tétel. Az app 10-esével küldi.
+
+### Beállítás egyszer (Cloudflare Worker)
+
+1. Kulcsok:
+   - Anthropic API-kulcs: platform.claude.com. Az AI anyagjavaslathoz használt kulcs is jó.
+   - Serper.dev API-kulcs: serper.dev, regisztráció után.
+2. dash.cloudflare.com → **Workers & Pages → Create → Worker**, név pl. `webshop-arak` → **Edit code**. A `worker/webshop-arak.js` teljes tartalmát másold be, majd **Deploy**. Ez egy új Worker, a többit nem kell bántani.
+3. A Worker **Settings → Variables and Secrets** alatt, Secret típussal:
+   - `ANTHROPIC_API_KEY`
+   - `SERPER_API_KEY`
+   - `APP_JELSZO` (saját jelszó)
+
+   Nem kötelező: `ANTHROPIC_MODEL`, `ENGEDETT_OLDAL`.
+4. Az appban: **Webshop árak → Kapcsolat beállítása**. Add meg a Worker címét (`https://webshop-arak.<fiók>.workers.dev`) és a jelszót.
+
+Ha valamelyik kulcs hiányzik, a szerver magyar hibaüzenetben megmondja, melyik és hol kell megadni.
+
+A `worker/webshop-arak.js` generált fájl (az Anthropic SDK-val együtt), kézzel nem kell szerkeszteni. A forrás (`lib/`, `server/`, `worker/webshop-arak.ts`) módosítása után `npm run build:worker` készíti újra; utána a Cloudflare-ben is ki kell cserélni.
+
+### Helyi fejlesztés
+
+1. `npm install`
+2. `cp .env.example .env.local`, majd írd be a két kulcsot.
+3. `npm run szerver`
+
+Az app a http://localhost:3000 címen fut, a végpontok az `/api/…` alatt vannak. Localhoston az app beállítás nélkül is ezeket használja.
+
+Egyéb parancsok:
+- `npm run typecheck`: a TypeScript-fájlok ellenőrzése.
+- `npm test`: a szerver tesztjei is, valódi hívás nélkül.
+
 ## Anyaglista szerkesztése ajánlatonként
 
 A lista a képernyőn is márkánként csoportosítva és ábécérendben jelenik meg, mint a boltnak küldött levélben.

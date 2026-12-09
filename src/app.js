@@ -24,6 +24,7 @@ import { munkaNeve, varosResz, elkuldveNapja, napokSzovegbol, belsoSzamok } from
 import { anyagPillanat, pakoloLista, pipaValtas, pakolasElerheto } from './pakolas.js';
 import { becsultKitoltes, becslesTorles, arForras, becsultDb, ujBecsles } from './arforras.js';
 import { kuldesElottiHianyok } from './ellenorzes.js';
+import { tetelekBeolvasasa, afaValtas, bruttoKezi, kuldhetoTetelek, reszletek, eredmenyOsszesites, biztonsagosLink, ujId as ujWsId } from './webshoparak.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
 import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
@@ -184,7 +185,7 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'naptar', 'bevetel', 'tartozasok', 'szef', 'kozos', 'beallitasok'];
+const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'naptar', 'bevetel', 'tartozasok', 'szef', 'kozos', 'webshop', 'beallitasok'];
 
 function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
@@ -209,7 +210,7 @@ function nezetValtas(nev, gorget = true) {
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
   // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
-  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'tobb', adatlap: 'ajanlatok' }[nev] ?? nev;
+  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'tobb', webshop: 'tobb', adatlap: 'ajanlatok' }[nev] ?? nev;
   if (nev === 'adatlap') megjelenitAdatlap();
   for (const t of document.querySelectorAll('[data-tab]')) {
     if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
@@ -901,6 +902,8 @@ function szerkesztoAblak({ cim, leiras, torzs, modositott, mentes, visszaallitas
     if (mentes(urlap) === false) return;
     utana();
   });
+  // a mentéskor jelzett hiba (setCustomValidity) a mező javításakor törlődjön, különben a böngésző nem engedi újra menteni
+  urlap.addEventListener('input', (ev) => ev.target.setCustomValidity?.(''));
   if (urlap.querySelector('#mu-pdf')) anyagPdfBekotes(urlap);
   document.body.append(hatter);
   ikonozas();
@@ -2336,6 +2339,314 @@ function nevJavaslatBekotes() {
     }
     doboz.remove();
     el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
+
+// ---- Webshop árak: bolti PDF árösszehasonlító ----
+// A PDF-et a saját szerver (Cloudflare Worker: worker/webshop-arak.js, vagy helyben: npm run szerver) dolgozza fel,
+// és ott fut a webshop-keresés is; az API-kulcsok csak ott vannak. Itt a szerkeszthető lista és az eredmény van.
+
+const WS_KULCS = 'arajanlat.webshop'; // a legutóbbi lista és eredmény – csak ezen az eszközön
+const WS_SZERVER_KULCS = 'arajanlat.webshop-szerver'; // { url, jelszo } – csak ezen az eszközön, a mentésbe nem kerül
+const WS_MAX_PDF = 10 * 1024 * 1024;
+const ws = { szallito: '', fajl: '', netto: false, aiNetto: null, tetelek: [], eredmeny: null, elavult: false, hibas: [], fut: false };
+
+const wsHelyi = () => ['localhost', '127.0.0.1'].includes(location.hostname);
+const wsBeallitas = () => ({ url: '', jelszo: '', ...(betoltMentett(WS_SZERVER_KULCS) ?? {}) });
+const wsCim = () => wsBeallitas().url || (wsHelyi() ? '/api' : '');
+const wsMentes = () => ment(WS_KULCS, {
+  szallito: ws.szallito, fajl: ws.fajl, netto: ws.netto, aiNetto: ws.aiNetto, tetelek: ws.tetelek, eredmeny: ws.eredmeny, elavult: ws.elavult,
+});
+const wsToltes = (szoveg, arany = null) => `<div class="ws-toltes"><span class="ws-porgo" aria-hidden="true"></span><span>${escape(szoveg)}</span></div>
+  ${arany === null ? '' : `<div class="ws-sav" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(arany * 100)}"><span style="width:${Math.round(arany * 100)}%"></span></div>`}`;
+
+function wsBeallitasAblak(utana) {
+  const b = wsBeallitas();
+  szerkesztoAblak({
+    cim: 'Webshop árak – kapcsolat',
+    leiras: `A webshop-árösszehasonlító Cloudflare Workerének címe (worker/webshop-arak.js) és az ott APP_JELSZO néven megadott jelszó. Csak ezen a telefonon tárolódik.${wsHelyi() ? ' Helyi fejlesztésnél (npm run szerver) a cím üresen hagyható.' : ''}`,
+    torzs: `<label class="mezo"><span>Worker címe</span><input name="url" type="url" inputmode="url"${wsHelyi() ? '' : ' required'}
+        placeholder="https://webshop-arak.….workers.dev" value="${escape(b.url)}"></label>
+      <label class="mezo"><span>Jelszó</span><input name="jelszo" type="password" autocomplete="off"${wsHelyi() ? '' : ' required'} value="${escape(b.jelszo)}"></label>`,
+    mentes: (urlap) => {
+      const url = urlap.elements.url.value.trim().replace(/\/+$/, '');
+      const jo = !url || /^https:\/\//.test(url) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/.test(url);
+      if (!jo) { urlap.elements.url.setCustomValidity('https:// kezdetű cím kell.'); urlap.elements.url.reportValidity(); return false; }
+      ment(WS_SZERVER_KULCS, { url, jelszo: urlap.elements.jelszo.value });
+      if (utana) setTimeout(() => utana(), 0);
+      return true;
+    },
+  });
+}
+
+async function wsKeres(ut, init, idoKorlat) {
+  const cim = wsCim();
+  const b = wsBeallitas();
+  const megszakit = new AbortController();
+  const idozito = setTimeout(() => megszakit.abort(), idoKorlat);
+  try {
+    const v = await fetch(`${cim}${ut}`, {
+      ...init, signal: megszakit.signal,
+      headers: { ...(init.headers ?? {}), ...(b.jelszo ? { Authorization: `Bearer ${b.jelszo}` } : {}) },
+    });
+    const adat = await v.json().catch(() => ({ hiba: `Váratlan válasz a szervertől (HTTP ${v.status}).` }));
+    if (!v.ok || adat.hiba) {
+      throw new Error(`${adat.hiba ?? `HTTP ${v.status}`}${v.status === 401 ? ' Ellenőrizd a jelszót (Kapcsolat beállítása).' : ''}`);
+    }
+    return adat;
+  } catch (err) {
+    if (err.name === 'AbortError') throw new Error('Túl sokáig tartott, próbáld újra.');
+    if (err instanceof TypeError) throw new Error(`Nem sikerült elérni a szervert (${cim}). Nézd meg a címet a Kapcsolat beállításánál, és hogy van-e internet.`);
+    throw err;
+  } finally {
+    clearTimeout(idozito);
+  }
+}
+
+async function wsPdfFeltoltes(fajl) {
+  const hol = $('ws-pdf-allapot');
+  if (!fajl || ws.fut) return;
+  if (fajl.type !== 'application/pdf' && !/\.pdf$/i.test(fajl.name)) { hol.innerHTML = '<p class="error">Csak PDF fájl tölthető fel.</p>'; return; }
+  if (fajl.size > WS_MAX_PDF) { hol.innerHTML = '<p class="error">A PDF legfeljebb 10 MB lehet.</p>'; return; }
+  if (!wsCim()) { wsBeallitasAblak(() => wsPdfFeltoltes(fajl)); return; }
+  if (ws.tetelek.length) {
+    const v = await kerdes({
+      cim: 'Új PDF beolvasása',
+      szoveg: `A mostani lista (${ws.tetelek.length} tétel) és az eredmény helyére az új PDF tételei kerülnek.`,
+      gombok: [{ felirat: 'Beolvasás', ertek: 'igen', stilus: 'fo' }, { felirat: 'Mégse', ertek: 'nem', stilus: 'masodlagos' }],
+    });
+    if (v !== 'igen') return;
+  }
+  ws.fut = true;
+  $('ws-pdf').disabled = true;
+  hol.innerHTML = wsToltes(`${fajl.name} feldolgozása… (általában 10–40 másodperc)`);
+  try {
+    const fd = new FormData();
+    fd.append('pdf', new File([fajl], fajl.name, { type: 'application/pdf' }));
+    const adat = await wsKeres('/pdf-tetelek', { method: 'POST', body: fd }, 180000);
+    Object.assign(ws, {
+      tetelek: tetelekBeolvasasa(adat.items), netto: Boolean(adat.pricesAreNet), aiNetto: Boolean(adat.pricesAreNet),
+      szallito: String(adat.supplierName ?? ''), fajl: fajl.name, eredmeny: null, elavult: false, hibas: [],
+    });
+    wsMentes();
+    hol.innerHTML = ws.tetelek.length
+      ? `<p class="ok-szoveg">${ws.tetelek.length} tétel beolvasva. Nézd át, javítsd, ha kell, aztán keresd meg a legolcsóbb árakat.</p>`
+      : '<p class="warn">A PDF-ben nem talált megvásárolható tételt. Ha szkennelt vagy nagyon kusza a PDF, próbáld erősebb modellel (ANTHROPIC_MODEL), vagy vedd fel a sorokat kézzel.</p>';
+    wsMegjelenit();
+  } catch (err) {
+    hol.innerHTML = `<p class="error">${escape(err.message)}</p>`;
+  } finally {
+    ws.fut = false;
+    $('ws-pdf').disabled = false;
+    $('ws-pdf').value = '';
+  }
+}
+
+function wsEredetiSzoveg(t) {
+  return t.rawUnitPrice > 0 ? `PDF-ben: ${ft.format(Math.round(t.rawUnitPrice * 100) / 100)} Ft ${ws.netto ? 'nettó' : 'bruttó'}` : '';
+}
+
+function wsTetelekHtml() {
+  if (!ws.tetelek.length) {
+    return ws.fajl ? `<div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="ws-uj-sor" data-ikon="plusz">Sor hozzáadása</button></div>` : '';
+  }
+  const hibas = new Set(ws.hibas);
+  const sorok = ws.tetelek.map((t) => `<tr data-ws-id="${escape(t.id)}"${hibas.has(t.id) ? ' class="ws-hibas"' : ''}>
+      <td class="ws-teljes ws-nev-cella" data-cim="Megnevezés"><input data-ws-mezo="name" value="${escape(t.name)}" aria-label="Megnevezés" autocomplete="off"></td>
+      <td data-cim="Cikkszám"><input data-ws-mezo="sku" value="${escape(t.sku)}" aria-label="Cikkszám" autocomplete="off"></td>
+      <td class="ws-szam" data-cim="Mennyiség"><input data-ws-mezo="quantity" type="text" inputmode="decimal" value="${escape(String(t.quantity).replace('.', ','))}" aria-label="Mennyiség" autocomplete="off"></td>
+      <td data-cim="Egység"><input data-ws-mezo="unit" value="${escape(t.unit)}" aria-label="Egység" autocomplete="off"></td>
+      <td class="ws-szam" data-cim="Bruttó egységár (Ft)"><input data-ws-mezo="shopUnitPrice" ${FT_MEZO} value="${t.shopUnitPrice ? ezres(t.shopUnitPrice) : ''}" aria-label="Bruttó bolti egységár (Ft)"><span class="ws-eredeti">${escape(wsEredetiSzoveg(t))}</span></td>
+      <td class="ws-torol-cella"><button type="button" class="kicsi button ws-torol" data-ws-torol aria-label="Sor törlése: ${escape(t.name || 'üres sor')}" title="Sor törlése">×</button></td>
+    </tr>`).join('');
+  return `<div class="ws-fej">
+      <div><strong>${escape(ws.szallito || 'Kiolvasott tételek')}</strong> <span class="muted">${ws.tetelek.length} tétel${ws.fajl ? ` · ${escape(ws.fajl)}` : ''}</span></div>
+      <label class="check"><input type="checkbox" id="ws-netto"${ws.netto ? ' checked' : ''}><span>A PDF árai nettók (+27% ÁFA)</span></label>
+    </div>
+    ${ws.aiNetto === null ? '' : `<p class="megj" style="margin-top:0">Az AI szerint a PDF árai ${ws.aiNetto ? 'nettók' : 'bruttók'}. Átkapcsoláskor a bruttó ár a PDF-ben álló eredeti árból számolódik újra.</p>`}
+    <div class="ws-reszp"><table class="ws-tabla">
+      <thead><tr><th>Megnevezés</th><th class="ws-o-cikk">Cikkszám</th><th class="num ws-o-menny">Menny.</th><th class="ws-o-egys">Egység</th><th class="num ws-o-ar">Bruttó egységár (Ft)</th><th class="ws-o-torol"><span class="vh">Törlés</span></th></tr></thead>
+      <tbody>${sorok}</tbody>
+    </table></div>
+    <div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="ws-uj-sor" data-ikon="plusz">Sor hozzáadása</button>
+      <button type="button" class="kicsi button" id="ws-lista-torol">Lista törlése</button></div>`;
+}
+
+function wsKulonbseg(r) {
+  if (r.status === 'not_found') return '–';
+  const d = Number(r.unitDifference) || 0;
+  if (d === 0) return 'ugyanannyi';
+  return `${ft.format(Math.abs(d))} Ft-tal ${d > 0 ? 'olcsóbb' : 'drágább'}`;
+}
+
+function wsAjanlatHtml(o) {
+  const link = biztonsagosLink(o.link);
+  const nev = escape(o.source);
+  return `${link ? `<a href="${escape(link)}" target="_blank" rel="noopener noreferrer">${nev}</a>` : nev}`;
+}
+
+function wsEredmenyHtml() {
+  const e = ws.eredmeny;
+  if (!e?.results?.length) return '';
+  const o = eredmenyOsszesites(e.results);
+  const sorok = e.results.map((r) => {
+    const t = r.item ?? {};
+    const c = r.cheapestOffer;
+    const top = (r.topOffers ?? []).length > 1 ? `<details><summary>Top ${r.topOffers.length} találat</summary><ol>${r.topOffers.map((x) => `<li>${wsAjanlatHtml(x)} – <b>${penz(x.price)}</b><span class="ws-termek">${escape(x.title)}</span></li>`).join('')}</ol></details>` : '';
+    const bolt = c
+      ? `<span class="ws-bolt">${wsAjanlatHtml(c)}</span> · <b>${penz(c.price)}</b><span class="ws-termek">${escape(c.title)}</span>${top}`
+      : '<span class="muted">Nincs megbízható találat</span>';
+    return `<tr class="${r.status === 'cheaper_online' ? 'ws-olcsobb' : ''}">
+      <td class="ws-teljes" data-cim="Tétel"><b>${escape(t.name ?? '')}</b>${t.sku ? `<span class="ws-termek">Cikkszám: ${escape(t.sku)}</span>` : ''}</td>
+      <td class="num" data-cim="Mennyiség">${ft.format(Number(t.quantity) || 0)} ${escape(t.unit ?? '')}</td>
+      <td class="num" data-cim="Bolti egységár">${penz(t.shopUnitPrice)}</td>
+      <td class="ws-teljes" data-cim="Legolcsóbb webshop">${bolt}</td>
+      <td class="num ws-kul" data-cim="Egységár-különbség">${wsKulonbseg(r)}</td>
+      <td class="num ws-megt" data-cim="Megtakarítás a tételen">${r.totalSavings > 0 ? penz(r.totalSavings) : '–'}</td>
+    </tr>`;
+  }).join('');
+  const datum = e.datum ? new Date(e.datum).toLocaleString('hu-HU', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  return `<h2 id="ws-cim-3"><span class="ws-lepes">3</span>Eredmény</h2>
+    ${ws.elavult ? '<p class="warn">A lista azóta módosult. A friss eredményhez keress újra.</p>' : ''}
+    <p>Online olcsóbb: <b class="ok-szoveg">${o.olcsobbDb} tétel</b> · a bolt a jobb: <b>${o.boltJobbDb}</b> · nincs találat: <b>${o.nincsDb}</b>${datum ? ` <span class="muted">(${escape(datum)})</span>` : ''}</p>
+    <div class="ws-reszp"><table class="ws-eredmeny-tabla">
+      <thead><tr><th>Tétel</th><th class="num">Mennyiség</th><th class="num">Bolti egységár</th><th class="ws-o-bolt">Legolcsóbb webshop</th><th class="num">Egységár-különbség</th><th class="num">Megtakarítás</th></tr></thead>
+      <tbody>${sorok}</tbody>
+      <tfoot><tr><td colspan="5">Összes megtakarítható összeg</td><td class="num ws-megt">${penz(e.grandTotalSavings ?? o.grandTotalSavings)}</td></tr></tfoot>
+    </table></div>
+    <p class="megj">A webshop-árak a Google Shopping találatai, szállítási díj nélkül; az irreálisan olcsó vagy drága (más kiszerelésű) találatokat az app kiszűri. Vásárlás előtt a linken ellenőrizd, hogy pontosan ugyanaz a termék-e.</p>`;
+}
+
+function wsMegjelenit() {
+  $('ws-tetelek').innerHTML = wsTetelekHtml();
+  $('ws-kereses').hidden = !ws.tetelek.length;
+  const eredmeny = wsEredmenyHtml();
+  $('ws-eredmeny').innerHTML = eredmeny;
+  $('ws-eredmeny').hidden = !eredmeny;
+}
+
+function wsModosult() {
+  if (ws.eredmeny && !ws.elavult) {
+    ws.elavult = true;
+    $('ws-eredmeny').innerHTML = wsEredmenyHtml();
+  }
+  wsMentes();
+}
+
+async function wsOsszehasonlitas() {
+  if (ws.fut) return;
+  const hol = $('ws-kereses-allapot');
+  const { items, hibak } = kuldhetoTetelek(ws.tetelek);
+  ws.hibas = hibak.map((i) => ws.tetelek[i].id);
+  if (hibak.length) {
+    $('ws-tetelek').innerHTML = wsTetelekHtml();
+    hol.innerHTML = `<p class="error">${hibak.length} sor hiányos (megnevezés, mennyiség vagy bruttó ár nélkül) – pirossal jelölve. Javítsd vagy töröld őket.</p>`;
+    return;
+  }
+  if (!items.length) return;
+  if (!wsCim()) { wsBeallitasAblak(wsOsszehasonlitas); return; }
+  const gomb = $('ws-keres');
+  ws.fut = true;
+  gomb.disabled = true;
+  $('ws-tetelek').innerHTML = wsTetelekHtml();
+  const results = [];
+  try {
+    for (const darab of reszletek(items)) {
+      hol.innerHTML = wsToltes(`Keresés a webshopokban: ${results.length} / ${items.length} tétel…`, results.length / items.length);
+      const adat = await wsKeres('/ar-osszehasonlitas', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: darab }),
+      }, 120000);
+      results.push(...(adat.results ?? []));
+    }
+    ws.eredmeny = { results, grandTotalSavings: eredmenyOsszesites(results).grandTotalSavings, datum: new Date().toISOString() };
+    ws.elavult = false;
+    wsMentes();
+    hol.innerHTML = '';
+    wsMegjelenit();
+    $('ws-eredmeny').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    hol.innerHTML = `<p class="error">${escape(err.message)}</p>`;
+  } finally {
+    ws.fut = false;
+    gomb.disabled = false;
+  }
+}
+
+function wsInit() {
+  const mentett = betoltMentett(WS_KULCS);
+  if (mentett && Array.isArray(mentett.tetelek)) {
+    Object.assign(ws, {
+      szallito: String(mentett.szallito ?? ''), fajl: String(mentett.fajl ?? ''), netto: Boolean(mentett.netto),
+      aiNetto: typeof mentett.aiNetto === 'boolean' ? mentett.aiNetto : null,
+      tetelek: mentett.tetelek.filter((t) => t && typeof t.id === 'string'),
+      eredmeny: mentett.eredmeny && Array.isArray(mentett.eredmeny.results) ? mentett.eredmeny : null,
+      elavult: Boolean(mentett.elavult),
+    });
+  }
+  wsMegjelenit();
+  $('ws-beallitas').addEventListener('click', () => wsBeallitasAblak());
+  $('ws-pdf').addEventListener('change', (ev) => wsPdfFeltoltes(ev.target.files?.[0]));
+  $('ws-keres').addEventListener('click', wsOsszehasonlitas);
+  document.addEventListener('click', (ev) => { if (ev.target.closest('[data-ws-nyit]')) nezetValtas('webshop'); });
+  const tabla = $('ws-tetelek');
+  tabla.addEventListener('input', (ev) => {
+    const el = ev.target.closest('[data-ws-mezo]');
+    const sor = el?.closest('tr[data-ws-id]');
+    const i = sor ? ws.tetelek.findIndex((t) => t.id === sor.dataset.wsId) : -1;
+    if (i < 0) return;
+    const mezo = el.dataset.wsMezo;
+    const t = ws.tetelek[i];
+    if (mezo === 'shopUnitPrice') {
+      ws.tetelek[i] = bruttoKezi(t, el.value, ws.netto);
+      sor.querySelector('.ws-eredeti').textContent = wsEredetiSzoveg(ws.tetelek[i]);
+    } else if (mezo === 'quantity') {
+      ws.tetelek[i] = { ...t, quantity: ftSzam(el.value) };
+    } else {
+      ws.tetelek[i] = { ...t, [mezo]: el.value };
+    }
+    if (ws.hibas.includes(t.id)) { ws.hibas = ws.hibas.filter((x) => x !== t.id); sor.classList.remove('ws-hibas'); }
+    wsModosult();
+  });
+  tabla.addEventListener('change', (ev) => {
+    if (ev.target.id !== 'ws-netto') return;
+    ws.netto = ev.target.checked;
+    ws.tetelek = afaValtas(ws.tetelek, ws.netto);
+    $('ws-tetelek').innerHTML = wsTetelekHtml();
+    wsModosult();
+  });
+  tabla.addEventListener('click', async (ev) => {
+    const torol = ev.target.closest('[data-ws-torol]');
+    if (torol) {
+      const id = torol.closest('tr[data-ws-id]')?.dataset.wsId;
+      ws.tetelek = ws.tetelek.filter((t) => t.id !== id);
+      ws.hibas = ws.hibas.filter((x) => x !== id);
+      $('ws-tetelek').innerHTML = wsTetelekHtml();
+      $('ws-kereses').hidden = !ws.tetelek.length;
+      wsModosult();
+      return;
+    }
+    if (ev.target.closest('#ws-uj-sor')) {
+      const uj = { id: ujWsId(), name: '', sku: '', quantity: 1, unit: 'db', rawUnitPrice: null, shopUnitPrice: 0 };
+      ws.tetelek.push(uj);
+      $('ws-tetelek').innerHTML = wsTetelekHtml();
+      $('ws-kereses').hidden = false;
+      tabla.querySelector(`tr[data-ws-id="${uj.id}"] [data-ws-mezo="name"]`)?.focus();
+      wsModosult();
+      return;
+    }
+    if (ev.target.closest('#ws-lista-torol')) {
+      const v = await kerdes({
+        cim: 'Lista törlése',
+        szoveg: 'A kiolvasott tételek és az összehasonlítás eredménye törlődik.',
+        gombok: [{ felirat: 'Törlés', ertek: 'igen', stilus: 'fo' }, { felirat: 'Mégse', ertek: 'nem', stilus: 'masodlagos' }],
+      });
+      if (v !== 'igen') return;
+      Object.assign(ws, { szallito: '', fajl: '', netto: false, aiNetto: null, tetelek: [], eredmeny: null, elavult: false, hibas: [] });
+      $('ws-pdf-allapot').innerHTML = '';
+      $('ws-kereses-allapot').innerHTML = '';
+      wsMentes();
+      wsMegjelenit();
+    }
   });
 }
 
@@ -7149,6 +7460,7 @@ async function inditBelso() {
   megjelenitAjanlatok();
   listakCsukasa();
   kozosInit();
+  wsInit();
   document.addEventListener('click', (ev) => {
     const g = ev.target.closest('.tobb-gomb');
     if (g) listaAllitas(g.dataset.lista, g.getAttribute('aria-expanded') === 'true');
