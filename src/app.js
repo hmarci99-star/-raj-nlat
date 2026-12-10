@@ -2935,11 +2935,12 @@ async function naptarNezetFrissites(googleBetoltes = false) {
     if (e.forras === 'ajanlat' && e.kezdesIdo && e.munkanapok?.[0] === valasztott) {
       ido = e.napok > 1 ? `${e.kezdesIdo}-tól\n1. nap / ${e.napok}` : e.kezdesIdo;
     }
-    // a kivitelezést a narancs szín jelzi, a „Kivitelezés – ” előtag itt felesleges (a Google Naptárban marad)
+    // a kivitelezést a narancs szín jelzi, a „Kivitelezés – ” előtag itt felesleges (a Google Naptárban marad);
+    // az „Elfogadva” címke is, hiszen kivitelezés csak elfogadott ajánlatból lesz (a „Kész” látszik)
     const kiv = (e.forras === 'ajanlat' && e.tipus === 'kivitelezes') || e.feladatTipus === 'kivitelezes';
     const cimSzoveg = kiv ? String(e.summary ?? '').replace(/^Kivitelezés\s*[–-]\s*/, '') : e.summary;
     const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(cimSzoveg || '(nincs cím)')}
-      ${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}${e.forras === 'ajanlat' ? allapotCimke(e.allapot) : ''}</span>`;
+      ${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}${e.forras === 'ajanlat' && !(kiv && e.allapot !== 'kesz') ? allapotCimke(e.allapot) : ''}</span>`;
     if (e.forras === 'feladat') {
       return `<li><button type="button" class="naptar-esemeny feladat${e.feladatTipus === 'kivitelezes' ? ' kivitelezes' : ''}${e.kesz ? ' kesz' : ''}" data-feladat-szerk="${escape(e.feladatId)}" title="${e.feladatTipus === 'kivitelezes' ? 'Kivitelezés szerkesztése' : 'Feladat szerkesztése'}">${belso}</button></li>`;
     }
