@@ -289,6 +289,12 @@ function ugyfelTipusAllit(tipus) {
   frissit();
 }
 
+// Az ügyfélsáv alapból csukva (az adatok az Új ajánlat ablakban már megvannak); a fejére koppintva nyílik.
+function ugyfelSavNyitas(nyitva) {
+  $('ugyfel-sav').classList.toggle('nyitva', nyitva);
+  $('us-fej').setAttribute('aria-expanded', String(nyitva));
+}
+
 function ugyfelSavFrissites() {
   b2bFelulet();
   anyagModFelulet();
@@ -296,7 +302,11 @@ function ugyfelSavFrissites() {
     const v = adatokForm.elements[el.dataset.tukor]?.value ?? '';
     if (el !== document.activeElement && el.value !== v) el.value = v;
   }
-  const a = olvasAdatok().ajanlat;
+  const d = olvasAdatok();
+  const a = d.ajanlat;
+  // a csukott fej: név · munka, alatta cím · típus (ha nincs név, a sáv nyitva indul – lásd ugyfelSavNyitas)
+  $('us-fej-nev').innerHTML = `${escape(d.ugyfel.nev || 'Ügyfél megadása')}${a.munkaNev ? `<span class="muted"> · ${escape(a.munkaNev)}</span>` : ''}`;
+  kiir('us-fej-al', [d.ugyfel.cim || 'nincs cím', a.ugyfelTipus === 'b2b' ? 'B2B céges' : 'lakossági', a.anyagMod === 'munkadij' ? 'csak munkadíj' : 'anyaggal együtt'].join(' · '));
   const db = fotoIdk(a.fotok).length + (a.jegyzet ? 1 : 0);
   $('jegyzet-db').hidden = !db;
   $('jegyzet-db').textContent = String(db);
@@ -410,6 +420,7 @@ function ugyfelSavInit() {
     const el = ev.target.closest('[data-tukor]');
     if (el) adatMezoIras(el.dataset.tukor, el.value);
   });
+  $('us-fej').addEventListener('click', () => ugyfelSavNyitas(!$('ugyfel-sav').classList.contains('nyitva')));
   $('ugyfel-sav').addEventListener('click', (ev) => {
     const g = ev.target.closest('[data-ugyfel-tipus]');
     if (g) ugyfelTipusAllit(g.dataset.ugyfelTipus);
@@ -4258,6 +4269,7 @@ function munkaBetoltesBelso(adat, id) {
     megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', munkaNev: '', jegyzet: '', fotok: '', anyagKuldve: '', becsultNap: '', ugyfelTipus: 'lakossagi', b2bAnyagKezeles: '', anyagMod: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
+  ugyfelSavNyitas(!ugyfel.nev); // név nélkül nyitva (ott kell kitölteni), különben csukva
   $('bolt-valasz').value = '';
   $('eredmeny-bolti').innerHTML = feltoltesAllapotHtml('bolti');
   $('eredmeny-kedvezmenyes').innerHTML = feltoltesAllapotHtml('kedvezmenyes');

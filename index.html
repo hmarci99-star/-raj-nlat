@@ -1380,6 +1380,19 @@
     .ak-kuldve.regi { color: var(--accent); }
     /* ---- 3. fázis: Projekt (1. lépés) ---- */
     .ugyfel-sav { display: grid; gap: 8px; padding: 12px; margin-bottom: 10px; }
+    .us-tartalom { display: grid; gap: 8px; }
+    .ugyfel-sav:not(.nyitva) .us-tartalom { display: none; }
+    .us-fej { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 2px 4px; border: 0; background: none;
+      color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .us-fej-szoveg { display: grid; gap: 1px; flex: 1; min-width: 0; }
+    .us-fej-szoveg > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .us-fej-szoveg b { font-size: 1rem; }
+    .us-fej-szoveg b .muted { font-weight: 400; }
+    .us-fej-szoveg .muted { font-size: .82rem; }
+    .us-fej-nyil { flex: none; width: 9px; height: 9px; margin: 0 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg) translate(-2px, -2px); transition: transform .15s; }
+    .ugyfel-sav.nyitva .us-fej-nyil { transform: rotate(225deg) translate(-2px, -2px); }
+    .ugyfel-sav.nyitva .us-fej { padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
     .us-ket { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .us-mezo { display: grid; gap: 2px; min-width: 0; }
     .us-mezo > span { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -1692,6 +1705,11 @@
   <div class="nezet" id="nezet-projekt">
     <h2 class="vh">Projekt</h2>
     <section class="kartya ugyfel-sav" id="ugyfel-sav" aria-label="Ügyfél és munka">
+      <!-- alapból csukva: egy sor összefoglaló (név · munka, alatta cím · típus); rákoppintva nyílik -->
+      <button type="button" class="us-fej" id="us-fej" aria-expanded="false" aria-controls="us-tartalom">
+        <span class="us-fej-szoveg"><b id="us-fej-nev"></b><span class="muted" id="us-fej-al"></span></span>
+        <span class="us-fej-nyil" aria-hidden="true"></span></button>
+      <div class="us-tartalom" id="us-tartalom">
       <div class="szegmens ugyfel-tipus" role="group" aria-label="Megrendelő típusa">
         <button type="button" data-ugyfel-tipus="lakossagi" aria-pressed="true">Lakossági</button>
         <button type="button" data-ugyfel-tipus="b2b" aria-pressed="false">B2B Céges</button>
@@ -1713,6 +1731,7 @@
       <div class="us-gombok">
         <button type="button" class="kicsi button" data-sablonok data-ikon="dokumentum">Sablonok</button>
         <button type="button" class="kicsi button" id="jegyzet-gomb" data-ikon="ceruza">Fotó, jegyzet<span class="us-db" id="jegyzet-db" hidden></span></button>
+      </div>
       </div>
       <input type="hidden" form="adatok" name="ajanlat.jegyzet">
       <input type="hidden" form="adatok" name="ajanlat.fotok">
@@ -2240,6 +2259,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=673849a274"></script>
+<script type="module" src="dist/app.js?v=89d672146a"></script>
 </body>
 </html>
