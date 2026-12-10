@@ -60,3 +60,27 @@ test('Kezdőlap: a hét többi napjának feladatai (napok = 7), a nap a mikor', 
   assert.deepEqual(kozeliFeladatok(l, '2026-12-03', 7).map((f) => `${f.id}:${f.mikor}`), ['k1:2026-12-06', 'k2:2026-12-10']);
   assert.deepEqual(kozeliFeladatok(l, '2026-12-03').map((f) => f.id), []);
 });
+
+test('kivitelezés típusú bejegyzés: narancs jel, több munkanap hétvége nélkül, Google-ben egész napos', async () => {
+  const { feladatNapjai, kivitelezesFeladat } = await import('../src/feladatok.js');
+  // 2026-12-10 csütörtök: 3 munkanap = csüt, pént, hétfő
+  const f = { id: 'k', nev: 'Molnár Eszter WC javítás', datum: '2026-12-10', ido: '08:00', tipus: 'kivitelezes', napok: 3 };
+  assert.ok(kivitelezesFeladat(f));
+  assert.deepEqual(feladatNapjai(f), ['2026-12-10', '2026-12-11', '2026-12-14']);
+  const e = feladatEsemeny(f);
+  assert.equal(e.summary, 'Kivitelezés – Molnár Eszter WC javítás');
+  assert.deepEqual([e.start, e.end], [{ date: '2026-12-10' }, { date: '2026-12-15' }]);
+  assert.match(e.description, /Kezdés: 08:00/);
+  const app = feladatNaptarEsemenyek([f]);
+  assert.deepEqual(app.map((x) => [x.id, x.feladatTipus, x.napSzam, x.start.dateTime]), [
+    ['feladat-k-1', 'kivitelezes', 1, '2026-12-10T08:00:00'], ['feladat-k-2', 'kivitelezes', 2, '2026-12-11T08:00:00'], ['feladat-k-3', 'kivitelezes', 3, '2026-12-14T08:00:00']]);
+  // futás közben nem lejárt, hanem mai
+  assert.deepEqual(kozeliFeladatok([f], '2026-12-11').map((x) => x.mikor), ['ma']);
+  assert.deepEqual(kozeliFeladatok([f], '2026-12-15').map((x) => x.mikor), ['lejart']);
+  // egynapos kivitelezés: egy esemény, a sima feladat változatlan
+  assert.equal(feladatNaptarEsemenyek([{ ...f, napok: 1 }]).length, 1);
+  const sima = feladatNaptarEsemenyek([{ id: 's', nev: 'Anyag', datum: '2026-12-10' }])[0];
+  assert.deepEqual([sima.id, sima.feladatTipus, sima.summary], ['feladat-s', 'feladat', 'Anyag']);
+  // ha a név már „Kivitelezés…”-sel kezdődik, nem duplázza
+  assert.equal(feladatEsemeny({ ...f, nev: 'Kivitelezés Kiss' }).summary, 'Kivitelezés Kiss');
+});

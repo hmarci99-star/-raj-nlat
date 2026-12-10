@@ -2,14 +2,27 @@
 // Megjelennek a Kezdőlapon (lejárt, ma, holnap), az app naptárában és – ha csatlakoztatva van – a Google Naptárban.
 // Tiszta függvények.
 
+import { munkanapok } from './ajanlatok.js';
+
 const kovNap = (iso, n = 1) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
-// feladat: { id, nev, datum: 'ÉÉÉÉ-HH-NN', ido?: 'ÓÓ:PP', perc?: 60, megjegyzes?, kesz?: bool, naptarEsemeny? }
+// Kivitelezés típusú bejegyzés (ajánlat nélküli munka): narancssárgán látszik, és több munkanapos is lehet.
+export const kivitelezesFeladat = (f) => f?.tipus === 'kivitelezes';
+// A bejegyzés munkanapjai (hétvége nélkül); a sima feladat egynapos.
+export const feladatNapjai = (f) => (kivitelezesFeladat(f) && Number(f.napok) > 1 ? munkanapok(f.datum, f.napok) : [f.datum]);
+
+// feladat: { id, nev, datum: 'ÉÉÉÉ-HH-NN', ido?: 'ÓÓ:PP', perc?: 60, megjegyzes?, kesz?: bool, naptarEsemeny?,
+//   tipus?: 'kivitelezes', napok?: munkanapok száma (csak kivitelezésnél) }
 // A naptárhoz (app és Google) eseményként: időponttal órára, anélkül egész napos.
+// A több napos kivitelezés a Google-ben egész napos, az első naptól az utolsó munkanapig (a kezdés a leírásba kerül).
 export function feladatEsemeny(f) {
   const ido = /^\d{2}:\d{2}$/.test(f.ido ?? '') ? f.ido : '';
+  const napjai = feladatNapjai(f);
   let start; let end;
-  if (ido) {
+  if (napjai.length > 1) {
+    start = { date: f.datum };
+    end = { date: kovNap(napjai.at(-1)) };
+  } else if (ido) {
     const kezd = new Date(`${f.datum}T${ido}:00Z`);
     const vege = new Date(kezd.getTime() + (Number(f.perc) > 0 ? Number(f.perc) : 60) * 60000);
     const s = (d) => d.toISOString().slice(0, 19);
@@ -20,8 +33,8 @@ export function feladatEsemeny(f) {
     end = { date: kovNap(f.datum) };
   }
   return {
-    summary: `${f.kesz ? '✓ ' : ''}${f.nev}`,
-    description: f.megjegyzes || '',
+    summary: `${f.kesz ? '✓ ' : ''}${kivitelezesFeladat(f) && !/^kivitelez/i.test(f.nev) ? 'Kivitelezés – ' : ''}${f.nev}`,
+    description: [napjai.length > 1 && ido && `Kezdés: ${ido}`, napjai.length > 1 && `${napjai.length} munkanap`, f.megjegyzes].filter(Boolean).join('\n'),
     start,
     end,
     extendedProperties: { private: { arajanlatFeladat: String(f.id) } },
@@ -29,11 +42,17 @@ export function feladatEsemeny(f) {
 }
 
 // Az app naptárába (a többi eseménnyel azonos formában).
-export const feladatNaptarEsemenyek = (feladatok) => feladatok.filter((f) => f.datum).map((f) => {
-  const e = feladatEsemeny(f);
-  // az app naptára helyi időként kezeli a dátumot (az időzóna csak a Google-nek kell)
-  const helyi = (x) => (x.dateTime ? { dateTime: x.dateTime } : x);
-  return { ...e, start: helyi(e.start), end: helyi(e.end), id: `feladat-${f.id}`, forras: 'feladat', feladatId: f.id, kesz: Boolean(f.kesz) };
+// A több napos kivitelezés munkanaponként külön esemény (a hétvége kimarad), mindegyiken a kezdés időpontjával.
+export const feladatNaptarEsemenyek = (feladatok) => feladatok.filter((f) => f.datum).flatMap((f) => {
+  const napjai = feladatNapjai(f);
+  const tobb = napjai.length > 1;
+  return napjai.map((nap, i) => {
+    const e = feladatEsemeny(tobb ? { ...f, datum: nap, napok: 1 } : f);
+    // az app naptára helyi időként kezeli a dátumot (az időzóna csak a Google-nek kell)
+    const helyi = (x) => (x.dateTime ? { dateTime: x.dateTime } : x);
+    return { ...e, start: helyi(e.start), end: helyi(e.end), id: tobb ? `feladat-${f.id}-${i + 1}` : `feladat-${f.id}`, forras: 'feladat', feladatId: f.id,
+      kesz: Boolean(f.kesz), feladatTipus: kivitelezesFeladat(f) ? 'kivitelezes' : 'feladat', ...(tobb ? { napSzam: i + 1, napok: napjai.length } : {}) };
+  });
 });
 
 // A Kezdőlapra: a nem kész feladatok közül a lejártak, a maiak, a holnapiak (és napok > 1 esetén a későbbiek), időrendben.
@@ -43,7 +62,9 @@ export function kozeliFeladatok(feladatok, ma, napok = 1) {
   const utolso = kovNap(ma, Math.max(1, napok));
   return feladatok
     .filter((f) => !f.kesz && f.datum && f.datum <= utolso)
-    .map((f) => ({ ...f, mikor: f.datum < ma ? 'lejart' : f.datum === ma ? 'ma' : f.datum === holnap ? 'holnap' : f.datum }))
+    // a több napos kivitelezés a futása alatt a mai napnál látszik (nem lejárt, amíg az utolsó napja el nem múlt)
+    .map((f) => { const vege = feladatNapjai(f).at(-1); return f.datum < ma && vege >= ma ? { ...f, mikor: 'ma' } : f; })
+    .map((f) => (f.mikor ? f : { ...f, mikor: f.datum < ma ? 'lejart' : f.datum === ma ? 'ma' : f.datum === holnap ? 'holnap' : f.datum }))
     .sort((a, b) => a.datum.localeCompare(b.datum) || String(a.ido || '99').localeCompare(String(b.ido || '99')));
 }
 

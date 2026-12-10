@@ -701,7 +701,7 @@
       padding: 6px 8px; border-radius: 8px; background: var(--elem); border: 1px solid transparent; color: var(--text); font: inherit; }
     button.naptar-esemeny { cursor: pointer; }
     button.naptar-esemeny:hover { border-color: var(--accent); }
-    .naptar-esemeny .naptar-ido { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+    .naptar-esemeny .naptar-ido { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; white-space: pre-line; line-height: 1.35; }
     .naptar-esemeny .naptar-cim { min-width: 0; overflow-wrap: anywhere; }
     .naptar-esemeny .naptar-hely { display: block; color: var(--muted); font-size: .8rem; }
     .naptar-esemeny.sajat { border-left: 3px solid var(--accent); }
@@ -725,6 +725,9 @@
     .nn-jel.feladat { background: var(--text); opacity: .7; }
     .naptar-esemeny.feladat { border-left: 3px solid var(--muted); }
     .naptar-esemeny.feladat.kesz .naptar-cim { text-decoration: line-through; opacity: .6; }
+    .naptar-esemeny.feladat.kivitelezes { border-left-color: var(--accent); }
+    .feladat-kiv { color: var(--accent); font-weight: 600; }
+    .parbeszed .feladat-tipus { display: grid; grid-template-columns: 1fr 1fr; }
     .nn-jel.google { background: var(--muted); opacity: .55; }
     .idoszak-valaszto { max-width: 420px; }
     .idoszak-valaszto > h2 { margin: 0 0 6px; }
@@ -2259,6 +2262,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=89d672146a"></script>
+<script type="module" src="dist/app.js?v=0109ad8a1d"></script>
 </body>
 </html>
