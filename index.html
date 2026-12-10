@@ -484,20 +484,6 @@
     .anyag-alcim .ikon { width: 20px; height: 20px; stroke: var(--muted); fill: none; stroke-width: 2; }
     .ures-utmutato p { margin: 0 0 8px; }
     /* Projekt fejléc: ügyfél neve, címe nagyobban */
-    /* Gyakori kiállások nagy +/– gombokkal */
-    .gyakori { padding: 10px 12px; margin-bottom: 10px; }
-    .gyakori h3 { margin: 0 0 6px; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-    .gyakori-racs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .gyakori-elem { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 6px 2px; border-radius: 10px; border: 1px solid transparent; }
-    .gyakori-elem.van { border-color: var(--accent); background: var(--accent-soft); }
-    .gyakori-fej { display: flex; align-items: center; gap: 5px; max-width: 100%; }
-    .gyakori-elem .ikon { width: 20px; height: 20px; flex: none; stroke: var(--muted); fill: none; stroke-width: 1.7; }
-    .gyakori-nev { min-width: 0; font-size: .88rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .gyakori-elem.van .gyakori-nev { color: var(--accent); }
-    .gyakori-lep { display: flex; align-items: center; }
-    .gyakori-lep button { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 10px; font-size: 1.25rem; line-height: 1; font-weight: 700; }
-    .gyakori-lep output { width: 24px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .gyakori-elem:not(.van) output { color: var(--muted); font-weight: 600; }
     .tovabbi-lehetosegek .actions { margin-top: 8px; }
     .tovabb button { min-width: 50%; }
 
@@ -1286,8 +1272,6 @@
     .csempe.van { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
     .csempe.van .csempe-ikon { color: var(--accent); stroke: var(--accent); }
     .csempe-minusz { background: var(--elem); color: var(--text); }
-    .gyakori-elem.van .ikon { stroke: var(--accent); }
-    .gyakori-elem.van .gyakori-nev { color: var(--text); }
     /* lépésjelző: narancs az aktuális és a kész lépés (zöld csak pénzre / elfogadásra) */
     .lj-pont { border-color: var(--elem); background: var(--elem); }
     .lepesjelzo button + button::before { background: var(--elem); }
@@ -1405,7 +1389,11 @@
     .us-gps .ikon { width: 20px; height: 20px; margin: 0; }
     .us-uzenet { margin: 0; }
     .us-gombok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .ugyfel-tipus { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .ugyfel-tipus, .anyag-mod { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .parbeszed .anyag-mod { margin-bottom: 4px; }
+    .ao-mod .anyag-mod { margin-bottom: 4px; }
+    /* Csak munkadíjas ajánlatnál az Anyag lépés kihagyható: halványan */
+    .lepesjelzo [data-lepes].kihagyva:not([aria-current]) { opacity: .45; }
     .ugyfel-tipus button { min-height: 40px; font-weight: 700; }
     #viz-lista:not(:empty) { margin-top: 10px; }
     .parbeszed .ugyfel-tipus { margin-bottom: 4px; }
@@ -1413,17 +1401,6 @@
     .us-db { margin-left: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--on-accent);
       font-size: .75rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
     .us-db[hidden] { display: none; }
-    .gyakori h3 .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
-    .gyakori-elem { position: relative; padding: 0; border: 0; background: none; }
-    .gy-fo { width: 100%; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 8px 4px;
-      border: 1.5px solid transparent; border-radius: 12px; background: var(--elem); color: var(--text); font: inherit; cursor: pointer; }
-    .gy-fo:active { transform: scale(.97); }
-    .gy-fo .ikon { width: 22px; height: 22px; }
-    .gy-fo output { min-height: 1.1em; font-size: .85rem; font-weight: 800; color: var(--accent); }
-    .gyakori-elem.van .gy-fo { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--elem)); }
-    .gy-minusz { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%;
-      border: 2px solid var(--card); background: var(--elem-hover); color: var(--text); font-size: 1.2rem; font-weight: 800; line-height: 1; cursor: pointer; }
-    .gy-minusz[hidden] { display: none; }
     .jz-fotok { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .jz-fotok:empty { display: none; }
     .jz-foto { position: relative; margin: 0; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--elem); display: grid; place-items: center; }
@@ -1719,6 +1696,10 @@
         <button type="button" data-ugyfel-tipus="lakossagi" aria-pressed="true">Lakossági</button>
         <button type="button" data-ugyfel-tipus="b2b" aria-pressed="false">B2B Céges</button>
       </div>
+      <div class="szegmens anyag-mod" role="group" aria-label="Mit tartalmaz az ajánlat">
+        <button type="button" data-anyag-mod="anyaggal" aria-pressed="true">Anyaggal együtt</button>
+        <button type="button" data-anyag-mod="munkadij" aria-pressed="false">Csak munkadíj</button>
+      </div>
       <div class="us-ket">
         <label class="us-mezo"><span>Ügyfél</span><input data-tukor="ugyfel.nev" autocomplete="off" placeholder="Név"></label>
         <label class="us-mezo"><span>Munka</span><input data-tukor="ajanlat.munkaNev" autocomplete="off" placeholder="Pl. fürdőszoba"></label>
@@ -1737,8 +1718,8 @@
       <input type="hidden" form="adatok" name="ajanlat.fotok">
       <input type="hidden" form="adatok" name="ajanlat.ugyfelTipus" value="lakossagi">
       <input type="hidden" form="adatok" name="ajanlat.b2bAnyagKezeles" value="">
+      <input type="hidden" form="adatok" name="ajanlat.anyagMod" value="">
     </section>
-    <section class="kartya gyakori" id="gyakori" aria-label="Gyakori kiállások"></section>
     <div class="szakasz-racs">
     <form id="projekt" class="nezet">
       <section class="kartya szakasz" data-szakasz="kiallasok">
@@ -1945,6 +1926,7 @@
     <section class="kartya szakasz racs-szeles" data-szakasz="ugyfelajanlat" data-mindig-nyitva>
       <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
       <div class="ao-mod">
+        <div class="szegmens anyag-mod" role="group" aria-label="Mit tartalmaz az ajánlat"><button type="button" data-anyag-mod="anyaggal" aria-pressed="true">Anyaggal együtt</button><button type="button" data-anyag-mod="munkadij" aria-pressed="false">Csak munkadíj</button></div>
         <div class="szegmens" role="group" aria-label="Az ajánlat formája"><button type="button" data-ao-mod="csomag" aria-pressed="false">Csomagáras</button><button type="button" data-ao-mod="teteles" aria-pressed="false">Tételes</button></div>
         <p class="megj megj-marad" id="ao-mod-leiras"></p>
       </div>
@@ -2258,6 +2240,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=c90898b042"></script>
+<script type="module" src="dist/app.js?v=673849a274"></script>
 </body>
 </html>

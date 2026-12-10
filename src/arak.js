@@ -279,7 +279,13 @@ export function boltValaszBeolvasas(text, sorok, mezo = null) {
 // Ügyfélajánlat és belső összesítő adatai.
 // anyagKezelesSzazalek: B2B anyagkezelési felár (pl. 10) – az anyag bolti (ügyfélnek számlázott) összegére jön rá;
 // 0-nál a számítás változatlan.
-export function ajanlat(munkadij, anyagSorok, arak, { anyagKezelesSzazalek = 0 } = {}) {
+// csakMunkadij: az ajánlat csak a munkadíjat tartalmazza – az anyag nem számít bele (sem az összegbe, sem a haszonba);
+// az anyaglista csak leírásként marad meg (anyagLeiras: pl. a munka tartalmának pontjaihoz).
+export function ajanlat(munkadij, anyagSorok, arak, { anyagKezelesSzazalek = 0, csakMunkadij = false } = {}) {
+  if (csakMunkadij) {
+    return { munkadij, anyag: [], anyagBolti: 0, anyagKedvezmenyes: 0, haszon: 0, vegosszeg: munkadij.osszesen,
+      hianyzoBolti: 0, hianyzoKedvezmenyes: 0, anyagKezelesSzazalek: 0, csakMunkadij: true, anyagLeiras: anyagSorok };
+  }
   const kerek = (x) => Math.round(x);
   const felar = Number(anyagKezelesSzazalek) > 0 ? Number(anyagKezelesSzazalek) : 0;
   const anyag = anyagSorok.map((s) => {

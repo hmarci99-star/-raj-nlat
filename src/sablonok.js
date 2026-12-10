@@ -329,6 +329,8 @@ export function megszolitas(nev, mod = 'magazo') {
 const ALAP_GARANCIA = 'Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
 const ALAP_NEM_TARTALMAZ = 'A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás.';
 // B2B (céges) ajánlat alapértelmezett feltételei – ha a vállalkozó saját szöveget adott meg, az az erősebb
+// Csak munkadíjas ajánlat: a Feltételek között az anyagról.
+export const CSAK_MUNKADIJ = 'Az ajánlat kizárólag a munkadíjat tartalmazza; a beépítendő anyagot a megrendelő biztosítja.';
 export const B2B_FIZETES = 'Szerződött B2B partnerek részére 8–15 napos banki átutalás, tételes gépészeti munkalap és fényképes teljesítésigazolás alapján; eseti céges megbízás esetén átadáskor azonnali átutalás.';
 export const B2B_GARANCIA = 'Az elvégzett gépészeti szerelési munkára 12–24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
 export const B2B_ANYAG = 'Kiterjedt nagykereskedelmi partnerkapcsolat révén kedvezményes épületgépészeti anyagbeszerzés (+10% kezelési költséggel), vagy a megbízó által biztosított anyagok beépítése.';
@@ -412,7 +414,8 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const egysegBolti = (s) => (Number.isFinite(s.bolti) ? Math.round(s.bolti * kezeles) : s.bolti);
   const ervenyes = hozzaadNap(aj.datum, aj.ervenyesNap);
   const hely = u.munkaHelye || u.cim;
-  const javaslatok = munkaJavaslatok(a.anyag);
+  // csak munkadíjas ajánlatnál az anyaglista nem része az árnak, de a munka tartalmának leírásához felhasználható
+  const javaslatok = munkaJavaslatok(a.anyagLeiras ?? a.anyag);
   const valasztottMunkak = String(aj.munkaLeiras ?? '').split(',').filter(Boolean);
   const utemek = utemekJavaslattal(munkaUtemek(a.munkadij, opciok), javaslatok, valasztottMunkak);
   // a kiválasztott ajánlat-modulok (szöveges blokkok): ha vannak, ezek adják a munka tartalmát és a bevezető felsorolását
@@ -442,6 +445,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const feltetelek = [
     ['Kezdés', kezdes],
     idotartam && ['Kivitelezési idő', `${idotartam}${utemek.some((x) => x.kod === 'alap') && utemek.some((x) => x.kod === 'szer') ? ', két ütemben (alapszerelés és nyomáspróba a burkolás előtt, szerelvényezés utána)' : ''}.`.replace(/\.\.$/, '.')],
+    a.csakMunkadij && ['Anyag', CSAK_MUNKADIJ],
     fizetes && ['Fizetés', fizetes],
     ['Garancia', garancia],
     ['Nem tartalmazza', v.nemTartalmaz || ALAP_NEM_TARTALMAZ],
@@ -607,7 +611,9 @@ export function ugyfelLevel(a, adatok) {
   const tegez = aj.megszolitas === 'tegezo';
   // Teljes mondatokban, hogy akkor is jól olvasható legyen, ha a levelező (pl. a Gmail app megosztáskor)
   // egy bekezdésbe olvasztja a sorokat; az aláírás egy sorban.
-  const osszegMondat = a.anyagBolti > 0
+  const osszegMondat = a.csakMunkadij
+    ? `Az ajánlat csak a munkadíjat tartalmazza (az anyagot a megrendelő biztosítja), a fizetendő végösszeg ${f(a.vegosszeg)}.`
+    : a.anyagBolti > 0
     ? `A munkadíj ${f(a.munkadij.osszesen)}, az anyag ${f(a.anyagBolti)}, így a fizetendő végösszeg ${f(a.vegosszeg)}.`
     : `A fizetendő végösszeg ${f(a.vegosszeg)}.`;
   const sorok = [

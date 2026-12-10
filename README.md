@@ -82,7 +82,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Küldés:** az Ajánlat oldalon egy fő gomb (alsó sáv: PDF és küldés); a „Csak a PDF letöltése” és az „E-mail írása (PDF nélkül)” a **További lehetőségek** alatt.
 
-**Gyakori kiállások:** a Projekt oldal tetején WC, mosdó, zuhanyzó, kád, mosogató, bojler nagy +/– gombokkal – ugyanazokat a mezőket állítják, mint a Vízszerelési kiállások csempe. A Projekt fejlécében az ügyfél neve nagyobban, alatta a cím és az állapot.
+**Csak munkadíj vagy anyaggal együtt:** az ügyfélsávban (a Lakossági / B2B váltó alatt), az Új ajánlat ablakban és az Ajánlat lépés tetején választható, hogy az ajánlat **anyaggal együtt** vagy **csak a munkadíjat** tartalmazza. Csak munkadíjnál az anyag nem számít bele sem a végösszegbe, sem a haszonba (az alsó sávban „Anyag: –”), a Projekt utáni *Tovább* egyből az Ajánlatra visz (az Anyag lépés halványan, de megnyitható), nincs bolti ár figyelmeztetés, a PDF-ből kimarad az anyag szakasz, a Feltételek közé bekerül: „Az ajánlat kizárólag a munkadíjat tartalmazza; a beépítendő anyagot a megrendelő biztosítja.”, és a levél is ezt írja. Az anyaglista megmarad (pakolólistának és a munka leírásához), visszaváltva az anyag újra beleszámít. A régi ajánlatok anyaggal együtt maradnak. A Gyakori kiállások kártya megszűnt; a kiállások a Vízszerelési kiállások csempén adhatók meg.
 
 **Anyag és árak egy oldalon:** fent az Anyaglista (küldés a boltnak, tételek, alján a plusz tételek), alatta az „Árak a boltból” rész: Bolti árajánlat (PDF feltöltése), Boltok összevetése, Egységárak. Az ajánlat így 3 lépés; a régi „Árak” hivatkozások ide visznek.
 
@@ -194,7 +194,7 @@ Elfogadott (elfogadva, kivitelezés, kész) ajánlatnál az anyaglista kipipálh
 
 Egyetlen, egységes színrendszer (a korábbi választható színtémák – Kék, Narancs, Sárga, Smaragd, Letisztult, Üveg – megszűntek; a régi beállítás magától törlődik):
 
-- **Egy márkaszín, a narancs:** a fő gomb (pl. Új ajánlat, Tovább, PDF és küldés), az aktív menüpont, a lépésjelző, a fejléc alatti vonal és a kiválasztott elem (pl. a Gyakori kiállások közül, aminél a darabszám 0-nál több). A másodlagos gombok szürkék.
+- **Egy márkaszín, a narancs:** a fő gomb (pl. Új ajánlat, Tovább, PDF és küldés), az aktív menüpont, a lépésjelző, a fejléc alatti vonal és a kiválasztott elem (pl. a kiállások közül, aminél a darabszám 0-nál több). A másodlagos gombok szürkék.
 - **Jelentéshez kötött színek:** zöld csak a profit, a bevétel és az elfogadott / kész; piros csak a kiadás, a lejárt és a hiányzó adat.
 - **Keretek helyett rétegek:** háttér `#111111` → kártya `#1D1D1D` → kezelőelem (gomb, mező, lista-elem) `#2A2A2A`. A belső összesítő (amit az ügyfél nem lát) szaggatott keretet kap.
 - A másodlagos szöveg világosabb, a számok egy oszlopban állnak (`tabular-nums`).

@@ -232,7 +232,7 @@ function nezetValtas(nev, gorget = true) {
   document.body.classList.toggle('osszegek-nelkul', !['projekt', 'anyag', 'ajanlat'].includes(nev));
   $('also-kuldes').hidden = nev !== 'ajanlat'; // az Ajánlat oldalon az alsó sávban a fő gomb
   // a többi lépésnél az alsó sávban a Tovább gomb (mindig a hüvelykujj alatt)
-  const kov = { projekt: ['anyag', 'Tovább: Anyag ›'], anyag: ['ajanlat', 'Tovább: Ajánlat ›'] }[nev];
+  const kov = { projekt: csakMunkadijMod() ? ['ajanlat', 'Tovább: Ajánlat ›'] : ['anyag', 'Tovább: Anyag ›'], anyag: ['ajanlat', 'Tovább: Ajánlat ›'] }[nev];
   $('also-tovabb').hidden = !kov;
   if (kov) { $('also-tovabb').dataset.cel = kov[0]; $('also-tovabb').textContent = kov[1]; }
   lepesjelzoFrissites(nev);
@@ -254,7 +254,25 @@ const b2bMod = () => adatokForm.elements['ajanlat.ugyfelTipus']?.value === 'b2b'
 // Az ajánlat() opciói: B2B módban, bekapcsolt nagykereskedelmi anyagbeszerzésnél +10% anyagkezelési költség.
 function ajanlatOpciok() {
   const aj = olvasAdatok().ajanlat;
-  return { anyagKezelesSzazalek: aj.ugyfelTipus === 'b2b' && aj.b2bAnyagKezeles === 'igen' ? 10 : 0 };
+  return { anyagKezelesSzazalek: aj.ugyfelTipus === 'b2b' && aj.b2bAnyagKezeles === 'igen' ? 10 : 0, csakMunkadij: aj.anyagMod === 'munkadij' };
+}
+// „Csak munkadíj”: az ajánlat nem tartalmazza az anyagot (az anyaglista megmarad, de nem számít bele).
+const csakMunkadijMod = () => adatokForm.elements['ajanlat.anyagMod']?.value === 'munkadij';
+function anyagModFelulet() {
+  const csak = csakMunkadijMod();
+  for (const g of document.querySelectorAll('[data-anyag-mod]')) g.setAttribute('aria-pressed', String((g.dataset.anyagMod === 'munkadij') === csak));
+  // a lépésjelzőn az Anyag lépés halványan (kihagyható); a Projekt utáni Tovább egyből az Ajánlatra visz
+  document.querySelector('#lepesjelzo [data-lepes="anyag"]')?.classList.toggle('kihagyva', csak);
+  if (document.body.dataset.nezet === 'projekt') {
+    const [cel, szoveg] = csak ? ['ajanlat', 'Tovább: Ajánlat ›'] : ['anyag', 'Tovább: Anyag ›'];
+    $('also-tovabb').dataset.cel = cel; $('also-tovabb').textContent = szoveg;
+  }
+}
+function anyagModAllit(mod) {
+  if ((mod === 'munkadij') === csakMunkadijMod()) return;
+  adatMezoIras('ajanlat.anyagMod', mod === 'munkadij' ? 'munkadij' : '');
+  anyagModFelulet();
+  frissit();
 }
 // A váltó állása, az adószám mezők és a B2B szakasz láthatósága az ajánlat adatai szerint.
 function b2bFelulet() {
@@ -273,6 +291,7 @@ function ugyfelTipusAllit(tipus) {
 
 function ugyfelSavFrissites() {
   b2bFelulet();
+  anyagModFelulet();
   for (const el of document.querySelectorAll('#ugyfel-sav [data-tukor]')) {
     const v = adatokForm.elements[el.dataset.tukor]?.value ?? '';
     if (el !== document.activeElement && el.value !== v) el.value = v;
@@ -396,6 +415,11 @@ function ugyfelSavInit() {
     if (g) ugyfelTipusAllit(g.dataset.ugyfelTipus);
   });
   // az 'input' a pipán fut le először (az űrlap saját frissítése előtt), így az már az új állapottal számol
+  // Anyaggal együtt / Csak munkadíj (az ügyfélsávban és az Ajánlat lépésen; az Új ajánlat ablaknak saját váltója van)
+  document.addEventListener('click', (ev) => {
+    const g = ev.target.closest('[data-anyag-mod]');
+    if (g && !g.closest('.parbeszed')) anyagModAllit(g.dataset.anyagMod);
+  });
   $('b2b-anyagkezeles').addEventListener('input', (ev) => {
     adatMezoIras('ajanlat.b2bAnyagKezeles', ev.target.checked ? 'igen' : '');
   });
@@ -442,35 +466,6 @@ function nezetablakIgazitas() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kesobb(); });
   if (window.ResizeObserver) new ResizeObserver(() => kesobb(30)).observe(document.body); // a lap rövidült (csoport csukva, sor törölve)
   kiegyenlit();
-}
-
-// Gyakori kiállások a Projekt oldal tetején, nagy +/– gombokkal: a valódi mezőket állítják (a csempékben ugyanez látszik).
-const GYAKORI = [['wc_tartaly', 'WC'], ['mosdo', 'Mosdó'], ['zuhanyzo', 'Zuhanyzó'], ['kad', 'Kád'], ['konyha', 'Mosogató'], ['bojler', 'Bojler']];
-function gyakoriFrissites() {
-  const hol = $('gyakori');
-  if (!hol) return;
-  if (!hol.dataset.kesz) {
-    hol.innerHTML = `<h3>Gyakori kiállások <span class="muted">koppints: +1</span></h3><div class="gyakori-racs">${GYAKORI.map(([kod, nev]) => `<div class="gyakori-elem" data-gyakori="${kod}">
-      <button type="button" class="gy-fo" data-gy-lep="1" aria-label="${escape(nev)}: még egy">${ikon(MEZO_IKON[`kiallasok.${kod}`] ?? 'csepp')}<span class="gyakori-nev">${escape(nev)}</span><output>0</output></button>
-      <button type="button" class="gy-minusz" data-gy-lep="-1" aria-label="${escape(nev)}: eggyel kevesebb" hidden>−</button></div>`).join('')}</div>`;
-    hol.dataset.kesz = '1';
-    hol.addEventListener('click', (ev) => {
-      const g = ev.target.closest('[data-gy-lep]');
-      if (!g) return;
-      const el = form.elements[`kiallasok.${g.closest('[data-gyakori]').dataset.gyakori}`];
-      if (!el) return;
-      el.value = String(Math.max(0, (Number(el.value) || 0) + Number(g.dataset.gyLep))) || '';
-      if (el.value === '0') el.value = '';
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      szakaszOsszegzes();
-    });
-  }
-  for (const sor of hol.querySelectorAll('[data-gyakori]')) {
-    const v = Number(form.elements[`kiallasok.${sor.dataset.gyakori}`]?.value) || 0;
-    sor.querySelector('output').textContent = v > 0 ? `${v} db` : '';
-    sor.querySelector('.gy-minusz').hidden = !(v > 0);
-    sor.classList.toggle('van', v > 0);
-  }
 }
 
 // Az ügyfélajánlat kinézete (mindig Modern): felépítés (lista), szín (minták). A vállalkozó adataival mentődik.
@@ -3707,7 +3702,7 @@ function modulEsemenyek() {
 // Az anyaglista alapján javasolt munkaleírások (Vízszerelés, Alapszerelés, Szerelvényezés…), egy vagy több választható.
 function megjelenitMunkaJavaslat(a) {
   const hol = $('munka-javaslat');
-  const javaslatok = munkaJavaslatok(a.anyag);
+  const javaslatok = munkaJavaslatok(a.anyagLeiras ?? a.anyag);
   if (!javaslatok.length || modulKodok().length) { hol.innerHTML = ''; return; } // modulokkal a munka tartalmát azok adják
   const valasztott = String(adatokForm.elements['ajanlat.munkaLeiras'].value || '').split(',').filter(Boolean);
   // modulok helyett: összecsukva, csak ha már választottál belőle, nyitva
@@ -3743,7 +3738,6 @@ function megjelenitKimenetek() {
   megjelenitBecsles();
   kuldesEllenorzes();
   megjelenitBoltok();
-  gyakoriFrissites();
   $('anyag-ures').hidden = Boolean(allapot.anyag?.sorok?.length) || allapot.plusz.length > 0;
   if (!allapot.munkadij) return;
   const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok());
@@ -3754,11 +3748,11 @@ function megjelenitKimenetek() {
   // A fülön: hány tételnek van már bolti ára (a teljes listából).
   const n = allapot.anyag.sorok.length;
   kiir('jelveny-arak', n ? `${allapot.anyag.sorok.filter(boltiArVan).length}/${n}` : '');
-  const kimaradt = boltValaszVan() ? allapot.anyag.sorok.filter((s) => !boltiArVan(s)) : [];
+  const kimaradt = boltValaszVan() && !csakMunkadijMod() ? allapot.anyag.sorok.filter((s) => !boltiArVan(s)) : [];
   const kimaradtHtml = kimaradt.length ? `<details class="reszlet kimaradt"><summary>${kimaradt.length} listatétel nincs a bolt
     árajánlatában, ezért kimaradt</summary><p class="muted">Ha mégis kell, írd be az árát az Árak lépésnél, és visszakerül.</p>
     <ul class="nem-illesztett">${kimaradt.map((s) => `<li>${escape(s.cikk)} – ${ft.format(s.mennyiseg)} ${escape(s.egyseg)}</li>`).join('')}</ul></details>` : '';
-  kiir('sum-anyag', penz(a.anyagBolti || 0));
+  kiir('sum-anyag', a.csakMunkadij ? '–' : penz(a.anyagBolti || 0));
   lepesjelzoFrissites();
   kiir('sum-vegosszeg', penz(a.vegosszeg || 0));
 
@@ -4261,7 +4255,7 @@ function munkaBetoltesBelso(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', telefon: '', adoszam: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 15, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', munkaNev: '', jegyzet: '', fotok: '', anyagKuldve: '', becsultNap: '', ugyfelTipus: 'lakossagi', b2bAnyagKezeles: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', munkaNev: '', jegyzet: '', fotok: '', anyagKuldve: '', becsultNap: '', ugyfelTipus: 'lakossagi', b2bAnyagKezeles: '', anyagMod: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   $('bolt-valasz').value = '';
@@ -4293,6 +4287,9 @@ async function ujAjanlat() {
     torzs: `<div class="szegmens ugyfel-tipus" role="group" aria-label="Megrendelő típusa">
         <button type="button" data-uj-tipus="lakossagi" aria-pressed="true">Lakossági</button><button type="button" data-uj-tipus="b2b" aria-pressed="false">B2B Céges</button></div>
       <input type="hidden" name="ugyfelTipus" value="lakossagi">
+      <div class="szegmens anyag-mod" role="group" aria-label="Mit tartalmaz az ajánlat">
+        <button type="button" data-uj-anyag="anyaggal" aria-pressed="true">Anyaggal együtt</button><button type="button" data-uj-anyag="munkadij" aria-pressed="false">Csak munkadíj</button></div>
+      <input type="hidden" name="anyagMod" value="">
       <label class="mezo"><span>Ügyfél neve</span><input name="nev" autocomplete="off" placeholder="Pl. Kiss Béla"></label>
       <label class="mezo" data-uj-b2b hidden><span>Megrendelő adószáma</span><input name="adoszam" autocomplete="off" inputmode="numeric" placeholder="Pl. 12345678-2-18"></label>
       <label class="mezo"><span>A munka rövid neve (nem kötelező)</span><input name="munkaNev" autocomplete="off" placeholder="Pl. fürdőszoba felújítás, csapcsere"></label>
@@ -4305,7 +4302,7 @@ async function ujAjanlat() {
       const b2b = e.ugyfelTipus.value === 'b2b';
       const ugyfel = { nev: e.nev.value.trim(), cim: e.cim.value.trim(), telefon: e.telefon.value.trim(), ...(b2b && e.adoszam.value.trim() ? { adoszam: e.adoszam.value.trim() } : {}) };
       const idopont = e.idopont.value;
-      const ido = { idopontTipus: 'felmeres', idopont, ugyfelTipus: b2b ? 'b2b' : 'lakossagi' };
+      const ido = { idopontTipus: 'felmeres', idopont, ugyfelTipus: b2b ? 'b2b' : 'lakossagi', anyagMod: e.anyagMod.value === 'munkadij' ? 'munkadij' : '' };
       const sablon = lista.find((x) => x.id === e.sablon?.value);
       const adat = sablon ? klon(sablon.adat) : {};
       adat.adatok = { ...(adat.adatok ?? {}), ugyfel: { ...(adat.adatok?.ugyfel ?? {}), ...ugyfel },
@@ -4324,6 +4321,12 @@ async function ujAjanlat() {
   const ablak = [...document.querySelectorAll('.parbeszed-hatter')].at(-1);
   ablak?.querySelector('button[type=submit]')?.replaceChildren('Kezdés');
   ablak?.addEventListener('click', (ev) => {
+    const am = ev.target.closest('[data-uj-anyag]');
+    if (am) {
+      ablak.querySelector('input[name=anyagMod]').value = am.dataset.ujAnyag === 'munkadij' ? 'munkadij' : '';
+      for (const x of ablak.querySelectorAll('[data-uj-anyag]')) x.setAttribute('aria-pressed', String(x === am));
+      return;
+    }
     const g = ev.target.closest('[data-uj-tipus]');
     if (!g) return;
     const b2b = g.dataset.ujTipus === 'b2b';
@@ -4935,7 +4938,7 @@ document.addEventListener('click', async (ev) => {
 // ---- Ellenőrzés küldés előtt: a „PDF és küldés” fölött sáv, ha hiányzik valami ----
 function kuldesHianyok() {
   const kulcsok = (allapot.anyag?.sorok ?? []).map(tetelKulcs);
-  return kuldesElottiHianyok({ ugyfel: olvasAdatok().ugyfel, anyagTetelek: kulcsok.length,
+  return kuldesElottiHianyok({ ugyfel: olvasAdatok().ugyfel, anyagTetelek: csakMunkadijMod() ? 0 : kulcsok.length,
     anyagKoltseg: ajanlatOsszeg().anyagBolti, becsultArak: becsultDb(kulcsok, allapot.arBecsles) });
 }
 const HIANY_GOMB = { 'ugyfel.nev': 'Kitöltöm', 'ugyfel.telefon': 'Kitöltöm', 'bolt-pdf': 'Árak', egysegarak: 'Megnézem' };
@@ -5971,8 +5974,8 @@ function megjelenitKezdolap() {
   const tetelek = allapot.anyag?.sorok ?? [];
   const vanMunka = Boolean(allapot.munkadij?.osszesen) || tetelek.length > 0;
   let lepes = 'projekt'; let lepesNev = 'Projekt';
-  if (tetelek.length && !tetelek.some(boltiArVan)) { lepes = 'anyag'; lepesNev = 'árak feltöltése'; }
-  else if (tetelek.length) { lepes = 'ajanlat'; lepesNev = 'ajánlat küldése'; }
+  if (tetelek.length && !tetelek.some(boltiArVan) && !csakMunkadijMod()) { lepes = 'anyag'; lepesNev = 'árak feltöltése'; }
+  else if (tetelek.length || (csakMunkadijMod() && allapot.munkadij?.osszesen)) { lepes = 'ajanlat'; lepesNev = 'ajánlat küldése'; }
   const nev = olvasAdatok().ugyfel.nev || aktualis?.ugyfel || '';
   const het = new Date(`${ma}T12:00:00`); het.setDate(het.getDate() + 7);
   const hetNap = `${het.getFullYear()}-${String(het.getMonth() + 1).padStart(2, '0')}-${String(het.getDate()).padStart(2, '0')}`;
