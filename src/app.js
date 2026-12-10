@@ -2935,7 +2935,10 @@ async function naptarNezetFrissites(googleBetoltes = false) {
     if (e.forras === 'ajanlat' && e.kezdesIdo && e.munkanapok?.[0] === valasztott) {
       ido = e.napok > 1 ? `${e.kezdesIdo}-tól\n1. nap / ${e.napok}` : e.kezdesIdo;
     }
-    const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(e.summary || '(nincs cím)')}
+    // a kivitelezést a narancs szín jelzi, a „Kivitelezés – ” előtag itt felesleges (a Google Naptárban marad)
+    const kiv = (e.forras === 'ajanlat' && e.tipus === 'kivitelezes') || e.feladatTipus === 'kivitelezes';
+    const cimSzoveg = kiv ? String(e.summary ?? '').replace(/^Kivitelezés\s*[–-]\s*/, '') : e.summary;
+    const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(cimSzoveg || '(nincs cím)')}
       ${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}${e.forras === 'ajanlat' ? allapotCimke(e.allapot) : ''}</span>`;
     if (e.forras === 'feladat') {
       return `<li><button type="button" class="naptar-esemeny feladat${e.feladatTipus === 'kivitelezes' ? ' kivitelezes' : ''}${e.kesz ? ' kesz' : ''}" data-feladat-szerk="${escape(e.feladatId)}" title="${e.feladatTipus === 'kivitelezes' ? 'Kivitelezés szerkesztése' : 'Feladat szerkesztése'}">${belso}</button></li>`;
@@ -5997,10 +6000,11 @@ function megjelenitKezdolap() {
     sor({ csoport: t.tipus === 'idopont' && t.prioritas === 1 ? 'holnap' : 'ma', ido: m?.[2] ?? '', cim: m ? m[3] : t.szoveg, al: escape(t.al), attr: `data-teendo-nyit="${t.id}"`, utana: kapcsolatGombok(t.id) });
   }
   for (const f of kozeliFeladatok(feladatok(), ma, HET_NAPOK)) {
-    const al = [kivitelezesFeladat(f) && `<span class="feladat-kiv">Kivitelezés${Number(f.napok) > 1 ? ` · ${Number(f.napok)} munkanap` : ''}</span>`,
+    // kivitelezés: a narancs pipa-kör jelzi (felirat nélkül), több napnál a napok száma
+    const al = [kivitelezesFeladat(f) && Number(f.napok) > 1 && `<span class="feladat-kiv">${Number(f.napok)} munkanap</span>`,
       f.mikor === 'lejart' && escape(datumRovid(f.datum)), Number(f.bevetel) > 0 && `<span class="feladat-bevetel">+${escape(penz(Number(f.bevetel)))}</span>`, f.megjegyzes && escape(f.megjegyzes)].filter(Boolean).join(' · ');
     sor({ csoport: f.mikor, datum: f.datum || '', ido: f.ido || '', cim: f.nev, al, attr: `data-feladat-szerk="${f.id}"`,
-      elotte: `<button type="button" class="feladat-pipa" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>` });
+      elotte: `<button type="button" class="feladat-pipa${kivitelezesFeladat(f) ? ' kivitelezes' : ''}" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>` });
   }
   for (const t of kozeliTartozasok(tartozasok(), ma, HET_NAPOK)) {
     const nekem = t.irany === 'nekem';
