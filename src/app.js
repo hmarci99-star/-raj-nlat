@@ -2912,7 +2912,17 @@ async function naptarNezetFrissites(googleBetoltes = false) {
     ${be && !vanToken() ? `<div class="actions kicsi-gombok"><button type="button" class="kicsi" data-gnaptar="csatlakozas" data-ikon="naptar">Csatlakozás a Google Naptárhoz</button>
       <span class="muted">${escape(naptarCache.hiba || 'a többi eseményed is itt látszik')}</span></div>` : ''}`;
   // a kiválasztott nap
-  const napLista = napok.get(valasztott) ?? [];
+  // időrendben: elöl az időpont nélküli (egész napos) bejegyzések, utána kezdési idő szerint – az ajánlat
+  // kivitelezése a kezdés napján a megadott kezdési időnél áll (nem az egész naposak között)
+  const napPerc = (e) => {
+    if (e.forras === 'ajanlat' && /^\d{2}:\d{2}$/.test(e.kezdesIdo ?? '') && e.munkanapok?.[0] === valasztott) return Number(e.kezdesIdo.slice(0, 2)) * 60 + Number(e.kezdesIdo.slice(3));
+    const { kezd, egesznapos } = esemenyIdo(e);
+    if (egesznapos || !Number.isFinite(kezd)) return -1;
+    const d = new Date(kezd);
+    const nap = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return nap < valasztott ? -1 : d.getHours() * 60 + d.getMinutes(); // előző napról átnyúló: a nap elején
+  };
+  const napLista = (napok.get(valasztott) ?? []).map((e, i) => [napPerc(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
   const cim = new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date(`${valasztott}T12:00:00`));
   const sor = (e) => {
     const { kezd, vege, egesznapos } = esemenyIdo(e);
