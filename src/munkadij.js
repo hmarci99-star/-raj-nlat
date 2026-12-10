@@ -9,6 +9,8 @@
 //   benne van a gépészet díjában.
 // - A szerelvények (WC, mosdó, kabin, kád, bojler stb.) darabszámát
 //   közvetlenül a projekt adja meg.
+// - A bővített árlista és a B2B árlista további tételei (projekt.extra: kód -> mennyiség)
+//   egyszerűen mennyiség × egységár szerint számolódnak.
 
 export const KIALLAS_TIPUSOK = [
   { kod: 'wc_tartaly', nev: 'WC-tartály' },
@@ -61,6 +63,7 @@ export function uresProjekt() {
     felarHoszivattyunal: false,
     szerelvenyek: Object.fromEntries(SZERELVENY_KODOK.map((k) => [k, 0])),
     egyeb: {}, // saját (egyéb) munkák mennyisége: kód -> mennyiség
+    extra: {}, // a bővített munkadíj- és a B2B árlista tételei: kód -> mennyiség
   };
 }
 
@@ -106,6 +109,11 @@ export function szamolMunkadij(projekt, tabla) {
       continue;
     }
     add(kod, m);
+  }
+
+  // A bővített árlista és a B2B árlista tételei (ami már nincs a táblázatban, kimarad)
+  for (const [kod, m] of Object.entries(projekt.extra ?? {})) {
+    if (szam(m) > 0 && tabla.has(kod)) add(kod, m);
   }
 
   // Hőtermelő és kazánház

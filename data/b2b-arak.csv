@@ -1,0 +1,9 @@
+Kód,Tétel,Egység,Egységár (Ft),Megjegyzés,Kategória
+b2b_oradij_normal,B2B normál munkaidős céges óradíj (H–P 8:00–17:00),óra,14500,"Szerződéses vagy eseti céges megrendelés, minimum 2 óra számlázandó",b2b
+b2b_min_kiszallas,B2B minimum kiszállási és munkadíj csomag,alkalom,25000,Tartalmazza a kiszállást és az első munkaórát Szombathely 20 km-es körzetében,b2b
+b2b_sla_4h,B2B sürgősségi SLA 4 órán belüli kiszállás,óra,22000,Garantált kiérkezés 4 órán belül hibaelhárításra (+40% felár),b2b
+b2b_kiszallas_km,B2B kiszállási km díj (20 km felett),km,260,Oda-vissza távolság alapján számolva,b2b
+b2b_karb_iroda,Kis iroda / üzlethelyiség féléves gépészeti átvizsgálás,félév,45000,"Fűtési és hűtési/vízrendszer ellenőrzés, szűrőtisztítás, szivárgásvizsgálat",b2b
+b2b_karb_telephely,Telephely / irodaház / társasház negyedéves karbantartás,negyedév,85000,"Iszapleválasztók tisztítása, tágulási tartályok, szivattyúk és szelepek tesztelése",b2b
+b2b_kazanhaz_szezon,Kazánházi és központi fűtési rendszer szezon előtti felkészítés,alkalom,65000,"Komplett hidraulikai átvizsgálás, biztonsági szelep teszt, légtelenítők ellenőrzése",b2b
+b2b_vizlagyito_havi,Vízlágyító és vízkezelő berendezések havi felügyelete,hó,20000,"Sószint ellenőrzés, vízkeménység mérés, szűrőöblítés",b2b

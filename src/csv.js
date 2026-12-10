@@ -39,15 +39,17 @@ export function parseCsv(text) {
 }
 
 // A munkadíj-táblázat CSV-jéből kód szerint kereshető tételeket készít.
+// Oszlopok: Kód, Tétel, Egység, Egységár (Ft), Megjegyzés, Kategória (a kategória nem kötelező:
+// viz | futes | szerelveny | gerinc | altalanos | b2b – ez dönti el, melyik Projekt-szakaszba kerül a tétel).
 export function parseMunkadijTabla(text) {
   const [, ...rows] = parseCsv(text.replace(/^﻿/, ''));
   const tabla = new Map();
-  for (const [kod, tetel, egyseg, ar, megjegyzes = ''] of rows) {
+  for (const [kod, tetel, egyseg, ar, megjegyzes = '', kategoria = ''] of rows) {
     const egysegar = Number(ar);
     if (!kod || !Number.isFinite(egysegar)) {
       throw new Error(`Hibás sor a munkadíj-táblázatban: ${[kod, tetel, ar].join(', ')}`);
     }
-    tabla.set(kod, { kod, tetel, egyseg, egysegar, megjegyzes });
+    tabla.set(kod, { kod, tetel, egyseg, egysegar, megjegyzes, kategoria });
   }
   return tabla;
 }

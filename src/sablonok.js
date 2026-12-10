@@ -67,13 +67,18 @@ const UTEMEK = [
   { kod: 'szer', cim: 'Szerelvényezés – a burkolás után', zaro: 'Beüzemelés, tömörség-ellenőrzés' },
   { kod: 'futes', cim: 'Fűtéstechnika', zaro: '' },
   { kod: 'egyeb', cim: 'Egyéb munkák', zaro: '' },
+  { kod: 'b2b', cim: 'Céges szolgáltatások és karbantartás', zaro: '' },
 ];
 const SZAKASZ_UTEM = { gerinc: 'alap', szerelvenyek: 'szer', futes: 'futes', egyeb: 'egyeb' };
+// A bővített árlista tételei a kategóriájuk szerint (a régi, beépített tételek a fenti szabályok szerint maradnak)
+const KATEGORIA_UTEM = { viz: 'alap', gerinc: 'alap', szerelveny: 'szer', futes: 'futes', altalanos: 'egyeb', b2b: 'b2b' };
+const BEEPITETT_ALAP = new Set(['radiator_kiallas', 'padlofutes_kor', 'viz_alapszereles', 'kulso_viz', 'kulso_szennyviz']);
 
 function utemKod(sor, szakaszok = {}) {
   const k = sor.kod ?? '';
   // az ütem összegének kézi módosítása (az ajánlat szerkesztésekor): a saját ütemébe tartozik
   if (k.startsWith('korrekcio:')) return k.slice('korrekcio:'.length);
+  if (k.startsWith('b2b_')) return 'b2b';
   if (szakaszok[k]) return SZAKASZ_UTEM[szakaszok[k]] ?? 'egyeb';
   if (SZERELVENYEK.has(k)) return 'szer';
   if (FUTES.has(k)) return 'futes';
@@ -83,6 +88,7 @@ function utemKod(sor, szakaszok = {}) {
     return /szerelvény|beüzem|burkolás után/.test(n) ? 'szer' : /fűtés|kazán|radiátor|hőszivatty/.test(n) ? 'futes' : /egyéb/.test(n) ? 'egyeb' : 'alap';
   }
   if (k.startsWith('sajat-') || k.startsWith('egyeb')) return 'egyeb';
+  if (sor.kategoria && !BEEPITETT_ALAP.has(k) && KATEGORIA_UTEM[sor.kategoria]) return KATEGORIA_UTEM[sor.kategoria];
   return 'alap';
 }
 
@@ -322,6 +328,10 @@ export function megszolitas(nev, mod = 'magazo') {
 
 const ALAP_GARANCIA = 'Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
 const ALAP_NEM_TARTALMAZ = 'A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás.';
+// B2B (céges) ajánlat alapértelmezett feltételei – ha a vállalkozó saját szöveget adott meg, az az erősebb
+export const B2B_FIZETES = 'Szerződött B2B partnerek részére 8–15 napos banki átutalás, tételes gépészeti munkalap és fényképes teljesítésigazolás alapján; eseti céges megbízás esetén átadáskor azonnali átutalás.';
+export const B2B_GARANCIA = 'Az elvégzett gépészeti szerelési munkára 12–24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
+export const B2B_ANYAG = 'Kiterjedt nagykereskedelmi partnerkapcsolat révén kedvezményes épületgépészeti anyagbeszerzés (+10% kezelési költséggel), vagy a megbízó által biztosított anyagok beépítése.';
 const ALAP_ANYAG = 'A beépülő anyagot a nagykereskedelmi partneremtől biztosítom, a helyszínre szállítva.';
 
 const bekezdesek = (szoveg) => String(szoveg ?? '').trim().split(/\n{2,}/).filter(Boolean)
@@ -387,12 +397,19 @@ function menetHtml(modulok, szin, burkolas) {
         <div class="ny2-mt-nev">${escape(x.nev)}</div>${x.masok ? '<div class="ny2-mt-al">nem része az ajánlatnak</div>' : ''}</div>`).join('')}</div>
     </div>`;
 }
-const UTEM_IKON = { alap: 'cso', viz: 'cso', szer: 'csaptelep', futes: 'radiator', egyeb: 'csavarkulcs' };
+const UTEM_IKON = { alap: 'cso', viz: 'cso', szer: 'csaptelep', futes: 'radiator', egyeb: 'csavarkulcs', b2b: 'aktataska' };
 const nagyKezdo = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 
 export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const { vallalkozo: v = {}, ugyfel: u = {}, ajanlat: aj = {} } = adatok;
   const tegez = aj.megszolitas === 'tegezo';
+  const b2b = aj.ugyfelTipus === 'b2b';
+  const fizetes = v.fizetes || (b2b ? B2B_FIZETES : '');
+  const garancia = v.garancia || (b2b ? B2B_GARANCIA : ALAP_GARANCIA);
+  const anyagSzoveg = v.anyagSzoveg || (b2b && aj.b2bAnyagKezeles === 'igen' ? B2B_ANYAG : ALAP_ANYAG);
+  // az anyag egységára az ügyfélnek: B2B anyagkezelési felárral együtt (az összeg is így számolódik)
+  const kezeles = Number(a.anyagKezelesSzazalek) > 0 ? 1 + Number(a.anyagKezelesSzazalek) / 100 : 1;
+  const egysegBolti = (s) => (Number.isFinite(s.bolti) ? Math.round(s.bolti * kezeles) : s.bolti);
   const ervenyes = hozzaadNap(aj.datum, aj.ervenyesNap);
   const hely = u.munkaHelye || u.cim;
   const javaslatok = munkaJavaslatok(a.anyag);
@@ -425,8 +442,8 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const feltetelek = [
     ['Kezdés', kezdes],
     idotartam && ['Kivitelezési idő', `${idotartam}${utemek.some((x) => x.kod === 'alap') && utemek.some((x) => x.kod === 'szer') ? ', két ütemben (alapszerelés és nyomáspróba a burkolás előtt, szerelvényezés utána)' : ''}.`.replace(/\.\.$/, '.')],
-    v.fizetes && ['Fizetés', v.fizetes],
-    ['Garancia', v.garancia || ALAP_GARANCIA],
+    fizetes && ['Fizetés', fizetes],
+    ['Garancia', garancia],
     ['Nem tartalmazza', v.nemTartalmaz || ALAP_NEM_TARTALMAZ],
     ervenyes && ['Érvényesség', `Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.`],
   ].filter(Boolean);
@@ -458,7 +475,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     </header>
 
     ${u.nev || hely ? `<section class="ny2-felek">
-      ${u.nev || u.cim ? `<div><span class="ny2-cimke">Megrendelő</span>${[u.nev, u.cim].filter(Boolean).map(escape).join('<br>')}</div>` : ''}
+      ${u.nev || u.cim ? `<div><span class="ny2-cimke">Megrendelő</span>${[u.nev, u.cim, b2b && u.adoszam && `Adószám: ${u.adoszam}`].filter(Boolean).map(escape).join('<br>')}</div>` : ''}
       ${u.munkaHelye ? `<div><span class="ny2-cimke">A munka helye</span>${escape(u.munkaHelye)}</div>` : ''}
     </section>` : ''}
 
@@ -494,7 +511,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
 
     ${a.anyag.length ? `<section class="ny2-szakasz">
       <h2><span>${utemek.length || modulok.length ? 2 : 1}</span>Anyag és műszaki tartalom</h2>
-      <p>${escape(v.anyagSzoveg || ALAP_ANYAG)}${escape(anyagDatum)}</p>
+      <p>${escape(anyagSzoveg)}${escape(anyagDatum)}</p>
       ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) =>
         // egységesen: a kategória kéken elöl, utána a gyártó(k) sötéten: "Vízvezeték · REHAU – …"
         `<li><strong class="ny2-rcim">${escape(r.cim)}</strong>${r.gyartok.length ? ` <span class="ny2-gyarto">·</span> <span class="ny2-marka">${escape(r.gyartok.join(', '))}</span>` : ''} – ${escape(r.leiras)}.</li>`).join('')}</ul>` : ''}
@@ -519,7 +536,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     ${tetelesAnyag && a.anyag.length ? `<section class="ny2-melleklet">
       <h2>Melléklet: anyaglista</h2>
       <table class="ny2-tabla"><thead><tr><th>Megnevezés</th><th class="num">Mennyiség</th><th class="num">Egységár</th><th class="num">Összeg</th></tr></thead>
-      <tbody>${a.anyag.map((s) => `<tr><td>${escape(s.cikk)}</td><td class="num">${escape(menny(s.mennyiseg, s.egyseg))}</td><td class="num">${penz(s.bolti)}</td><td class="num">${penz(s.boltiOsszeg)}</td></tr>`).join('')}</tbody>
+      <tbody>${a.anyag.map((s) => `<tr><td>${escape(s.cikk)}</td><td class="num">${escape(menny(s.mennyiseg, s.egyseg))}</td><td class="num">${penz(egysegBolti(s))}</td><td class="num">${penz(s.boltiOsszeg)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td colspan="3">Anyag összesen</td><td class="num">${penz(a.anyagBolti)}</td></tr></tfoot></table>
     </section>` : ''}
   </article>`;

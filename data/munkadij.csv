@@ -1,26 +1,81 @@
-Kód,Tétel,Egység,Egységár (Ft),Megjegyzés
-radiator_kiallas,Radiátor kiállás kiépítése (aljzatbetonba),db,45000,Mérettől és távolságtól független
-radiator_felszereles,Radiátor felszerelés és bekötés (festés után),db,5000,
-padlofutes_kor,Padlófűtés kör,kör,50000,Tacker rendszerlemez lefektetésével együtt
-viz_alapszereles,Vízszerelés alapszerelés (házon belüli lefolyóval),kiállás,45000,
-kulso_viz,Külső vízbekötés,fm,3000,Ásás nélkül
-kulso_szennyviz,Külső szennyvízszerelés,fm,6000,Ásás nélkül
-wc,WC felszerelés,db,20000,
-mosdo_sima,"Mosdó, sima, falra rögzített",db,20000,Csapteleppel együtt
-mosdo_butoros,"Mosdó, bútoros",db,30000,Csapteleppel együtt
-mosdo_dupla,"Mosdó, dupla",db,50000,Csapteleppel együtt
-csaptelep,Csaptelep szerelés (falra vagy pultra),db,15000,"Zuhany, kád, mosogató"
-zuhanycsaptelep_sullyesztett,"Zuhanycsaptelep, süllyesztett",db,40000,
-mosogep_bekotes,"Mosógép, mosogatógép bekötés",db,8000,
-zuhanykabin_konnyu,"Zuhanykabin, könnyű",db,50000,"Egyszerű, keretes sarokkabin"
-zuhanykabin_kozepes,"Zuhanykabin, közepes",db,75000,"Nagyobb, üvegfalas, tolóajtós"
-zuhanykabin_nehez,"Zuhanykabin, nehéz",db,100000,"Hidromasszázs, gőz, elektronikus funkciók"
-kad_hagyomanyos,"Fürdőkád, hagyományos (előfalazott)",db,40000,
-kad_elolapos,"Fürdőkád, előlapos",db,60000,
-bojler_egyszeru,"Bojler, egyszerű villanybojler",db,30000,
-bojler_futesrol,"Bojler, fűtésről üzemelt vagy cirkulációs",db,50000,
-gazkazan,Gázkazán gépészet,db,150000,Csak radiátoros vagy csak padlófűtéses körrel
-vegyes_kazan,Vegyes tüzelésű kazán gépészet,db,220000,Csak radiátoros vagy csak padlófűtéses körrel
-hoszivattyu,Hőszivattyús gépészet,db,240000,A puffer és a hidraulikai váltó benne van
-felar_vegyes_kor,Felár: radiátoros és padlófűtéses kör is van,db,60000,A kazánházi gépészet díjához jön
-puffer,Puffertartály beépítése (vegyes tüzelésű kazánhoz),db,80000,
+Kód,Tétel,Egység,Egységár (Ft),Megjegyzés,Kategória
+radiator_kiallas,Radiátor kiállás kiépítése (aljzatbetonba),db,45000,Mérettől és távolságtól független,futes
+radiator_felszereles,Radiátor felszerelés és bekötés (festés után),db,5000,,futes
+padlofutes_kor,Padlófűtés kör,kör,50000,Tacker rendszerlemez lefektetésével együtt,futes
+viz_alapszereles,Vízszerelés alapszerelés (házon belüli lefolyóval),kiállás,45000,,viz
+kulso_viz,Külső vízbekötés,fm,3000,Ásás nélkül,gerinc
+kulso_szennyviz,Külső szennyvízszerelés,fm,6000,Ásás nélkül,gerinc
+wc,WC felszerelés,db,20000,,szerelveny
+mosdo_sima,"Mosdó, sima, falra rögzített",db,20000,Csapteleppel együtt,szerelveny
+mosdo_butoros,"Mosdó, bútoros",db,30000,Csapteleppel együtt,szerelveny
+mosdo_dupla,"Mosdó, dupla",db,50000,Csapteleppel együtt,szerelveny
+csaptelep,Csaptelep szerelés (falra vagy pultra),db,15000,"Zuhany, kád, mosogató",szerelveny
+zuhanycsaptelep_sullyesztett,"Zuhanycsaptelep, süllyesztett",db,40000,,szerelveny
+mosogep_bekotes,"Mosógép, mosogatógép bekötés",db,8000,,szerelveny
+zuhanykabin_konnyu,"Zuhanykabin, könnyű",db,50000,"Egyszerű, keretes sarokkabin",szerelveny
+zuhanykabin_kozepes,"Zuhanykabin, közepes",db,75000,"Nagyobb, üvegfalas, tolóajtós",szerelveny
+zuhanykabin_nehez,"Zuhanykabin, nehéz",db,100000,"Hidromasszázs, gőz, elektronikus funkciók",szerelveny
+kad_hagyomanyos,"Fürdőkád, hagyományos (előfalazott)",db,40000,,szerelveny
+kad_elolapos,"Fürdőkád, előlapos",db,60000,,szerelveny
+bojler_egyszeru,"Bojler, egyszerű villanybojler",db,30000,,szerelveny
+bojler_futesrol,"Bojler, fűtésről üzemelt vagy cirkulációs",db,50000,,szerelveny
+gazkazan,Gázkazán gépészet,db,150000,Csak radiátoros vagy csak padlófűtéses körrel,futes
+vegyes_kazan,Vegyes tüzelésű kazán gépészet,db,220000,Csak radiátoros vagy csak padlófűtéses körrel,futes
+hoszivattyu,Hőszivattyús gépészet,db,240000,A puffer és a hidraulikai váltó benne van,futes
+felar_vegyes_kor,Felár: radiátoros és padlófűtéses kör is van,db,60000,A kazánházi gépészet díjához jön,futes
+puffer,Puffertartály beépítése (vegyes tüzelésű kazánhoz),db,80000,,futes
+viz_kiallas_hm,Vízvezeték kiállás kiépítése (hideg-meleg víz),kiállás,45000,Ötrétegű vagy réz csővel; falvésést nem tartalmaz,viz
+lefolyo_kiallas,Lefolyó kiállás kiépítése (PVC / KG),kiállás,25000,DN 32-50 szennyvíz elvezető ág; födémáttörés nélkül,viz
+fopro_strang_csere,Főnyomóvezeték / strang csere (DN 25-40),fm,14000,Épületen belüli gerincvezeték cseréje rögzítéssel,viz
+szennyviz_ejto_csere,Szennyvíz ejtővezeték csere (DN 110),fm,18000,Ejtőcső bontása és új KG/PVC beépítése,viz
+kulso_viz_kpe,Külső vízvezeték kiépítése (KPE),fm,1500,Előkészített árokban homokágyba fektetve; földmunka nélkül,gerinc
+falhorony_maras,Falhorony marás és vésés (tégla / ytong),fm,2000,Törmelék zsákolásával; betonfal vésése feláras,viz
+mellekvizmero_csere,Mellékvízmérő csere (hitelesített),db,12000,Hollandis kötéssel; plombálás nélkül,viz
+fovizmero_kiepites,Fővízmérő / kerti almérő kiépítése,db,35000,Aknán belüli mérőhely elzárókkal és fagycsappal,viz
+nyomascsokkento_beepit,Nyomáscsökkentő szelep beépítése / csere,db,22000,Nyomásmérő órával (3-4 bar beszabályozással),viz
+vizszuro_szereles,Központi mechanikai vízszűrő szerelése,db,22000,Visszamosható lebegőszűrő leeresztő csonkkal,viz
+vizlagyito_bekotes,Automata vízlágyító berendezés bekötése,db,50000,Bypass ággal és regeneráló lefolyóval,viz
+mosogato_talca,Mosogató tálca beépítése és bekötése,db,15000,Kivágott munkalapba csapteleppel és szifonnal,szerelveny
+wc_monoblokkos,Monoblokkos WC csésze és tartály szerelése,db,25000,Padlóhoz rögzítés és bekötés,szerelveny
+wc_fali_csesze,Fali függesztett WC csésze és ülőke szerelése,db,20000,Meglévő beépített tartályra zajszigetelő lappal,szerelveny
+wc_tartaly_falsik,Falsík alatti WC tartály beépítése (Geberit jellegű),db,45000,Acélkeret szintezése és nyomólap finomszereléssel,szerelveny
+zuhanytalca_beepites,Zuhanytálca beépítése és bekötése,db,30000,Szintezés és speciális szifon bekötése,szerelveny
+zuhanyfolyoka_beepites,Épített zuhany lefolyóka beépítése,db,35000,Lineáris folyóka szintezése és szivárgáspróba,szerelveny
+zuhanykabin_walkin,Zuhanykabin / walk-in üvegfal szerelése,db,60000,Profilok rögzítése és üvegfalak beállítása,szerelveny
+bojler_karbantartas,Bojler időszakos karbantartás és vízkőtelenítés,db,30000,Leürítés és vízkőmentesítés anódcserével (anyag nélkül),szerelveny
+sarokszelep_csere,Sarokszelep vagy kombinált sarokszelep csere,db,10000,Tömítéssel és visszakötéssel,szerelveny
+foelzaro_csere,"Főelzáró golyóscsap csere (1/2"" – 1"")",db,12000,Szakasz leürítésével és szivárgáspróbával,viz
+radiator_csere_kotestav,Radiátor csere meglévő kötéstávolságra,db,28000,Régi leszerelése és új felakasztása; csőátalakítás nélkül,futes
+radiator_uj_csovezessel,Új radiátor felszerelése csőkiépítéssel,db,55000,Konzolok és fali csövezés kiépítése; horonymarás nélkül,futes
+radiatorszelep_csere,Radiátorszelep és alsó visszatérő csavarzat csere,db,12000,Termosztatikus szelep és visszatérő beépítése,futes
+termofej_szereles,Termosztatikus radiátorfej felszerelése és beállítása,db,3000,Meglévő termosztatikus szeleptestre,futes
+csofagyasztas,Csőfagyasztásos radiátor / szelep csere,pont,22000,Professzionális fagyasztógéppel rendszerleürítés nélkül,futes
+padlofutes_cso_m2,Padlófűtés csőfektetés (m2 alapon),m2,5500,10-15 cm osztással rendszerlemezbe; szigetelés nélkül,futes
+padlofutes_cso_fm,Padlófűtés csőfektetés (fm alapon),fm,800,Feszültségmentes rögzítés dilatációs hüvelyekkel,futes
+padlofutes_szigeteles,Padlófűtés hőszigetelés és peremszegély fektetés,m2,2000,Lépésálló szigetelés és peremszegély szalag,futes
+osztoszekreny_beepites,Osztó-gyűjtő fali szekrény beépítése,db,25000,Süllyesztett vagy falon kívüli osztószekrény rögzítése,futes
+oszto_gyujto_bekotes,Fűtési osztó-gyűjtő szerelése és hidraulikai bekötése,kör,10000,Áramlásmérős osztó és körök bekötése,futes
+falfutes_mennyezetfutes,Falfűtés / mennyezetfűtés csőhálózat szerelése,m2,10000,Rögzítősínek és csőfektetés nyomáspróbával,futes
+fali_kazan_hidraulika,Fali fűtőkészülék hidraulikai bekötése,db,120000,Előremenő-visszatérő és HMV csonkok elzárókkal,futes
+hoszivattyu_hydrobox,Hőszivattyús beltéri egység / hydrobox bekötése,db,190000,Hidraulikai csatlakoztatás rezgéscsillapítókkal,futes
+iszaplevalaszto,Mágneses iszapleválasztó beépítése (pl. TF1 / Fernox),db,25000,Visszatérő ágba elzárókkal és feltöltéssel,futes
+tagulasi_tartaly,Fűtési zárt tágulási tartály csere / beépítés,db,20000,Előnyomás beállítása és bekötés (50 L-ig),futes
+biztonsagi_szelep,Fűtési biztonsági szelep csere,db,15000,"2,5 vagy 3 bar túlnyomásszelep kifolyócsővel",futes
+keringeto_szivattyu,Fűtési keringető szivattyú csere és beállítás,db,35000,Modulációs szivattyú beépítése és légtelenítés,futes
+hidraulikus_valto,Hidraulikus váltó beépítése és bekötése,db,45000,Automata légtelenítővel és hőmérőkkel,futes
+futes_rezcso,Fűtési vezeték szerelés rézcsővel (DN 15-28),fm,4500,Keményforrasztással vagy présidomos technológiával,futes
+futes_szenacel,Fűtési alapvezeték szerelés szénacél csővel (DN 22-35),fm,3800,Ipari préstechnológiával fali rögzítőkkel,futes
+futes_otretegu,Fűtési csővezeték szerelés ötrétegű csővel,fm,3800,Préselt idomokkal védőcsőben vagy szigeteléssel,futes
+futes_csohej,Csőhéj hőszigetelés felhelyezése,fm,800,Polietilén vagy szálas csőhéj ragasztással,futes
+futes_nyomasproba_uzem,"Fűtési rendszer feltöltése, légtelenítése, nyomáspróba",rendszer,20000,Szűrt vizes feltöltés és 24 órás nyomáspróba,futes
+rendszer_atmosas_viz,Rendszer átmosás tiszta hálózati vízzel,kör,8000,Fűtési körök ellenáramú átöblítése,futes
+gepi_vegyszeres_mosas,Gépi vegyszeres fűtésrendszer tisztítás,rendszer,85000,Pulzáló kompresszoros gépi mosás; vegyszer külön,futes
+inhibitor_betoltes,Fűtési inhibitor és korróziógátló adalék betöltése,db,10000,Fernox F1 / Sentinel X100 beadagolása; vegyszer külön,futes
+hidraulikai_beszab,Fűtési rendszer hidraulikai beszabályozása,kör,6000,Szelepek és osztó áramlásmérők beszabályozása,futes
+min_munkadij,Minimum munkadíj (1 kiszállás alkalmával),alkalom,20000,Rövid munkavégzés esetén is a minimálisan számlázandó összeg,altalanos
+kiszallas_helyi,Kiszállási díj (Szombathely és 15 km-es körzet),alkalom,0,Megrendelt kivitelezés esetén díjmentes,altalanos
+hibamegallapitas,Helyszíni felmérés / Csak hibamegállapítás,alkalom,8000,Ha a megrendelő nem kéri a javítást,altalanos
+kiszallas_km,Vidéki kiszállási díj (15 km felett),km,250,Oda-vissza távolságra számolva,altalanos
+oradij_altalanos,Általános lakossági óradíj,óra,12000,"Hibakeresés, bontás, egyedi nem tételes szerelések esetén",altalanos
+sos_hibaelharitas,Sürgősségi hibaelhárítás / csőtörés feltárás (1. óra),óra,15000,Aznapi SOS hívás és hibahely feltárás,altalanos
+hetvegi_kiszallas,Hétvégi / ünnepnapi sürgősségi készenléti díj,alkalom,15000,"Szombat, vasárnap, ünnepnap vagy 17:00 utáni hívás",altalanos

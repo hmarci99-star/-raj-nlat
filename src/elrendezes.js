@@ -35,6 +35,7 @@ function tetelek() {
         ikon: label.querySelector('.mezo-ikon')?.innerHTML ?? '',
         ertek: szam(input.value),
         lepes: Number(input.step) || 1,
+        egyseg: label.dataset.egyseg || 'fm', // a beírható mennyiség egysége (alapból folyóméter)
       });
     }
   }
@@ -60,7 +61,7 @@ function csempeHtml(t) {
     <svg class="ikon csempe-ikon" viewBox="0 0 24 24" aria-hidden="true">${svgBelso(t.ikon)}</svg>
     <span class="csempe-nev">${esc(t.nev.replace(/\s*\(fm\)/, ''))}</span>
     ${fm ? `<label class="csempe-fm"><input type="number" min="0" step="${t.lepes}" inputmode="decimal" data-elr-ertek
-      value="${t.ertek || ''}" placeholder="0"> fm</label>` : ''}
+      value="${t.ertek || ''}" placeholder="0"> ${esc(t.egyseg)}</label>` : ''}
   </div>`;
 }
 

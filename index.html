@@ -1399,6 +1399,10 @@
     .us-gps .ikon { width: 20px; height: 20px; margin: 0; }
     .us-uzenet { margin: 0; }
     .us-gombok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ugyfel-tipus { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .ugyfel-tipus button { min-height: 40px; font-weight: 700; }
+    #viz-lista:not(:empty) { margin-top: 10px; }
+    .parbeszed .ugyfel-tipus { margin-bottom: 4px; }
     .us-gombok .button { justify-content: center; }
     .us-db { margin-left: 6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--on-accent);
       font-size: .75rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
@@ -1747,6 +1751,10 @@
   <div class="nezet" id="nezet-projekt">
     <h2 class="vh">Projekt</h2>
     <section class="kartya ugyfel-sav" id="ugyfel-sav" aria-label="Ügyfél és munka">
+      <div class="szegmens ugyfel-tipus" role="group" aria-label="Megrendelő típusa">
+        <button type="button" data-ugyfel-tipus="lakossagi" aria-pressed="true">Lakossági</button>
+        <button type="button" data-ugyfel-tipus="b2b" aria-pressed="false">B2B Céges</button>
+      </div>
       <div class="us-ket">
         <label class="us-mezo"><span>Ügyfél</span><input data-tukor="ugyfel.nev" autocomplete="off" placeholder="Név"></label>
         <label class="us-mezo"><span>Munka</span><input data-tukor="ajanlat.munkaNev" autocomplete="off" placeholder="Pl. fürdőszoba"></label>
@@ -1756,12 +1764,15 @@
         <button type="button" class="button us-gps" id="ugyfel-gps" aria-label="Cím a mostani helyemről" title="Cím a mostani helyemről" data-ikon="terkep"></button>
       </div>
       <p class="megj us-uzenet" id="ugyfel-gps-uzenet" role="status" hidden></p>
+      <label class="us-mezo b2b-csak" hidden><span>Megrendelő adószáma</span><input data-tukor="ugyfel.adoszam" autocomplete="off" inputmode="numeric" placeholder="Pl. 12345678-2-18"></label>
       <div class="us-gombok">
         <button type="button" class="kicsi button" data-sablonok data-ikon="dokumentum">Sablonok</button>
         <button type="button" class="kicsi button" id="jegyzet-gomb" data-ikon="ceruza">Fotó, jegyzet<span class="us-db" id="jegyzet-db" hidden></span></button>
       </div>
       <input type="hidden" form="adatok" name="ajanlat.jegyzet">
       <input type="hidden" form="adatok" name="ajanlat.fotok">
+      <input type="hidden" form="adatok" name="ajanlat.ugyfelTipus" value="lakossagi">
+      <input type="hidden" form="adatok" name="ajanlat.b2bAnyagKezeles" value="">
     </section>
     <section class="kartya gyakori" id="gyakori" aria-label="Gyakori kiállások"></section>
     <div class="szakasz-racs">
@@ -1772,6 +1783,8 @@
         <button type="button" class="tobb-gomb" data-lista="kiallasok" aria-controls="kiallasok"></button>
         <div class="actions"><button type="button" class="kicsi button" id="uj-kiallas" data-ikon="plusz">Új kiállás</button></div>
         <p class="megj">Minden kiállás után vízszerelés alapszerelés jár.</p>
+        <div class="mezolista osszecsukhato" id="viz-lista" data-cim="Vízszerelési munkák"></div>
+        <button type="button" class="tobb-gomb" data-lista="viz-lista" aria-controls="viz-lista"></button>
       </section>
 
       <section class="kartya szakasz" data-szakasz="futes">
@@ -1820,6 +1833,20 @@
         <div class="mezolista osszecsukhato" id="egyeb" data-cim="Egyéb munkák"></div>
         <button type="button" class="tobb-gomb" data-lista="egyeb" aria-controls="egyeb"></button>
         <div class="actions"><button type="button" class="kicsi button" id="uj-munka" data-ikon="plusz">Új munka</button></div>
+      </section>
+
+      <section class="kartya szakasz" data-szakasz="altalanos">
+        <h2 data-ikon="cimke">Általános díjak és kiszállás</h2>
+        <div class="mezolista osszecsukhato" id="altalanos-lista" data-cim="Általános díjak"></div>
+        <button type="button" class="tobb-gomb" data-lista="altalanos-lista" aria-controls="altalanos-lista"></button>
+      </section>
+
+      <section class="kartya szakasz b2b-csak" data-szakasz="b2b" id="b2b-szakasz" hidden>
+        <h2 data-ikon="aktataska">B2B Céges díjak és karbantartás</h2>
+        <div class="mezolista osszecsukhato" id="b2b-lista" data-cim="Céges díjak"></div>
+        <button type="button" class="tobb-gomb" data-lista="b2b-lista" aria-controls="b2b-lista"></button>
+        <label class="check"><input type="checkbox" id="b2b-anyagkezeles"><span>Nagykereskedelmi anyagbeszerzés +10% kezelési költséggel</span></label>
+        <p class="megj">Céges ajánlatnál az óradíjak, az SLA kiszállás és a karbantartási csomagok. A +10% az anyag bolti összegére jön rá.</p>
       </section>
     </form>
     <section class="kartya szakasz" data-szakasz="kezi" id="kezi-munkadij">
@@ -1990,6 +2017,7 @@
         <label class="mezo"><span>Megrendelő címe</span><input name="ugyfel.cim" autocomplete="off"></label>
         <label class="mezo"><span>Megrendelő e-mail címe</span><input name="ugyfel.email" type="email" inputmode="email" autocomplete="off"></label>
         <label class="mezo"><span>Megrendelő telefonszáma</span><input name="ugyfel.telefon" type="tel" inputmode="tel" autocomplete="off" placeholder="Pl. +36 30 123 4567"></label>
+        <label class="mezo b2b-csak" hidden><span>Megrendelő adószáma</span><input name="ugyfel.adoszam" autocomplete="off" inputmode="numeric" placeholder="Pl. 12345678-2-18"></label>
         <label class="mezo"><span>A munka helye (ha más)</span><input name="ugyfel.munkaHelye" autocomplete="off"></label>
         <div class="harmas">
           <label class="mezo"><span>Ajánlat száma</span><input name="ajanlat.szam" autocomplete="off"></label>
@@ -2270,6 +2298,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=f48a020b98"></script>
+<script type="module" src="dist/app.js?v=ecfb6e804c"></script>
 </body>
 </html>

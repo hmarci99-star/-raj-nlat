@@ -16,7 +16,8 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 5. **PDF:** mindkét kimenet külön sablonnal, A4-es lapra. A gomb a böngésző nyomtatási ablakát nyitja meg, ott a „Mentés PDF-ként” lehetőséget kell választani. A fájlnév javaslata például `Arajanlat_Kovács_Anna_2026-11-25`. A fejlécbe a vállalkozó adatai, a megrendelő, az ajánlat száma, a kelte és az érvényessége kerül. A saját adataidat a böngésző megjegyzi.
 6. **E-mail az ügyfélnek:** az ügyfélajánlat alatt; előre megírt levél az ügyfél e-mail címére (tárgy, összesítés, érvényesség, aláírás). A PDF-et kézzel kell csatolni (a böngésző nem tud fájlt csatolni). Mentett ajánlatnál az állapot „Ajánlat elküldve” lesz.
 
-- `data/munkadij.csv`: a munkadíj-táblázat. Árat itt kell módosítani. A `Kód` oszlopot ne írd át.
+- `data/munkadij.csv`: a munkadíj-táblázat (80 tétel; `Kategória` oszlop: viz, gerinc, szerelveny, futes, altalanos). Árat itt kell módosítani. A `Kód` oszlopot ne írd át.
+- `data/b2b-arak.csv`: a céges (B2B) díjtételek (SLA, óradíj, karbantartási csomagok); a munkadíj-táblázattal összefésülve töltődik be.
 - `data/kiallas-konyvtar.csv`: a kiállás-csomagok (kiállás, cikk, mennyiség, egység).
 - `src/munkadij.js`: a munkadíj szabályai.
 - `src/anyaglista.js`: az anyaglista összegyűjtése, a gerinc és a hüvelyszabály.
@@ -116,6 +117,18 @@ A Fűtés, a Szerelvények és a Gerinc és külső szerelés kártyán is van �
 A többi sor is szerkeszthető (koppintás a sor nevére vagy ikonjára): a szerelvényeknél, a fűtésnél és a külső szerelésnél a megnevezés az ajánlaton, az egységár, a megjegyzés és a tételhez rendelt anyag (egységenként); a hőtermelőnél a kiválasztott típusé; a gerincnél az 1 fm-re jutó anyag (alapból cső és csőhéj). A módosított sorok neve mellett kék pont látszik, és mindegyik visszaállítható az eredetire.
 
 A Projekt lépés fő pontjai (kiállások, fűtés, szerelvények, gerinc és külső szerelés, egyéb munkák) összecsukhatók: csukva csak a kitöltött sorok látszanak, a „Továbbiak” / „… megadása” gombbal nyílik a többi.
+
+## Bővített árlista és céges (B2B) ajánlat
+
+A munkadíj-táblázat új tételei (pl. lefolyó kiállás, falhorony, iszapleválasztó, kiszállási díj) kategóriájuk szerint jelennek meg a Projekt lépés szakaszaiban (vízszerelés, fűtés, szerelvények, gerinc, „Általános tételek”), ugyanúgy csempézve és a nevükre koppintva szerkeszthetően, mint a régiek. A mentett ajánlatban `extra.<kód>` néven tárolódnak; a régi mentések változatlanul betöltődnek.
+
+Az ügyfélsávban és az „Új ajánlat” ablakban a **Lakossági / B2B Céges** váltó állítja az ügyfél típusát. B2B módban:
+- megjelenik az ügyfél adószáma, és a PDF Megrendelő mezőjébe is bekerül;
+- látszik a „Céges szolgáltatások” szakasz (SLA, óradíj, karbantartás); lakossági módban ezek a tételek nem számítanak bele (a beírt mennyiség megmarad);
+- a PDF fizetési (8–15 napos átutalás) és garanciális (12–24 hónap) feltételei a céges szöveget használják, ha a Beállításokban nincs saját szöveg;
+- a „+10% anyagkezelési költség” jelölővel az anyag bolti ára 10%-kal nő (tételenként kerekítve), és az ajánlat a nagykereskedelmi beszerzés szövegét kapja.
+
+A céges tételek az ütemezett ajánlatban külön ütemben („Céges szolgáltatások és karbantartás”) szerepelnek.
 
 ## Egyéb munkák
 

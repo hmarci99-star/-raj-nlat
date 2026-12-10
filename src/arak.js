@@ -277,13 +277,16 @@ export function boltValaszBeolvasas(text, sorok, mezo = null) {
 }
 
 // Ügyfélajánlat és belső összesítő adatai.
-export function ajanlat(munkadij, anyagSorok, arak) {
+// anyagKezelesSzazalek: B2B anyagkezelési felár (pl. 10) – az anyag bolti (ügyfélnek számlázott) összegére jön rá;
+// 0-nál a számítás változatlan.
+export function ajanlat(munkadij, anyagSorok, arak, { anyagKezelesSzazalek = 0 } = {}) {
   const kerek = (x) => Math.round(x);
+  const felar = Number(anyagKezelesSzazalek) > 0 ? Number(anyagKezelesSzazalek) : 0;
   const anyag = anyagSorok.map((s) => {
     const ar = arak[tetelKulcs(s)] ?? {};
     const bolti = Number.isFinite(ar.bolti) ? ar.bolti : null;
     const kedv = Number.isFinite(ar.kedvezmenyes) ? ar.kedvezmenyes : null;
-    const boltiOsszeg = bolti === null ? null : kerek(bolti * s.mennyiseg);
+    const boltiOsszeg = bolti === null ? null : felar > 0 ? Math.round(bolti * s.mennyiseg * (1 + felar / 100)) : kerek(bolti * s.mennyiseg);
     const kedvOsszeg = kedv === null ? null : kerek(kedv * s.mennyiseg);
     const haszon = boltiOsszeg === null || kedvOsszeg === null ? null : boltiOsszeg - kedvOsszeg;
     return { ...s, bolti, kedvezmenyes: kedv, boltiOsszeg, kedvOsszeg, haszon };
@@ -299,6 +302,7 @@ export function ajanlat(munkadij, anyagSorok, arak) {
     vegosszeg: munkadij.osszesen + anyagBolti,
     hianyzoBolti: anyag.filter((s) => s.bolti === null).length,
     hianyzoKedvezmenyes: anyag.filter((s) => s.kedvezmenyes === null).length,
+    anyagKezelesSzazalek: felar,
   };
 }
 
