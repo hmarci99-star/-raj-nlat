@@ -2936,7 +2936,7 @@ async function naptarNezetFrissites(googleBetoltes = false) {
   };
   $('naptar-nap').innerHTML = `<div class="nn-nap-fej"><h2 class="kartya-fej" style="text-transform:none">${escape(valasztott === ma ? `Ma, ${cim}` : cim)}</h2>
       <button type="button" class="kicsi button" data-nn-uj data-ikon="plusz">Hozzáadás</button></div>
-    ${napLista.length ? `<ul class="naptar-nap-lista">${napLista.map(sor).join('')}</ul>` : '<p class="muted" style="margin:0">Erre a napra nincs bejegyzés.</p>'}`;
+    ${napLista.length ? `<ul class="naptar-nap-lista">${napLista.map(sor).join('')}</ul>` : '<p class="muted" style="margin:0">Erre a napra nincs bejegyzés. Koppints még egyszer a napra, vagy a Hozzáadás gombra.</p>'}`;
   ikonozas();
   // a hónap Google-eseményei (ha csatlakozva vagy), 2 percig gyorsítótárazva
   if (googleBetoltes && be && vanToken()) {
@@ -2985,9 +2985,12 @@ function naptarNezetEsemenyek() {
     const nap = ev.target.closest('[data-nn-nap]');
     if (nap) {
       const d = nap.dataset.nnNap;
+      // a már kiválasztott napra újra koppintva: hozzáadás arra a napra (a nap előre ki van töltve)
+      if (d === naptarNezetAllapot?.valasztott) { naptarHozzaadas(d); return; }
       const kulon = d.slice(0, 7) !== `${naptarNezetAllapot.ev}-${String(naptarNezetAllapot.ho).padStart(2, '0')}`;
       naptarNezetAllapot = kulon ? { ev: +d.slice(0, 4), ho: +d.slice(5, 7), valasztott: d } : { ...naptarNezetAllapot, valasztott: d };
       naptarNezetFrissites(kulon);
+      napPanelLathatova();
       return;
     }
     if (ev.target.closest('[data-nn-uj]')) { naptarHozzaadas(naptarNezetAllapot.valasztott); return; }
@@ -2998,13 +3001,29 @@ function naptarNezetEsemenyek() {
   $('naptar-nap').addEventListener('click', naptarKattintas);
 }
 
+// Napra koppintva a nap kártyája (fejléc a Hozzáadás gombbal + az első bejegyzések) feljön, ha a képernyő alján kilógna
+// (az alsó sáv alá); a naptár közben a lehető legtöbbet látszik.
+function napPanelLathatova() {
+  const panel = $('naptar-nap');
+  if (!panel || panel.offsetParent === null) return;
+  let alja = window.innerHeight;
+  for (const el of document.querySelectorAll('.also-menu, .also-osszeg')) {
+    const r = el.getBoundingClientRect();
+    if (r.height && r.top > 0 && r.top < alja) alja = r.top;
+  }
+  const r = panel.getBoundingClientRect();
+  const kell = r.top + Math.min(r.height, 190) + 12;
+  if (kell > alja) window.scrollBy({ top: kell - alja, behavior: 'smooth' });
+}
+
 // A naptár (havi rács + a kiválasztott nap) a Naptár oldalon és a Kezdőlapon is látszik: mindig oda kerül, amelyik nyitva van.
 
 // Gyors hozzáadás a Naptárban a kiválasztott napra: megnevezés, időpont, összeg (nem kötelező) – feladatként mentődik
 // (a naptárban, a Kezdőlap teendői között és, ha csatlakozva vagy, a Google Naptárban is megjelenik).
 function naptarHozzaadas(nap) {
+  const napNev = /^\d{4}-\d{2}-\d{2}$/.test(nap ?? '') ? new Intl.DateTimeFormat('hu-HU', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date(`${nap}T12:00:00`)) : '';
   szerkesztoAblak({
-    cim: 'Hozzáadás',
+    cim: napNev ? `Hozzáadás – ${napNev}` : 'Hozzáadás',
     torzs: `${feladatTipusMezok({})}
       <label class="mezo"><span>Megnevezés</span><input name="nev" required autocomplete="off" placeholder="Pl. csapcsere Kiss Bélánál"></label>
       <div class="harmas">
