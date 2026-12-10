@@ -186,6 +186,12 @@ function betoltMentett(kulcs) {
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
 const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'naptar', 'bevetel', 'tartozasok', 'szef', 'kozos', 'webshop', 'beallitasok'];
+// Az alsó menüsor öt fő füle (a csúsztatós lapozás is csak ezek között vált).
+const FO_FULEK = ['kezdolap', 'ajanlatok', 'naptar', 'penz', 'tobb'];
+// Melyik fül alá tartozik a nézet (ha nincs itt, a nézet neve egyben a fül neve).
+const NEZET_FUL = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'tobb', webshop: 'tobb', adatlap: 'ajanlatok' };
+// A fül melyik nézetet nyitja: a Pénz a legutóbb nézett fülét, a Több a Beállításokat.
+const fulNezete = (ful) => (ful === 'tobb' ? 'beallitasok' : ful === 'penz' ? allapot.penzFul ?? 'bevetel' : ful);
 
 function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
@@ -211,7 +217,7 @@ function nezetValtas(nev, gorget = true) {
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
   // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
-  const tab = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'tobb', webshop: 'tobb', adatlap: 'ajanlatok' }[nev] ?? nev;
+  const tab = NEZET_FUL[nev] ?? nev;
   if (nev === 'adatlap') megjelenitAdatlap();
   for (const t of document.querySelectorAll('[data-tab]')) {
     if (t.dataset.tab === tab) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
@@ -512,8 +518,7 @@ function nezetek() {
   $('also-menu').addEventListener('click', (ev) => {
     const t = ev.target.closest('[data-tab]');
     if (!t) return;
-    if (t.dataset.tab === 'tobb') { nezetValtas('beallitasok'); return; }
-    nezetValtas(t.dataset.tab === 'penz' ? (allapot.penzFul ?? 'bevetel') : t.dataset.tab);
+    nezetValtas(fulNezete(t.dataset.tab));
   });
   for (const g of document.querySelectorAll('[data-penz]')) g.addEventListener('click', () => nezetValtas(g.dataset.penz));
   $('nezet-szef').addEventListener('click', (ev) => {
@@ -557,7 +562,8 @@ function nezetek() {
 
 const kiir = (id, szoveg) => { const el = $(id); if (el) el.textContent = szoveg; };
 
-// ---- Lapozás csúsztatással: balra húzva a következő, jobbra húzva az előző menüpont (a menü sorrendjében) ----
+// ---- Lapozás csúsztatással: balra húzva a következő, jobbra húzva az előző fő fül (Kezdőlap · Ajánlatok · Naptár · Pénz · Több) ----
+// A belső oldalakon (az ajánlat szerkesztésének lépései, ügyfél-adatlap) nem lapoz; a Pénz és a Több aloldalairól a szomszéd fő fülre vált.
 // Nem lapoz, ha a húzás egy beviteli mezőn, oldalra görgethető elemen (szűrősáv, táblázat, előnézet), nyitott ablakban
 // vagy menüben indul, illetve a képernyő szélén (ott az iPhone saját vissza-mozdulata van).
 function huzasLapozas() {
@@ -589,10 +595,12 @@ function huzasLapozas() {
     // a Naptár rácsán a hónapot lapozza
     if (naptarRacs) { document.querySelector(`#naptar-nezet [data-nn-lep="${dx < 0 ? 1 : -1}"]`)?.click(); return; }
     const aktualis = NEZETEK.find((n) => !$(`nezet-${n}`).hidden) ?? 'kezdolap';
-    const i = NEZETEK.indexOf(aktualis) + (dx < 0 ? 1 : -1);
-    if (i < 0 || i >= NEZETEK.length) return;
-    nezetValtas(NEZETEK[i]);
-    const nezet = $(`nezet-${NEZETEK[i]}`);
+    if (['projekt', 'anyag', 'ajanlat', 'adatlap'].includes(aktualis)) return;
+    const i = FO_FULEK.indexOf(NEZET_FUL[aktualis] ?? aktualis) + (dx < 0 ? 1 : -1);
+    if (i < 0 || i >= FO_FULEK.length) return;
+    const cel = fulNezete(FO_FULEK[i]);
+    nezetValtas(cel);
+    const nezet = $(`nezet-${cel}`);
     nezet.classList.remove('be-jobbrol', 'be-balrol');
     void nezet.offsetWidth; // az animáció újraindításához
     nezet.classList.add(dx < 0 ? 'be-jobbrol' : 'be-balrol');

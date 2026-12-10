@@ -47,7 +47,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Színek:** minden menüpontnak saját színe van (Projekt kék, Anyag türkiz, Árak narancs, Ajánlat lila, Ajánlatok zöld, Naptár piros, Bevétel sárga, Beállítások szürke); a menüben színes ikon-négyzet, a kijelölt pont a saját színével kiemelve, a fejléc alján vékony csík az aktuális oldal színével, és a Kezdőlap csempéi is ezeket a színeket használják.
 
-**Lapozás csúsztatással:** balra húzva a következő, jobbra húzva az előző menüpontra lép (a menü sorrendjében, rövid beúszással). Nem lapoz, ha a húzás beviteli mezőn, oldalra görgethető sávon / táblázaton, az ajánlat előnézetén, nyitott ablakban vagy menüben, vagy a képernyő szélén indul; a Naptár rácsán a hónapot lapozza.
+**Lapozás csúsztatással:** balra húzva a következő, jobbra húzva az előző **fő fülre** lép (Kezdőlap · Ajánlatok · Naptár · Pénz · Több, rövid beúszással); a Pénz a legutóbb nézett fülét (Bevétel / Tartozások / Széf / Közös), a Több a Beállításokat nyitja. A Pénz és a Több aloldalairól (pl. Tartozások, Webshop árak) a szomszéd fő fülre lép. Az ajánlat szerkesztésének lépésein (Projekt, Anyag, Ajánlat) és az ügyfél-adatlapon nem lapoz. Nem lapoz, ha a húzás beviteli mezőn, oldalra görgethető sávon / táblázaton, az ajánlat előnézetén, nyitott ablakban vagy menüben, vagy a képernyő szélén indul; a Naptár rácsán a hónapot lapozza.
 
 **Új verzió:** az app induláskor, félóránként és amikor visszaváltasz rá, megnézi, van-e frissebb változat; ha igen, a lap tetején „Új verzió érhető el – Frissítés” sáv jelenik meg (a mentett adatok megmaradnak).
 
