@@ -327,7 +327,7 @@
     .lepesjelzo button[aria-current="step"] .lj-pont::after { content: none; }
 
     /* ---- Alsó menüsor (az ajánlat szerkesztésén kívül; ott az összeg-sáv van) ---- */
-    .also-menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    .also-menu { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
       background: var(--card); border-top: 1px solid var(--line); padding: 4px 4px env(safe-area-inset-bottom, 0px); }
     body:not(.osszegek-nelkul) .also-menu { display: none; }
     body.osszegek-nelkul { --nav-h: 58px; }
@@ -1431,7 +1431,6 @@
     .jz-torol { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0; border-radius: 50%; border: 0;
       background: rgba(0,0,0,.65); color: #fff; font-size: 1.1rem; line-height: 1; }
     .jz-foto-gomb { justify-self: start; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-    .naptar-fej-gombok { display: flex; justify-content: flex-end; margin-bottom: 8px; }
     /* ---- 3. fázis: Anyag (2. lépés) ---- */
     .bolt-kuldes-gomb { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 4px 0 10px; font-weight: 800; }
     .szakasz.csukva > .bolt-kuldes-gomb:not([hidden]) { display: flex !important; margin: 10px 0 0; }
@@ -1660,7 +1659,6 @@
 <nav class="also-menu" id="also-menu" aria-label="Fő menü">
   <button type="button" data-tab="kezdolap"><span class="tab-ikon" data-tab-ikon="haz"></span>Kezdőlap</button>
   <button type="button" data-tab="ajanlatok"><span class="tab-ikon" data-tab-ikon="aktataska"></span>Ajánlatok<span class="jelveny" data-jelveny-masol="jelveny-ajanlatok"></span></button>
-  <button type="button" data-tab="naptar"><span class="tab-ikon" data-tab-ikon="naptar"></span>Naptár</button>
   <button type="button" data-tab="penz"><span class="tab-ikon" data-tab-ikon="vegosszeg"></span>Pénz<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button>
   <button type="button" data-tab="tobb"><span class="tab-ikon tab-tobb" aria-hidden="true"><i></i><i></i><i></i></span>Több</button>
 </nav>
@@ -1693,7 +1691,8 @@
     <div id="kezdo-tartozas-fent"></div>
     <section class="kartya kezdo-kartya kezdo-naptar" id="kezdo-naptar" data-csuk="kezdo-naptar" aria-label="Naptár">
       <div class="kezdo-ma-fej csuk-fej"><h3>Naptár</h3></div>
-      <div id="kezdo-naptar-test"></div>
+      <div id="kezdo-naptar-test"><section class="kartya naptar-nezet" id="naptar-nezet"></section>
+        <section class="kartya" id="naptar-nap"></section></div>
     </section>
     <section class="kartya kezdo-kartya" id="kezdo-ma" data-csuk="kezdo-ma">
       <div class="kezdo-ma-fej"><h3>Teendők</h3><button type="button" class="plusz-gomb" id="gyors-nyit" aria-label="Új feladat" aria-expanded="false" aria-controls="gyors-feladat" data-ikon="plusz"></button></div>
@@ -2049,12 +2048,6 @@
   </div>
 
   <!-- Naptár -->
-  <div class="nezet" id="nezet-naptar" hidden>
-    <div class="naptar-fej-gombok"><button type="button" class="kicsi button" data-foglalas-kuldes data-ikon="naptar">Foglalási link küldése</button></div>
-    <section class="kartya naptar-nezet" id="naptar-nezet"></section>
-    <section class="kartya" id="naptar-nap"></section>
-  </div>
-
   <!-- Webshop árak: bolti PDF árösszehasonlító -->
   <div class="nezet" id="nezet-webshop" hidden>
     <div class="nezet-fej">
@@ -2265,6 +2258,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=a4bd3c064f"></script>
+<script type="module" src="dist/app.js?v=c90898b042"></script>
 </body>
 </html>

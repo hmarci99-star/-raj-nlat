@@ -185,29 +185,28 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'naptar', 'bevetel', 'tartozasok', 'szef', 'kozos', 'webshop', 'beallitasok'];
+const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'bevetel', 'tartozasok', 'szef', 'kozos', 'webshop', 'beallitasok'];
 // Az alsó menüsor öt fő füle (a csúsztatós lapozás is csak ezek között vált).
-const FO_FULEK = ['kezdolap', 'ajanlatok', 'naptar', 'penz', 'tobb'];
+const FO_FULEK = ['kezdolap', 'ajanlatok', 'penz', 'tobb'];
 // Melyik fül alá tartozik a nézet (ha nincs itt, a nézet neve egyben a fül neve).
 const NEZET_FUL = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'tobb', webshop: 'tobb', adatlap: 'ajanlatok' };
 // A fül melyik nézetet nyitja: a Pénz a legutóbb nézett fülét, a Több a Beállításokat.
 // A fejléc címe nézetenként (a projekt / anyag / ajánlat lépésnél a szerkesztesCim felülírja).
-const OLDAL_CIMEK = { kezdolap: 'Kezdőlap', projekt: 'Projekt', anyag: 'Anyag és árak', ajanlat: 'Ajánlat', ajanlatok: 'Ajánlatok', naptar: 'Naptár',
+const OLDAL_CIMEK = { kezdolap: 'Kezdőlap', projekt: 'Projekt', anyag: 'Anyag és árak', ajanlat: 'Ajánlat', ajanlatok: 'Ajánlatok',
   bevetel: 'Bevétel', szef: 'Széf', kozos: 'Közös könyv', tartozasok: 'Tartozások', webshop: 'Webshop árak', beallitasok: 'Beállítások', adatlap: 'Ügyfél' };
 const fulNezete = (ful) => (ful === 'tobb' ? 'beallitasok' : ful === 'penz' ? allapot.penzFul ?? 'bevetel' : ful);
 
 function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
+  if (nev === 'naptar') nev = 'kezdolap'; // a külön Naptár oldal megszűnt: a naptár a Kezdőlapon van
   if (!NEZETEK.includes(nev)) nev = 'projekt';
   if (document.body.classList.contains('tars-mod')) nev = 'kozos'; // a társ csak a közös könyvet látja
-  if (nev === 'kezdolap' || nev === 'naptar') naptarHelyre(nev);
   for (const n of NEZETEK) $(`nezet-${n}`).hidden = n !== nev;
   try { localStorage.setItem(NEZET_KULCS, nev); } catch { /* nem kötelező */ }
   kiir('oldal-cim', OLDAL_CIMEK[nev] || 'Árajánlat');
   if (['projekt', 'anyag', 'ajanlat'].includes(nev)) szerkesztesCim();
   szakaszOsszegzes();
   if (nev === 'ajanlatok') naptarBetoltes();
-  if (nev === 'naptar') naptarNezetFrissites(true);
   if (nev === 'kezdolap') { megjelenitKezdolap(); naptarNezetFrissites(true); }
   if (nev === 'tartozasok') megjelenitTartozasok();
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
@@ -2992,10 +2991,6 @@ function naptarNezetEsemenyek() {
 }
 
 // A naptár (havi rács + a kiválasztott nap) a Naptár oldalon és a Kezdőlapon is látszik: mindig oda kerül, amelyik nyitva van.
-function naptarHelyre(nev) {
-  const cel = nev === 'kezdolap' ? $('kezdo-naptar-test') : $('nezet-naptar');
-  if (cel && $('naptar-nezet').parentElement !== cel) cel.append($('naptar-nezet'), $('naptar-nap'));
-}
 
 // Gyors hozzáadás a Naptárban a kiválasztott napra: megnevezés, időpont, összeg (nem kötelező) – feladatként mentődik
 // (a naptárban, a Kezdőlap teendői között és, ha csatlakozva vagy, a Google Naptárban is megjelenik).
@@ -5459,7 +5454,6 @@ const feladatok = () => (betoltMentett(FELADAT_KULCS) ?? []).filter((f) => f?.id
 const feladatokMentese = (lista) => ment(FELADAT_KULCS, lista);
 function feladatFrissites() {
   if (!$('nezet-kezdolap').hidden) megjelenitKezdolap(); // a Kezdőlapon a naptárat is frissíti
-  else if (!$('nezet-naptar').hidden) naptarNezetFrissites();
 }
 
 // A Google Naptárba (ha be van állítva): létrehozás / frissítés / törlés. Belépést kérhet (gombnyomásból hívva).
@@ -6009,7 +6003,7 @@ function megjelenitKezdolap() {
       <span class="${to.lejartDb ? 'kiemelt' : 'muted'}">${escape(to.lejartDb ? `${to.lejartDb} lejárt · ${penz(to.lejart)}` : to.enTartozom ? `nincs lejárt · ${penz(to.enTartozom)} nyitott` : 'nincs nyitott tartozás')}</span></span><span class="nyil" aria-hidden="true">›</span></button>`;
   $('kezdo-tartozas-fent').innerHTML = to.lejartDb ? toSor : '';
   $('kezdo-tartozas-lent').innerHTML = to.lejartDb ? '' : toSor;
-  if ($('kezdo-naptar-test').contains($('naptar-nezet'))) naptarNezetFrissites(false);
+  naptarNezetFrissites(false);
   ikonozas();
   csukGombok($('nezet-kezdolap'));
 }
@@ -6052,7 +6046,6 @@ function pakolasAllapot(r) {
 function kezdoNaptarNap(nap) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(nap)) return;
   naptarNezetAllapot = { ev: +nap.slice(0, 4), ho: +nap.slice(5, 7), valasztott: nap };
-  naptarHelyre('kezdolap');
   csukAllit('kezdo-naptar', false);
   naptarNezetFrissites(false);
   const lassu = matchMedia('(prefers-reduced-motion: reduce)').matches;
