@@ -16,7 +16,9 @@
     /* Elrendezés: fent az összegek sávja, középen egyszerre egy lépés (nézet),
        telefonon lent a négy lépés fülei, széles képernyőn a fülek fent. */
     /* ---- Színrendszer ----
-       Egy márkaszín, a narancs: fő gomb, aktív menüpont, lépésjelző, fejléc alatti vonal, kiválasztott (>0) elem.
+       Egy márkaszín, a narancs: fő gomb, aktív menüpont, lépésjelző, fejléc alatti vonal, kiválasztott (>0) elem (az árajánlatkészítés).
+       Másodlagos kék (--kek): az aktív munkák és a naptár kiemelése (Időpontok csempe, Következő munka, kivitelezés jelei, mai nap).
+       --kesz-zold: a kész pakolás.
        Zöld csak a profit / bevétel / elfogadva–kész, piros csak a kiadás / lejárt / hiányzó adat.
        Keretek helyett rétegek: háttér (--bg) → kártya (--card) → kezelőelem: gomb, mező, lista-elem (--elem). */
     :root {
@@ -25,6 +27,7 @@
       --accent: #ff7a1a; --accent-soft: rgba(255,122,26,.15); --on-accent: #1a0d03;
       --warn-bg: rgba(255,122,26,.12); --warn: #ffa260;
       --error: #ff6b6b; --error-bg: rgba(255,107,107,.13); --ok: #4ade80; --ok-bg: rgba(74,222,128,.12);
+      --kek: #38BDF8; --kek-halvany: rgba(56,189,248,.15); --kek-keret: rgba(56,189,248,.35); --kek-gomb-keret: rgba(56,189,248,.4); --kesz-zold: #22C55E;
       --radius: 14px; --nav-h: 48px;
       color-scheme: dark;
     }
@@ -35,6 +38,7 @@
       --accent: #d4560a; --accent-soft: rgba(212,86,10,.12); --on-accent: #ffffff;
       --warn-bg: rgba(212,86,10,.1); --warn: #9a3d05;
       --error: #c62828; --error-bg: #fbe6e6; --ok: #15803d; --ok-bg: #e2f2e6;
+      --kek: #0369A1; --kek-halvany: rgba(3,105,161,.1); --kek-keret: rgba(3,105,161,.4); --kek-gomb-keret: rgba(3,105,161,.45); --kesz-zold: #15803d;
       color-scheme: light;
     }
     @media (prefers-color-scheme: light) {
@@ -44,6 +48,7 @@
         --accent: #d4560a; --accent-soft: rgba(212,86,10,.12); --on-accent: #ffffff;
         --warn-bg: rgba(212,86,10,.1); --warn: #9a3d05;
         --error: #c62828; --error-bg: #fbe6e6; --ok: #15803d; --ok-bg: #e2f2e6;
+        --kek: #0369A1; --kek-halvany: rgba(3,105,161,.1); --kek-keret: rgba(3,105,161,.4); --kek-gomb-keret: rgba(3,105,161,.45); --kesz-zold: #15803d;
         color-scheme: light;
       }
     }
@@ -652,7 +657,7 @@
       background: none; cursor: pointer; }
     .feladat-bevetel { color: var(--ok); font-weight: 700; }
     .feladat-pipa:active { background: var(--accent); border-color: var(--accent); }
-    .feladat-pipa.kivitelezes { border-color: var(--accent); }
+    .feladat-pipa.kivitelezes { border-color: var(--kek); }
     .kezdo-tobb { display: block; margin-top: 6px; font-size: .85rem; }
     .kezdo-honap { cursor: pointer; }
     .kezdo-honap:active { background: var(--kartya-aktiv, rgba(127,127,127,.08)); }
@@ -706,6 +711,7 @@
     .naptar-esemeny .naptar-cim { min-width: 0; overflow-wrap: anywhere; }
     .naptar-esemeny .naptar-hely { display: block; color: var(--muted); font-size: .8rem; }
     .naptar-esemeny.sajat { border-left: 3px solid var(--accent); }
+    .naptar-esemeny.sajat.kivitelezes { border-left-color: var(--kek); }
     .naptar-esemeny.felmeres { border-left: 3px solid color-mix(in srgb, var(--accent) 45%, var(--elem)); }
     .naptar-esemeny .allapot { justify-self: start; margin-top: 2px; font-size: .66rem; padding: 1px 7px; }
     .nn-fej { display: flex; align-items: center; gap: 6px; }
@@ -717,17 +723,19 @@
       border: 1px solid transparent; background: var(--elem); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
     .nn-nap.kivul { opacity: .45; }
     .nn-nap .nn-szam { font-size: .8rem; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
-    .nn-nap.ma .nn-szam { background: var(--accent); color: var(--on-accent); border-radius: 999px; align-self: center; min-width: 22px; padding: 0 4px; }
-    .nn-nap.valasztott { border: 2px solid var(--accent); }
+    /* a mai nap: finom kék keret, a kiválasztott nap: teli kék keret */
+    .nn-nap.ma { border-color: var(--kek-keret); }
+    .nn-nap.ma .nn-szam { background: var(--kek-halvany); color: var(--kek); border-radius: 999px; align-self: center; min-width: 22px; padding: 0 4px; font-weight: 800; }
+    .nn-nap.valasztott { border: 2px solid var(--kek); }
     .nn-nap.hetvege { background: transparent; }
     .nn-jel { display: block; height: 5px; border-radius: 3px; background: var(--muted); }
-    .nn-jel.kivitelezes { background: var(--accent); }
+    .nn-jel.kivitelezes { background: var(--kek); }
     .nn-jel.felmeres { background: color-mix(in srgb, var(--accent) 45%, var(--elem)); }
     .nn-jel.feladat { background: var(--text); opacity: .7; }
     .naptar-esemeny.feladat { border-left: 3px solid var(--muted); }
     .naptar-esemeny.feladat.kesz .naptar-cim { text-decoration: line-through; opacity: .6; }
-    .naptar-esemeny.feladat.kivitelezes { border-left-color: var(--accent); }
-    .feladat-kiv { color: var(--accent); font-weight: 600; }
+    .naptar-esemeny.feladat.kivitelezes { border-left-color: var(--kek); }
+    .feladat-kiv { color: var(--kek); font-weight: 600; }
     .parbeszed .feladat-tipus { display: grid; grid-template-columns: 1fr 1fr; }
     .nn-jel.google { background: var(--muted); opacity: .55; }
     .idoszak-valaszto { max-width: 420px; }
@@ -1342,6 +1350,9 @@
     .fo-csempe .fej-ikon { width: 40px; height: 40px; border-radius: 12px; background: var(--elem); color: var(--muted); }
     .fo-csempe .fej-ikon .ikon { width: 22px; height: 22px; }
     .fo-csempe.fo-ajanlat .fej-ikon { background: var(--accent-soft); color: var(--accent); }
+    /* Időpontok és munkák: kék (a munkák és a naptár színe) */
+    .fo-csempe.fo-idopontok { border-color: var(--kek-keret); }
+    .fo-csempe.fo-idopontok .fej-ikon { background: var(--kek-halvany); color: var(--kek); }
     .fo-csempe-al { margin: 0; font-size: .8rem; color: var(--muted); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fo-csempe-gombok { display: grid; gap: 8px; margin-top: auto; }
     .fo-csempe-gombok button, .fo-csempe-gombok .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
@@ -1350,6 +1361,8 @@
     /* másodlagos (szürke) gomb a csempékben és a Következő munka kártyán */
     .fo-csempe-gombok .button, #kezdo-kovetkezo .button { background: var(--elem); color: var(--text); border-color: transparent; }
     .fo-csempe-gombok .button:hover, #kezdo-kovetkezo .button:hover { background: var(--elem-hover); }
+    .fo-idopontok .fo-csempe-gombok .button { border: 1px solid var(--kek-keret); }
+    .fo-idopontok .fo-csempe-gombok .button .ikon { color: var(--kek); }
     /* Folytatás sáv: teljes szélesség, semleges */
     .fo-folytatas-sav { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 14px;
       border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -1359,16 +1372,22 @@
     .fo-folytatas-sav .ff-szoveg b { color: var(--text); font-weight: 700; }
     .fo-folytatas-sav .nyil { color: var(--muted); font-size: 1.2rem; line-height: 1; }
     /* Következő munka kártya */
-    #kezdo-kovetkezo { display: grid; gap: 12px; }
+    #kezdo-kovetkezo { display: grid; gap: 12px; border-left: 4px solid var(--kek); }
     .km-cimke { margin: 0; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
     .km-fo { display: grid; gap: 3px; width: 100%; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 0; }
     .km-fo .km-nev { font-size: 1.05rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .km-fo .km-reszlet { font-size: .84rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .km-fo .km-mikor { color: var(--accent); font-weight: 600; }
+    .km-fo .km-mikor { color: var(--kek); font-weight: 600; }
     .km-pakolas { display: grid; gap: 6px; font-size: .82rem; color: var(--muted); }
     .km-pakolas b { color: var(--text); font-variant-numeric: tabular-nums; }
     .km-sav { display: block; height: 6px; border-radius: 3px; background: var(--elem); overflow: hidden; }
-    .km-sav > span { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+    .km-sav > span { display: block; height: 100%; border-radius: 3px; background: var(--kek); transition: width .3s, background-color .3s; }
+    /* 100%-nál zöld: minden tétel megvan */
+    .km-pakolas.kesz .km-sav > span { background: var(--kesz-zold); }
+    .km-pakolas.kesz b { color: var(--kesz-zold); }
+    /* Pakolás: elsődleges (kék), amíg nincs meg minden tétel; utána visszafogott szürke */
+    #kezdo-kovetkezo .button.km-elsodleges { background: var(--kek-halvany); color: var(--kek); border: 1px solid var(--kek-gomb-keret); font-weight: 700; }
+    #kezdo-kovetkezo .button.km-elsodleges:hover { background: color-mix(in srgb, var(--kek) 24%, transparent); }
     #kezdo-kovetkezo .fo-csempe-gombok { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
     #kezdo-kovetkezo .fo-csempe-gombok > * { padding: 9px 4px; gap: 5px; font-size: .88rem; }
     @media (max-width: 360px) { #kezdo-kovetkezo .fo-csempe-gombok .ikon { display: none; } }
@@ -2263,6 +2282,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1c09687c6e"></script>
+<script type="module" src="dist/app.js?v=ce12e0ce7d"></script>
 </body>
 </html>

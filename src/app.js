@@ -6115,15 +6115,17 @@ function kovetkezoMunkaKartya(ma) {
   const kr = allapot.ajanlatok.find((x) => x.id === k.id);
   const pakol = kr && pakolasElerheto(kr) ? pakolasAllapot(kr) : null;
   const munka = kr ? munkaNeve(kr) : '';
+  // a pakolás kész, ha minden tétel megvan: a csík zöld, a Pakolás gomb visszafogott; addig kék és kiemelt
+  const pakolKesz = Boolean(pakol?.osszes) && pakol.db >= pakol.osszes;
   hol.innerHTML = `<p class="km-cimke">Következő munka</p>
     <button type="button" class="km-fo" data-adatlap="${escape(k.id)}">
       <span class="km-nev">${escape(k.ugyfel || 'Névtelen ajánlat')}${munka ? `<span class="muted" style="font-weight:400"> · ${escape(munka)}</span>` : ''}</span>
       <span class="km-reszlet"><span class="km-mikor">${escape(mikor)}</span>${k.cim ? ` · ${escape(k.cim)}` : ''}</span></button>
-    ${pakol?.osszes ? `<div class="km-pakolas"><span><b>${pakol.db} / ${pakol.osszes}</b> tétel megvan</span>
+    ${pakol?.osszes ? `<div class="km-pakolas${pakolKesz ? ' kesz' : ''}"><span><b>${pakol.db} / ${pakol.osszes}</b> tétel megvan</span>
       <span class="km-sav" aria-hidden="true"><span style="width:${Math.round((pakol.db / pakol.osszes) * 100)}%"></span></span></div>` : ''}
     <div class="fo-csempe-gombok">
       ${k.cim ? `<a class="button" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(k.cim)}" target="_blank" rel="noopener">${ikon('terkep')}Navigáció</a>` : ''}
-      ${pakol ? `<button type="button" class="button" data-pakolas="${escape(k.id)}">${ikon('doboz')}Pakolás</button>` : ''}
+      ${pakol ? `<button type="button" class="button${pakolKesz ? '' : ' km-elsodleges'}" data-pakolas="${escape(k.id)}">${ikon('doboz')}Pakolás</button>` : ''}
       <button type="button" class="button" data-km-naptar="${escape(k.kezd < ma ? ma : k.kezd)}">${ikon('naptar')}Naptár</button>
     </div>`;
 }
