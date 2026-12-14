@@ -21,7 +21,7 @@ import { ALAP_MODULOK, ALAP_CSOMAGOK, MODUL_IKONOK, csomagLista, csomagEgyezik, 
 import { kozelgoTetelek, mozgasok, figyelmeztetesek, kovetkezoMunka } from './attekintes.js';
 import { kozosAllas, feltoltesAdat } from './kozos.js';
 import { munkaNeve, varosResz, elkuldveNapja, napokSzovegbol, belsoSzamok } from './ajanlatok.js';
-import { anyagPillanat, pakoloLista, pipaValtas, pakolasElerheto } from './pakolas.js';
+import { anyagPillanat, pipaValtas, pakolasElerheto, teljesPakolas, szerszamLista, szerszamTisztit, szerszamJavaslatok, szerszamKulcs } from './pakolas.js';
 import { becsultKitoltes, becslesTorles, arForras, becsultDb, ujBecsles } from './arforras.js';
 import { kuldesElottiHianyok } from './ellenorzes.js';
 import { tetelekBeolvasasa, afaValtas, bruttoKezi, kuldhetoTetelek, reszletek, eredmenyOsszesites, biztonsagosLink, ujId as ujWsId } from './webshoparak.js';
@@ -50,6 +50,7 @@ const TARS_KULCS = 'arajanlat.tars'; // { sajatNev, tarsNev, munkaSzazalek, anya
 const PROFIL_KULCS = 'arajanlat.profil'; // 'kozos' | 'en' | 'tars' // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
+const SZERSZAM_KULCS = 'arajanlat.szerszamok'; // a korábban felvett szerszámok nevei (javaslatnak), a legutóbbi elöl
 const FELADAT_KULCS = 'arajanlat.feladatok'; // saját feladatok: [{ id, nev, datum, ido?, megjegyzes?, kesz?, naptarEsemeny? }]
 const TARTOZAS_KULCS = 'arajanlat.tartozasok'; // [{ id, irany: 'en'|'nekem', kinek, osszeg, datum, hatarido, ajanlatId?, megjegyzes?, kifizetve?, kifizetveDatum?, pdf?: { id, nev, meret } } – a PDF maga az IndexedDB-ben]
 const MODUL_KULCS = 'arajanlat.modulok'; // ajánlat-modulok: { felulirasok: { [kod]: modul }, rejtett: [kod], sajat: [modul] }
@@ -6007,6 +6008,16 @@ function megjelenitKezdolap() {
     sor({ csoport: f.mikor, datum: f.datum || '', ido: f.ido || '', cim: f.nev, al, attr: `data-feladat-szerk="${f.id}"`,
       elotte: `<button type="button" class="feladat-pipa${kivitelezesFeladat(f) ? ' kivitelezes' : ''}" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>` });
   }
+  // szerszám-figyelmeztetés: ha a munka ma vagy holnap kezdődik, és a szerszám még nincs bepakolva
+  for (const r of allapot.ajanlatok) {
+    if (!pakolasElerheto(r) || !r.szerszamok?.length) continue;
+    const ido = kivitelezesIdo(r);
+    if (!ido || (ido.kezd !== ma && ido.kezd !== holnapIso)) continue;
+    const hiany = teljesPakolas(null, r.szerszamok, r.pakolas).hianyzoSzerszam;
+    if (!hiany.length) continue;
+    sor({ csoport: ido.kezd === ma ? 'ma' : 'holnap', datum: ido.kezd, ido: ido.ido || '', cim: `Szerszám: ${hiany.join(', ')}`,
+      al: `${escape(r.ugyfel || 'munka')} · <span class="sz-figyel">még nincs bepakolva</span>`, attr: `data-pakolas="${r.id}"` });
+  }
   for (const t of kozeliTartozasok(tartozasok(), ma, HET_NAPOK)) {
     const nekem = t.irany === 'nekem';
     sor({ csoport: t.mikor, datum: t.hatarido || '', cim: `${nekem ? 'Pénz jár' : 'Fizetni'}: ${t.kinek || (nekem ? 'ügyfél' : 'bolt')}`,
@@ -6123,6 +6134,7 @@ function kovetkezoMunkaKartya(ma) {
       <span class="km-reszlet"><span class="km-mikor">${escape(mikor)}</span>${k.cim ? ` · ${escape(k.cim)}` : ''}</span></button>
     ${pakol?.osszes ? `<div class="km-pakolas${pakolKesz ? ' kesz' : ''}"><span><b>${pakol.db} / ${pakol.osszes}</b> tétel megvan</span>
       <span class="km-sav" aria-hidden="true"><span style="width:${Math.round((pakol.db / pakol.osszes) * 100)}%"></span></span></div>` : ''}
+    ${kr ? szerszamSorHtml(kr) : ''}
     <div class="fo-csempe-gombok">
       ${k.cim ? `<a class="button" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(k.cim)}" target="_blank" rel="noopener">${ikon('terkep')}Navigáció</a>` : ''}
       ${pakol ? `<button type="button" class="button${pakolKesz ? '' : ' km-elsodleges'}" data-pakolas="${escape(k.id)}">${ikon('doboz')}Pakolás</button>` : ''}
@@ -6131,8 +6143,66 @@ function kovetkezoMunkaKartya(ma) {
 }
 // a pakolólista állása (db / osszes), ha már van anyaglista
 function pakolasAllapot(r) {
-  const forras = pakolasForras(r);
-  return forras ? pakoloLista(forras, r.pakolas) : { db: 0, osszes: 0 };
+  return teljesPakolas(pakolasForras(r), r.szerszamok, r.pakolas); // az anyag és a szerszámok együtt
+}
+// A munka szerszámai egy sorban (a még be nem pakolt figyelmeztető színnel, a bepakolt zöld pipával); koppintásra szerkeszthető.
+function szerszamSorHtml(r) {
+  const sz = szerszamLista(r.szerszamok, r.pakolas);
+  if (!sz.length) return `<button type="button" class="link-gomb km-szerszam-uj" data-szerszam="${escape(r.id)}">+ Szerszám (pl. létra)</button>`;
+  return `<button type="button" class="km-szerszam" data-szerszam="${escape(r.id)}" aria-label="Szerszámok: ${escape(sz.map((x) => x.nev).join(', '))} – szerkesztés">
+    ${ikon('csavarkulcs')}<span class="sz-chipek">${sz.map((x) => `<span class="sz-chip${x.megvan ? ' megvan' : ''}">${x.megvan ? '✓ ' : ''}${escape(x.nev)}</span>`).join('')}</span>
+    <span class="sz-plusz" aria-hidden="true">+</span></button>`;
+}
+
+// Szerszámok szerkesztése egy munkánál: felvett (koppintásra törlés), új név, javaslatok (korábban használt + alaplista).
+function szerszamAblak(id, utana) {
+  const r = allapot.ajanlatok.find((x) => x.id === id);
+  if (!r) return;
+  const hatter = document.createElement('div');
+  hatter.className = 'parbeszed-hatter';
+  const cim = [r.ugyfel || 'Névtelen ajánlat', munkaNeve(r)].filter(Boolean).join(' · ');
+  const rajzol = () => {
+    const mar = szerszamTisztit(r.szerszamok);
+    const jav = szerszamJavaslatok(betoltMentett(SZERSZAM_KULCS) ?? [], mar);
+    hatter.innerHTML = `<div class="parbeszed szerszam-ablak" role="dialog" aria-modal="true" aria-labelledby="sza-cim">
+      <div><h2 id="sza-cim">Szerszámok</h2><p class="pk-al muted">${escape(cim)}</p></div>
+      <p class="muted sza-megj">Ami ehhez a munkához kell. Látszik a Következő munka kártyán és a pakolólistán, és ha a munka ma vagy holnap kezdődik, a Teendők között szól, amíg nincs bepakolva.</p>
+      ${mar.length ? `<div class="sz-sor">${mar.map((n) => `<button type="button" class="sz-chip valasztott" data-sz-levesz="${escape(n)}" aria-label="${escape(n)} törlése">${escape(n)}<span aria-hidden="true">×</span></button>`).join('')}</div>`
+        : '<p class="muted" style="margin:0">Még nincs szerszám ennél a munkánál.</p>'}
+      <form class="sz-uj" autocomplete="off"><input name="nev" maxlength="40" placeholder="Pl. létra" aria-label="Új szerszám" enterkeyhint="done">
+        <button type="submit" class="kicsi">Hozzáad</button></form>
+      ${jav.length ? `<div class="sz-sor sz-javaslatok">${jav.map((n) => `<button type="button" class="sz-chip" data-sz-hozzaad="${escape(n)}">+ ${escape(n)}</button>`).join('')}</div>` : ''}
+      <div class="parbeszed-gombok"><button type="button" class="sz-kesz">Kész</button></div></div>`;
+  };
+  const mentes = (lista) => { r.szerszamok = szerszamTisztit(lista); r.modositva = mostISO(); ajanlatokMentese(); rajzol(); };
+  const hozzaad = (nev) => {
+    const tiszta = szerszamTisztit([nev])[0];
+    if (!tiszta) return;
+    ment(SZERSZAM_KULCS, szerszamTisztit([tiszta, ...(betoltMentett(SZERSZAM_KULCS) ?? [])]).slice(0, 30));
+    mentes([...(r.szerszamok ?? []), tiszta]);
+  };
+  const zar = () => {
+    hatter.remove(); document.removeEventListener('keydown', esc, true);
+    if (document.body.dataset.nezet === 'adatlap') megjelenitAdatlap();
+    if (document.body.dataset.nezet === 'kezdolap') megjelenitKezdolap();
+    utana?.();
+  };
+  const esc = (ev) => { if (ev.key === 'Escape') { ev.stopImmediatePropagation(); zar(); } };
+  hatter.addEventListener('submit', (ev) => { ev.preventDefault(); hozzaad(ev.target.elements.nev.value); });
+  hatter.addEventListener('click', (ev) => {
+    if (ev.target === hatter || ev.target.closest('.sz-kesz')) { zar(); return; }
+    const h = ev.target.closest('[data-sz-hozzaad]');
+    if (h) { hozzaad(h.dataset.szHozzaad); return; }
+    const l = ev.target.closest('[data-sz-levesz]');
+    if (l) {
+      const nev = l.dataset.szLevesz;
+      r.pakolas = pipaValtas(r.pakolas, szerszamKulcs(nev), false); // a pipája se maradjon
+      mentes((r.szerszamok ?? []).filter((x) => x.trim().toLowerCase() !== nev.toLowerCase()));
+    }
+  });
+  rajzol();
+  document.addEventListener('keydown', esc, true);
+  document.body.append(hatter);
 }
 
 // „Naptárban”: a Kezdőlap naptárában kijelöli a napot, kinyitja a kártyát és odagörget.
@@ -6734,7 +6804,7 @@ function pakolasForras(r) {
 }
 function pakolasGombHtml(r) {
   const forras = pakolasForras(r);
-  const l = forras ? pakoloLista(forras, r.pakolas) : null;
+  const l = forras || r.szerszamok?.length ? teljesPakolas(forras, r.szerszamok, r.pakolas) : null;
   const allas = !l ? 'megnyitás' : !l.osszes ? 'üres az anyaglista' : l.kesz ? 'minden megvan' : `${l.db} / ${l.osszes} tétel megvan`;
   const szaz = l?.osszes ? Math.round((l.db / l.osszes) * 100) : 0;
   return `<button type="button" class="pk-gomb${l?.kesz ? ' kesz' : ''}" data-pakolas="${escape(r.id)}">
@@ -6756,15 +6826,21 @@ async function pakolasAblak(id) {
         <div class="parbeszed-gombok"><button type="button" class="pk-betolt">Anyaglista betöltése</button><button type="button" class="button pk-bezar">Bezárás</button></div></div>`;
       return;
     }
-    const l = pakoloLista(forras, r.pakolas);
+    const l = teljesPakolas(forras, r.szerszamok, r.pakolas);
     const szaz = l.osszes ? Math.round((l.db / l.osszes) * 100) : 0;
+    const sor = (kulcs, nev, megvan, menny = '') => `<li><label class="pk-sor${megvan ? ' megvan' : ''}">
+        <input type="checkbox" data-pk="${escape(kulcs)}"${megvan ? ' checked' : ''}><span class="pk-nev">${escape(nev)}</span>
+        <span class="pk-menny">${escape(menny)}</span></label></li>`;
     hatter.innerHTML = `<div class="parbeszed pakolas-ablak" role="dialog" aria-modal="true" aria-labelledby="pk-cim">
       <div><h2 id="pk-cim">Pakolólista</h2><p class="pk-al">${escape(cim)}</p></div>
       <div class="pk-allas"><b id="pk-db">${l.kesz ? 'Minden megvan' : `${l.db} / ${l.osszes} tétel megvan`}</b>
         <span class="pk-sav" aria-hidden="true"><span style="width:${szaz}%"></span></span></div>
-      ${l.osszes ? `<ul class="pk-lista">${l.tetelek.map((t) => `<li><label class="pk-sor${t.megvan ? ' megvan' : ''}">
-        <input type="checkbox" data-pk="${escape(t.kulcs)}"${t.megvan ? ' checked' : ''}><span class="pk-nev">${escape(t.cikk)}</span>
-        <span class="pk-menny">${escape(`${ft.format(t.mennyiseg)} ${t.egyseg}`)}</span></label></li>`).join('')}</ul>` : '<p>Az anyaglista üres.</p>'}
+      <div class="pk-gorgeto">
+        <div class="pk-resz-fej"><span>Szerszámok</span><button type="button" class="kicsi button pk-szerszam" data-ikon="plusz">${l.szerszamok.length ? 'Szerkesztés' : 'Szerszám'}</button></div>
+        ${l.szerszamok.length ? `<ul class="pk-lista">${l.szerszamok.map((x) => sor(x.kulcs, x.nev, x.megvan)).join('')}</ul>` : '<p class="muted pk-ures">Pl. létra, fúrógép – amit nem szabad otthon hagyni.</p>'}
+        <div class="pk-resz-fej"><span>Anyag</span></div>
+        ${l.tetelek.length ? `<ul class="pk-lista">${l.tetelek.map((t) => sor(t.kulcs, t.cikk, t.megvan, `${ft.format(t.mennyiseg)} ${t.egyseg}`)).join('')}</ul>` : '<p class="muted pk-ures">Az anyaglista üres.</p>'}
+      </div>
       <div class="parbeszed-gombok pk-gombok"><button type="button" class="pk-bezar">Kész</button>
         <button type="button" class="button pk-torol"${l.db ? '' : ' hidden'}>Pipák törlése</button></div></div>`;
   };
@@ -6779,7 +6855,7 @@ async function pakolasAblak(id) {
     if (!cb) return;
     r.pakolas = pipaValtas(r.pakolas, cb.dataset.pk, cb.checked);
     ajanlatokMentese();
-    const l = pakoloLista(pakolasForras(r), r.pakolas);
+    const l = teljesPakolas(pakolasForras(r), r.szerszamok, r.pakolas);
     cb.closest('.pk-sor').classList.toggle('megvan', cb.checked);
     kiir('pk-db', l.kesz ? 'Minden megvan' : `${l.db} / ${l.osszes} tétel megvan`);
     hatter.querySelector('.pk-torol').hidden = !l.db;
@@ -6787,6 +6863,7 @@ async function pakolasAblak(id) {
   });
   hatter.addEventListener('click', async (ev) => {
     if (ev.target === hatter || ev.target.closest('.pk-bezar')) { zar(); return; }
+    if (ev.target.closest('.pk-szerszam')) { szerszamAblak(r.id, () => { rajzol(); ikonozas(); }); return; }
     if (ev.target.closest('.pk-torol')) {
       hatter.hidden = true;
       const ok = await megerosit('Pipák törlése', 'Minden tétel pipáját leveszem ezen a pakolólistán.');
@@ -6916,7 +6993,7 @@ function megjelenitAdatlap() {
         ? `Ajánlott profit ${penz(profit(r.osszeg))} → <b>valós ${penz(profit(vo))}</b>`
         : 'A munka után írd be a valós számokat (tényleges anyag, pótmunka, egyéb költség).'}</span>
         <button type="button" class="kicsi button" data-ak-utokalk="${r.id}" data-ikon="vegosszeg">Utókalkuláció</button></div></section>` : ''}
-    ${pakolasElerheto(r) ? `<section class="kartya adatlap-kartya pk-kartya"><h3>Pakolólista</h3>${pakolasGombHtml(r)}</section>` : ''}
+    ${pakolasElerheto(r) ? `<section class="kartya adatlap-kartya pk-kartya"><h3>Pakolólista</h3>${pakolasGombHtml(r)}${szerszamSorHtml(r)}</section>` : ''}
     ${elf ? fizetesKartyaHtml(r) : ''}
     ${elf && kozosBeallitas()?.szerep === 'en' ? `<section class="kartya adatlap-kartya kozos-sav" data-id="${r.id}"><h3>Közös munka</h3>
       <label class="check"><input type="checkbox" data-kozos-be${r.kozos?.be ? ' checked' : ''}><span>Közös munka a társsal – a közös könyvben ${escape(tarsBeallitas()?.tarsNev || 'a társ')} is látja</span></label>
@@ -7509,6 +7586,7 @@ async function inditBelso() {
   aiEsemenyek();
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-foglalas-kuldes]')) foglalasKuldes(); });
   document.addEventListener('click', (ev) => { const g = ev.target.closest('[data-pakolas]'); if (g) pakolasAblak(g.dataset.pakolas); });
+  document.addEventListener('click', (ev) => { const g = ev.target.closest('[data-szerszam]'); if (g) szerszamAblak(g.dataset.szerszam); });
   const mentett = betoltMentett(MENTES_KULCS);
   if (mentett) kitolt(mentett);
   allapot.arak = betoltMentett(ARAK_KULCS) ?? {};

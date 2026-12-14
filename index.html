@@ -1503,6 +1503,32 @@
     .pk-allas { display: grid; gap: 6px; }
     .pk-allas b { font-size: 1.05rem; }
     .pk-lista { list-style: none; margin: 0 -6px; padding: 0; overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+    /* a szerszámok és az anyag egy görgethető részben, két alcímmel */
+    .pk-gorgeto { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; }
+    .pk-gorgeto .pk-lista { overflow: visible; flex: none; }
+    .pk-resz-fej { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .pk-resz-fej button { text-transform: none; letter-spacing: 0; }
+    .pk-ures { margin: 0 0 4px; font-size: .84rem; }
+    /* Szerszámok: a még be nem pakolt figyelmeztető (borostyán), a bepakolt zöld; a választóban a felvett kék */
+    .km-szerszam { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+    .km-szerszam > .ikon { width: 16px; height: 16px; flex: none; color: var(--muted); }
+    .km-szerszam-uj { justify-self: start; font-size: .86rem; color: var(--kek); }
+    .pk-kartya .km-szerszam, .pk-kartya .km-szerszam-uj { margin-top: 10px; }
+    .sz-chipek, .sz-sor { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; }
+    .sz-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 3px 10px; border-radius: 999px; border: 1px solid transparent;
+      background: var(--warn-bg); color: var(--warn); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+    .sz-chip.megvan { background: var(--ok-bg); color: var(--kesz-zold); }
+    .sz-plusz { flex: none; color: var(--muted); font-size: 1.2rem; line-height: 1; padding: 0 2px; }
+    .sz-figyel { color: var(--warn); font-weight: 600; }
+    .szerszam-ablak { display: flex; flex-direction: column; gap: 12px; max-height: calc(100dvh - 32px); overflow: auto; box-sizing: border-box; }
+    .szerszam-ablak h2 { margin: 0; }
+    .szerszam-ablak .pk-al { margin: 2px 0 0; font-size: .88rem; }
+    .szerszam-ablak .sza-megj { margin: 0; font-size: .82rem; }
+    .szerszam-ablak .sz-chip { padding: 8px 12px; font-size: .9rem; background: var(--elem); color: var(--text); cursor: pointer; }
+    .szerszam-ablak .sz-chip.valasztott { background: var(--kek-halvany); color: var(--kek); border-color: var(--kek-gomb-keret); }
+    .szerszam-ablak .sz-chip.valasztott span { font-size: 1.05rem; line-height: 1; opacity: .8; }
+    .sz-uj { display: flex; gap: 8px; }
+    .sz-uj input { flex: 1; min-width: 0; }
     .pk-sor { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px; border-radius: 10px; cursor: pointer; }
     .pk-sor:active { background: var(--elem); }
     .pk-sor input { width: 24px; height: 24px; flex: none; accent-color: var(--accent); margin: 0; }
@@ -2282,6 +2308,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=ce12e0ce7d"></script>
+<script type="module" src="dist/app.js?v=c0e24ddbde"></script>
 </body>
 </html>
