@@ -1640,6 +1640,60 @@
     /* ---- Nyomtatás / PDF ---- */
     #nyomtat { display: none; }
     @page { size: A4; margin: 14mm 14mm 16mm; }
+    /* ---- Próba nézet: munkaközpontú Kezdőlap (body.proba-nezet) – semleges kártyák, a szín csak állapotjelző pötty ---- */
+    .proba-valto { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--card); margin: 2px 0 10px; }
+    .proba-valto button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-weight: 600; padding: 6px 10px; }
+    .proba-valto button[aria-selected="true"] { background: var(--elem-hover); color: var(--text); }
+    body.proba-nezet[data-proba-ful="munkak"] #nezet-kezdolap > :not(.kezdo-kereses):not(#proba-valto):not(#munkak-nezet) { display: none !important; }
+    body.proba-nezet[data-proba-ful="naptar"] #nezet-kezdolap > :is(.kezdo-fej, #kezdo-racs, #kezdo-honap, #kezdo-figyelj, #kezdo-kozelgo, #kezdo-mozgasok) { display: none !important; }
+    #munkak-nezet { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .mk-sor { contain: inline-size; } /* a hosszú, egy soros alcím ne szélesítse ki a lapot */
+    #munkak-nezet[hidden] { display: none; }
+    .mk-fej { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .mk-fej .muted { font-size: .88rem; }
+    .mk-uj { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+    .mk-uj svg { width: 18px; height: 18px; }
+    .mk-ma { display: flex; flex-direction: column; gap: 10px; }
+    .mk-cimke { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    .mk-fo, .mk-sor { color: var(--text); }
+    .mk-fo { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; min-height: 44px; }
+    .mk-fo > b { font-size: 1.15rem; }
+    .mk-fo .muted { font-size: .88rem; }
+    .mk-allapot { display: inline-flex; align-items: center; gap: 7px; margin-top: 4px; font-size: .88rem; font-weight: 600; }
+    .mk-pakolas { display: flex; flex-direction: column; gap: 8px; }
+    .mk-pakolas-sor { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .9rem; }
+    .mk-sav { height: 6px; border-radius: 3px; background: var(--elem); overflow: hidden; }
+    .mk-sav > span { display: block; height: 100%; border-radius: 3px; background: var(--kek); }
+    .mk-sav.kesz > span { background: var(--kesz-zold); }
+    .mk-figyel { margin: 0; font-size: .86rem; font-weight: 600; color: var(--warn); }
+    .mk-kapcsolat { display: flex; gap: 8px; }
+    .mk-csoport h3 { margin: 0 2px 6px; font-size: .82rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .mk-csoport h3 .muted { font-weight: 600; }
+    .mk-lista { list-style: none; margin: 0; padding: 0; border-radius: var(--radius); background: var(--card); overflow: hidden; }
+    .mk-elem { display: flex; align-items: center; gap: 8px; padding-right: 12px; }
+    .mk-elem + .mk-elem { border-top: 1px solid var(--line); }
+    .mk-sor { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 0 12px 14px; border: 0; border-radius: 0; background: transparent; text-align: left; min-height: 56px; }
+    .mk-szoveg { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .mk-szoveg b { font-weight: 600; }
+    .mk-szoveg .muted { font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mk-jobb { flex: none; display: flex; align-items: center; }
+    .mk-lepes { font-size: .86rem; font-weight: 600; color: var(--muted); }
+    .mk-datum { font-size: .84rem; font-weight: 600; text-align: right; line-height: 1.3; }
+    .mk-pont { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .mk-pont-ma, .mk-pont-kovetkezo { background: var(--kek); }
+    .mk-pont-dontes, .mk-pont-lezaras { background: var(--warn); }
+    .mk-pont-fizetes { background: var(--kesz-zold); }
+    .mk-pont-keszul { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+    .mk-tobb { align-self: flex-start; margin-top: 6px; }
+    .mk-ures { margin: 8px 2px; }
+    .mk-megj { margin: 4px 2px 0; }
+    .mk-ut { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .mk-ut-sav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .mk-ut-sav span { height: 4px; border-radius: 2px; background: var(--elem); }
+    .mk-ut-sav span.mult { background: var(--muted); }
+    .mk-ut-sav span.most { background: var(--kek); }
+    .mk-ut-szoveg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: .86rem; }
+    .mk-ut-szoveg b { color: var(--kek); }
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
@@ -1738,6 +1792,12 @@
         <input type="search" id="kezdo-kereses" placeholder="Keresés: ügyfél, cím, telefon, feladat" autocomplete="off" enterkeyhint="search" aria-label="Keresés az ajánlatokban és a feladatokban"></label>
       <ul class="kezdo-lista kezdo-talalatok" id="kezdo-talalatok" hidden></ul>
     </div>
+    <!-- Próba nézet (Beállítások → Kinézet): Munkák / Naptár és teendők -->
+    <div class="proba-valto" id="proba-valto" role="tablist" aria-label="Kezdőlap nézet" hidden>
+      <button type="button" role="tab" data-proba-ful="munkak" aria-selected="true" aria-controls="munkak-nezet">Munkák</button>
+      <button type="button" role="tab" data-proba-ful="naptar" aria-selected="false">Naptár és teendők</button>
+    </div>
+    <div id="munkak-nezet" hidden></div>
     <div class="kezdo-fej"><b id="kezdo-datum"></b><span class="muted" id="kezdo-het"></span></div>
     <!-- két kis csempe egymás mellett: Árajánlat · Következő munka -->
     <div class="kezdo-racs kezdo-ket-csempe" id="kezdo-racs"></div>
@@ -2306,6 +2366,8 @@
         <button type="button" class="tema-gomb" data-szin-valaszt="vilagos">Napfény (világos)</button>
         <button type="button" class="tema-gomb" data-szin-valaszt="auto">Automatikus</button>
       </div>
+      <label class="check proba-kapcsolo" style="margin-top:14px"><input type="checkbox" id="proba-nezet-be"><span><b>Próba nézet: munkaközpontú Kezdőlap</b></span></label>
+      <p class="megj" style="margin:4px 0 0">A Kezdőlapon a munkák aszerint csoportosítva, hogy mi a következő lépés (ütemezés, döntés, fizetés), felül a mai munka. A naptár és a teendők egy fülnyire maradnak. Bármikor visszakapcsolható, az adatokhoz nem nyúl.</p>
     </section>
     </div>
     <script>
@@ -2323,6 +2385,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=2a77eb6718"></script>
+<script type="module" src="dist/app.js?v=7914de182f"></script>
 </body>
 </html>

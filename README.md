@@ -186,6 +186,16 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 - **Ajánlat (3. lépés):** felül az ügyfél és a munka kártyája (Adatok gomb), alatta a **Belső számok** (csak neked): munkadíj, anyagköltség (beszerzés), anyag árrés %, ügyfél fizet, nettó profit, a **Becsült munkanap** (alapból a kivitelezés idejéből, átírható) és belőle élőben a **profit / munkanap**. Az Ügyfélajánlat mindig nyitva, a tetején **Csomagáras / Tételes** váltó (a munkadíj és az anyaglista megjelenését állítja). Az Ajánlat adatai és a Belső összesítő alul, kompakt sorként nyílik.
 - **Ajánlatok lista:** legfelül a „Kezdés nélkül” és az **Utánkövetendő** (elküldött, döntésre vár) csoport. Egy kártyán csak három adat: bal felül az **ügyfél neve** (halványan mellette a munka rövid neve, céges ajánlatnál egy kis **B2B** jelvény), bal alul egy halvány sor (a kivitelezés kezdése, „N napja elküldve” vagy az ajánlat kelte · település · végösszeg; szűk kijelzőn a település rövidül), jobb oldalt középen zölden a **profit** (pl. „+ 224 727 Ft”). Minden más az ügyfél adatlapján látszik.
 
+## Próba nézet: munkaközpontú Kezdőlap
+
+Kikapcsolható kísérlet (Beállítások → Kinézet → *Próba nézet*; alapból ki van kapcsolva, az adatokhoz nem nyúl, a választás az eszközön megmarad). Bekapcsolva az alsó menü első füle **Munkák**, a Kezdőlap tetején két fül: **Munkák** és **Naptár és teendők** (a megszokott naptár és Teendők kártya; a fül megmarad).
+
+- **Ma:** a ma zajló munka nagy kártyán: ügyfél, munka, cím, hányadik nap („1. nap / 3”), a pakolólista állása sávval, a még be nem pakolt szerszámok, hívás és útvonal.
+- **Csoportok a következő lépés szerint:** *Lezárásra vár* (véget ért, még nincs kész – *Kész* gomb), *Ütemezésre vár* (elfogadva, nincs időpont), *Döntésre vár* (elküldve, hány napja – *Elfogadta* gomb), *Fizetésre vár* (kész, de a részletekből van még hátra – csak részletekkel felvett munkánál), *Következő munkák* (kezdés szerint), *Készülő ajánlatok* (*Folytatás*). Csoportonként legfeljebb 5, a többi az Ajánlatoknál; alul a lezárt munkák száma.
+- Egy munkára koppintva az ügyfél adatlapja nyílik (a munka oldala); a Próba nézetben a tetején **a munka útja**: Felmérés → Ajánlat → Elfogadva → Ütemezve → Kész → Fizetve, az aktuális kiemelve.
+- Visszafogott színek: semleges kártyák, a szín csak állapotjelző pötty (kék: ma / következő, borostyán: döntés / lezárás, zöld: fizetés, szürke: ütemezés, üres kör: készülő); teli narancs gomb csak az *Új ajánlat*.
+- Logika: `src/munkak.js` (`munkaCsoportok`, `munkaAllasa`, `hanyadikNap`), teszt: `test/munkak.test.js`.
+
 ## Pakolólista (elfogadott munkák)
 
 Elfogadott (elfogadva, kivitelezés, kész) ajánlatnál az anyaglista kipipálható pakolólistaként nyílik meg: az ügyfél adatlapján és a Kezdőlap „Következő munka” kártyáján a **Pakolólista** gomb mutatja az állást („14 / 22 tétel megvan”, sávval). A pipák az ajánlathoz mentődnek (a rekord `pakolas` mezője), a „Pipák törlése” mindet leveszi. Az anyaglista az ajánlat mentésekor eltárolódik (`adat.anyagLista`); a korábban mentett ajánlatoknál ez még hiányzik, ilyenkor a „Anyaglista betöltése” egyszer betölti az ajánlatot, és utána ott marad.
