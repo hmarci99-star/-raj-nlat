@@ -27,7 +27,7 @@ import { kuldesElottiHianyok } from './ellenorzes.js';
 import { tetelekBeolvasasa, afaValtas, bruttoKezi, kuldhetoTetelek, reszletek, eredmenyOsszesites, biztonsagosLink, ujId as ujWsId } from './webshoparak.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
-import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas } from './naptarnezet.js';
+import { honapRacs, honapLep, ajanlatEsemenyek as ajanlatNaptarEsemenyek, osszefesul, napokKozott, utolsoNap, idoszakKoppintas, cimTipus } from './naptarnezet.js';
 import { driveMentes, driveMentesek, driveLetoltes } from './gnaptar.js';
 import { gisElotoltes, csatlakozas, kijelentkezes, vanToken, voltCsatlakozva, BelepesKell, esemenyekLista, esemenyLetrehoz, esemenyFrissit, esemenyTorol, napokraBontas, utkozesek, esemenyIdo } from './gnaptar.js';
 import { osszevetes, memoriaRogzit, dragulasok, dragulasJel, becsles, mentesEsedekes } from './boltok.js';
@@ -2891,7 +2891,7 @@ async function naptarNezetFrissites(googleBetoltes = false) {
   const ma = maNap();
   const honapNev = new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'long' }).format(new Date(Date.UTC(ev, ho - 1, 15)));
   const jelek = (lista) => {
-    const tipus = (e) => (e.forras === 'ajanlat' ? e.tipus : e.forras === 'feladat' ? e.feladatTipus ?? 'feladat' : 'google');
+    const tipus = (e) => (e.forras === 'ajanlat' ? e.tipus : e.forras === 'feladat' ? e.feladatTipus ?? 'feladat' : cimTipus(e.summary)?.tipus ?? 'google');
     const mutat = lista.slice(0, 3).map((e) => `<span class="nn-jel ${tipus(e)}"></span>`).join('');
     return mutat + (lista.length > 3 ? `<span class="nn-tobb">+${lista.length - 3}</span>` : '');
   };
@@ -2938,8 +2938,10 @@ async function naptarNezetFrissites(googleBetoltes = false) {
     }
     // a kivitelezést a narancs szín jelzi, a „Kivitelezés – ” előtag itt felesleges (a Google Naptárban marad);
     // az „Elfogadva” címke is, hiszen kivitelezés csak elfogadott ajánlatból lesz (a „Kész” látszik)
+    // a Google-eseménynél is: ha a címe „Kivitelezés…” / „Felmérés…”, ugyanazt a színt kapja, előtag nélkül
+    const gTipus = !e.forras ? cimTipus(e.summary) : null;
     const kiv = (e.forras === 'ajanlat' && e.tipus === 'kivitelezes') || e.feladatTipus === 'kivitelezes';
-    const cimSzoveg = kiv ? String(e.summary ?? '').replace(/^Kivitelezés\s*[–-]\s*/, '') : e.summary;
+    const cimSzoveg = gTipus ? gTipus.cim : kiv ? String(e.summary ?? '').replace(/^Kivitelezés\s*[–-]\s*/, '') : e.summary;
     const belso = `<span class="naptar-ido">${escape(ido)}</span><span class="naptar-cim">${escape(cimSzoveg || '(nincs cím)')}
       ${e.location ? `<span class="naptar-hely">${escape(e.location)}</span>` : ''}${e.forras === 'ajanlat' && !(kiv && e.allapot !== 'kesz') ? allapotCimke(e.allapot) : ''}</span>`;
     if (e.forras === 'feladat') {
@@ -2947,7 +2949,7 @@ async function naptarNezetFrissites(googleBetoltes = false) {
     }
     return e.forras === 'ajanlat'
       ? `<li class="kapcsolattal"><button type="button" class="naptar-esemeny sajat ${e.tipus}" data-teendo-nyit="${escape(e.arajanlatId)}" title="Az ajánlat megnyitása">${belso}</button>${kapcsolatGombok(e.arajanlatId)}</li>`
-      : `<li><div class="naptar-esemeny">${belso}</div></li>`;
+      : `<li><div class="naptar-esemeny${gTipus ? ` ${gTipus.tipus}` : ''}">${belso}</div></li>`;
   };
   $('naptar-nap').innerHTML = `<div class="nn-nap-fej"><h2 class="kartya-fej" style="text-transform:none">${escape(valasztott === ma ? `Ma, ${cim}` : cim)}</h2>
       <button type="button" class="kicsi button" data-nn-uj data-ikon="plusz">Hozzáadás</button></div>
@@ -5913,7 +5915,7 @@ function mozgasSorHtml(m) {
     : m.tipus === 'munka' ? ikon('naptar')
     : m.elojel > 0 ? svg('<path d="M12 19V5M6 11l6-6 6 6"/>') : m.elojel < 0 ? svg('<path d="M12 5v14M6 13l6 6 6-6"/>') : ikon('vegosszeg');
   return `<li><button type="button" class="mozgas-sor${m.lejart ? ' lejart' : ''}" ${attr}>
-    <span class="mozgas-ikon ${m.elojel > 0 ? 'be' : m.elojel < 0 ? 'ki' : ''}">${ik}</span>
+    <span class="mozgas-ikon ${m.elojel > 0 ? 'be' : m.elojel < 0 ? 'ki' : ''}${m.tipus === 'munka' && !(!m.most && m.elojel) ? ' munka' : ''}">${ik}</span>
     <span class="mozgas-szoveg"><b>${escape(m.nev)}</b><span class="muted">${m.most ? 'ma · ' : m.datum ? `${escape(mozgasDatum(m.datum))} · ` : ''}${m.lejart ? '<span class="mozgas-lejart">lejárt</span> · ' : ''}${escape(m.al)}</span></span>
     <b class="mozgas-osszeg ${m.elojel > 0 ? 'be' : m.elojel < 0 ? 'ki' : ''}">${jel}${penz(m.osszeg)}</b></button></li>`;
 }
@@ -5977,7 +5979,8 @@ function megjelenitKezdolap() {
   const holnapIso = napUtan(1);
   const elemek = []; // { csoport, datum, ido, html } – a csoporton belül dátum, majd óra szerint (időrendben)
   // a döntést kérő soroknál (Kész / Elfogadta) a gombok külön sorba kerülnek, hogy a szöveg elférjen
-  const sor = ({ csoport, datum = '', ido = '', cim, al = '', attr = '', elotte = '', utana = '' }) => elemek.push({ csoport, datum, ido, html: `<li class="kezdo-elem${utana ? ' kapcsolattal' : ''}${/kezdo-dontes/.test(utana) ? ' ketsoros' : ''}">${elotte}
+  // jel: a naptárral azonos színjelölés a sor bal szélén (kivitelezes kék, felmeres barna, feladat / google szürke)
+  const sor = ({ csoport, datum = '', ido = '', cim, al = '', attr = '', elotte = '', utana = '', jel = '' }) => elemek.push({ csoport, datum, ido, html: `<li class="kezdo-elem${jel ? ` jel jel-${jel}` : ''}${utana ? ' kapcsolattal' : ''}${/kezdo-dontes/.test(utana) ? ' ketsoros' : ''}">${elotte}
       <button type="button" class="kezdo-sor" ${attr}><span class="kezdo-ido">${escape(ido)}</span><span class="kezdo-szoveg"><b>${escape(cim)}</b>${al ? `<span class="muted">${al}</span>` : ''}</span></button>${utana ? `<span class="kezdo-muveletek">${utana}</span>` : ''}</li>` });
   // a munkák, amelyek véget értek, de még nincsenek lezárva
   for (const z of lezarandok(allapot.ajanlatok, ma)) {
@@ -5988,7 +5991,9 @@ function megjelenitKezdolap() {
     // a hét többi napjának időpontjai: napok szerinti csoportban (a szövegből a nap neve kimarad, az a csoport címe)
     if (t.prioritas === 3 && t.tipus === 'idopont') {
       const h = /^[^–]*?(?: (\d{2}:\d{2}))? – (.*)$/.exec(t.szoveg);
-      sor({ csoport: t.nap, ido: h?.[1] ?? '', cim: h ? h[2] : t.szoveg, al: escape(t.al), attr: `data-teendo-nyit="${t.id}"`, utana: kapcsolatGombok(t.id) });
+      const ct = cimTipus(h ? h[2] : t.szoveg); // a „Kivitelezés:” / „Felmérés:” helyett a szín jelzi
+      sor({ csoport: t.nap, ido: h?.[1] ?? '', cim: ct ? ct.cim : h ? h[2] : t.szoveg, al: [ct?.reszlet, t.al].filter(Boolean).map(escape).join(' · '),
+        attr: `data-teendo-nyit="${t.id}"`, utana: kapcsolatGombok(t.id), jel: ct?.tipus ?? '' });
       continue;
     }
     if (t.prioritas > 2) continue;
@@ -5999,13 +6004,15 @@ function megjelenitKezdolap() {
       continue;
     }
     const m = /^(Ma|Holnap)(?: (\d{2}:\d{2}))? – (.*)$/.exec(t.szoveg);
-    sor({ csoport: t.tipus === 'idopont' && t.prioritas === 1 ? 'holnap' : 'ma', ido: m?.[2] ?? '', cim: m ? m[3] : t.szoveg, al: escape(t.al), attr: `data-teendo-nyit="${t.id}"`, utana: kapcsolatGombok(t.id) });
+    const ct = t.tipus === 'idopont' ? cimTipus(m ? m[3] : t.szoveg) : null;
+    sor({ csoport: t.tipus === 'idopont' && t.prioritas === 1 ? 'holnap' : 'ma', ido: m?.[2] ?? '', cim: ct ? ct.cim : m ? m[3] : t.szoveg,
+      al: [ct?.reszlet, t.al].filter(Boolean).map(escape).join(' · '), attr: `data-teendo-nyit="${t.id}"`, utana: kapcsolatGombok(t.id), jel: ct?.tipus ?? '' });
   }
   for (const f of kozeliFeladatok(feladatok(), ma, HET_NAPOK)) {
     // kivitelezés: a narancs pipa-kör jelzi (felirat nélkül), több napnál a napok száma
     const al = [kivitelezesFeladat(f) && Number(f.napok) > 1 && `<span class="feladat-kiv">${Number(f.napok)} munkanap</span>`,
       f.mikor === 'lejart' && escape(datumRovid(f.datum)), Number(f.bevetel) > 0 && `<span class="feladat-bevetel">+${escape(penz(Number(f.bevetel)))}</span>`, f.megjegyzes && escape(f.megjegyzes)].filter(Boolean).join(' · ');
-    sor({ csoport: f.mikor, datum: f.datum || '', ido: f.ido || '', cim: f.nev, al, attr: `data-feladat-szerk="${f.id}"`,
+    sor({ csoport: f.mikor, datum: f.datum || '', ido: f.ido || '', cim: f.nev, al, attr: `data-feladat-szerk="${f.id}"`, jel: kivitelezesFeladat(f) ? 'kivitelezes' : 'feladat',
       elotte: `<button type="button" class="feladat-pipa${kivitelezesFeladat(f) ? ' kivitelezes' : ''}" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>` });
   }
   // szerszám-figyelmeztetés: ha a munka ma vagy holnap kezdődik, és a szerszám még nincs bepakolva
@@ -6028,7 +6035,9 @@ function megjelenitKezdolap() {
     for (const n of napokraBontas(naptarCache.esemenyek, ma, HET_NAPOK + 1)) {
       for (const e of n.esemenyek.filter((x) => !x.extendedProperties?.private?.arajanlatId && !x.extendedProperties?.private?.arajanlatFeladat)) {
         const { kezd, egesznapos } = esemenyIdo(e);
-        sor({ csoport: n.nap === ma ? 'ma' : n.nap === holnapIso ? 'holnap' : n.nap, ido: egesznapos ? '' : oraPerc(kezd), cim: e.summary || '(nincs cím)', al: `${e.location ? `${escape(e.location)} · ` : ''}Google Naptár` });
+        const ct = cimTipus(e.summary);
+        sor({ csoport: n.nap === ma ? 'ma' : n.nap === holnapIso ? 'holnap' : n.nap, ido: egesznapos ? '' : oraPerc(kezd), cim: ct ? ct.cim : e.summary || '(nincs cím)',
+          al: `${e.location ? `${escape(e.location)} · ` : ''}Google Naptár`, jel: ct?.tipus ?? 'google' });
       }
     }
   }

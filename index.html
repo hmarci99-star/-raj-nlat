@@ -27,6 +27,7 @@
       --accent: #ff7a1a; --accent-soft: rgba(255,122,26,.15); --on-accent: #1a0d03;
       --warn-bg: rgba(255,122,26,.12); --warn: #ffa260;
       --error: #ff6b6b; --error-bg: rgba(255,107,107,.13); --ok: #4ade80; --ok-bg: rgba(74,222,128,.12);
+      --felmeres-szin: color-mix(in srgb, var(--accent) 45%, var(--elem));
       --kek: #38BDF8; --kek-halvany: rgba(56,189,248,.15); --kek-keret: rgba(56,189,248,.35); --kek-gomb-keret: rgba(56,189,248,.4); --kesz-zold: #22C55E;
       --radius: 14px; --nav-h: 48px;
       color-scheme: dark;
@@ -75,6 +76,8 @@
       border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
     .mozgas-ikon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--elem); color: var(--text); }
     .mozgas-ikon.be { color: var(--ok); } .mozgas-ikon.ki { color: var(--error); }
+    /* közelgő / folyamatban lévő munka: kék, mint a naptárban */
+    .mozgas-ikon.munka { background: var(--kek-halvany); color: var(--kek); }
     .mozgas-ikon .ikon, .mozgas-ikon svg { width: 20px; height: 20px; margin: 0; }
     .mozgas-szoveg { display: grid; min-width: 0; }
     .mozgas-szoveg b, .mozgas-szoveg .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -642,6 +645,13 @@
     .kezdo-elem > .kezdo-sor { flex: 1; min-width: 0; border-bottom: 0; justify-content: flex-start; gap: 8px; }
     .kezdo-ido { flex: none; width: 42px; font-size: .84rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
     .kezdo-ido:empty { width: 0; margin-right: -8px; }
+    /* Teendők: a naptárral azonos színcsík a sor bal szélén */
+    .kezdo-elem.jel { position: relative; padding-left: 12px; }
+    .kezdo-elem.jel::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--muted); opacity: .55; }
+    .kezdo-elem.jel-kivitelezes::before { background: var(--kek); opacity: 1; }
+    .kezdo-elem.jel-felmeres::before { background: var(--felmeres-szin); opacity: 1; }
+    .kezdo-elem.jel-feladat::before { background: var(--text); opacity: .7; }
+    .kezdo-elem.jel-kivitelezes .kezdo-ido { color: var(--kek); }
     .kezdo-szoveg { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
     .kezdo-dontes { display: flex; gap: 4px; flex: none; }
     .kezdo-muveletek { display: flex; gap: 6px; align-items: center; flex: none; }
@@ -712,6 +722,9 @@
     .naptar-esemeny .naptar-hely { display: block; color: var(--muted); font-size: .8rem; }
     .naptar-esemeny.sajat { border-left: 3px solid var(--accent); }
     .naptar-esemeny.sajat.kivitelezes { border-left-color: var(--kek); }
+    /* ugyanaz a színjelölés mindenhol: kivitelezés kék, felmérés barna (a Google-eseménynél is, ha a címe így kezdődik) */
+    .naptar-esemeny.kivitelezes { border-left: 3px solid var(--kek); }
+    .naptar-esemeny.felmeres { border-left: 3px solid var(--felmeres-szin); }
     .naptar-esemeny.felmeres { border-left: 3px solid color-mix(in srgb, var(--accent) 45%, var(--elem)); }
     .naptar-esemeny .allapot { justify-self: start; margin-top: 2px; font-size: .66rem; padding: 1px 7px; }
     .nn-fej { display: flex; align-items: center; gap: 6px; }
@@ -730,7 +743,7 @@
     .nn-nap.hetvege { background: transparent; }
     .nn-jel { display: block; height: 5px; border-radius: 3px; background: var(--muted); }
     .nn-jel.kivitelezes { background: var(--kek); }
-    .nn-jel.felmeres { background: color-mix(in srgb, var(--accent) 45%, var(--elem)); }
+    .nn-jel.felmeres { background: var(--felmeres-szin); }
     .nn-jel.feladat { background: var(--text); opacity: .7; }
     .naptar-esemeny.feladat { border-left: 3px solid var(--muted); }
     .naptar-esemeny.feladat.kesz .naptar-cim { text-decoration: line-through; opacity: .6; }
@@ -2308,6 +2321,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=c0e24ddbde"></script>
+<script type="module" src="dist/app.js?v=2a77eb6718"></script>
 </body>
 </html>
