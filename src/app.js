@@ -4663,6 +4663,60 @@ function megjelenitKeziMunkadij() {
     </div>`).join('');
 }
 
+// Munkadíj gyors szerkesztése (az Ajánlat oldal Munkadíj csempéjéről és az alsó sáv „Munka” összegéről):
+// a kézi munkadíj sorai (ugyanazok, mint a Projekt lépés alján), a tételekből számolt rész változatlan marad.
+function munkadijAblak() {
+  if (!allapot.munkadij) return;
+  const keziOssz = () => allapot.keziMunkadij.reduce((t, m) => t + Math.round(Number(m.osszeg) || 0), 0);
+  const szamolt = (allapot.munkadij.osszesen || 0) - keziOssz(); // a csempékből / tételekből (a kézi sorok nélkül)
+  if (!allapot.keziMunkadij.length) allapot.keziMunkadij.push({ nev: '', osszeg: '' });
+  const hatter = document.createElement('div');
+  hatter.className = 'parbeszed-hatter';
+  const nev = olvasAdatok().ugyfel.nev;
+  const rajzol = () => {
+    hatter.innerHTML = `<div class="parbeszed munkadij-ablak" role="dialog" aria-modal="true" aria-labelledby="mda-cim">
+      <div><h2 id="mda-cim">Munkadíj</h2>${nev ? `<p class="pk-al muted">${escape(nev)}</p>` : ''}</div>
+      <div class="mda-sor"><span>A tételekből számolva</span><b>${penz(szamolt)}</b></div>
+      <div class="mda-kezi">${allapot.keziMunkadij.map((m, i) => `<div class="regi-munka kezi-munka">
+        <input class="md-nev" data-i="${i}" placeholder="Pl. Alapszerelés" value="${escape(m.nev ?? '')}" aria-label="Munka megnevezése">
+        <input class="md-osszeg" data-i="${i}" ${FT_MEZO} placeholder="Ft" value="${ezres(m.osszeg ?? '')}" aria-label="Munkadíj (Ft)">
+        <button type="button" class="sor-torles" data-md-torol="${i}" aria-label="Sor törlése">×</button></div>`).join('')}</div>
+      <button type="button" class="link-gomb mda-uj" data-md-uj>+ Új sor</button>
+      <div class="mda-sor mda-ossz"><span>Munkadíj összesen</span><b id="mda-ossz">${penz(szamolt + keziOssz())}</b></div>
+      <p class="megj" style="margin:0">A kézzel írt sorok hozzáadódnak a tételekből számolt munkadíjhoz (a Projekt lépés alján is látszanak).</p>
+      <div class="parbeszed-gombok"><button type="button" class="mda-kesz">Kész</button></div></div>`;
+  };
+  const zar = () => {
+    allapot.keziMunkadij = allapot.keziMunkadij.filter((m) => String(m.nev ?? '').trim() || Number(m.osszeg));
+    ment(KEZI_MUNKA_KULCS, allapot.keziMunkadij);
+    hatter.remove(); document.removeEventListener('keydown', esc, true);
+    megjelenitKeziMunkadij();
+    frissit();
+  };
+  const esc = (ev) => { if (ev.key === 'Escape') { ev.stopImmediatePropagation(); zar(); } };
+  hatter.addEventListener('input', (ev) => {
+    const m = allapot.keziMunkadij[Number(ev.target.dataset.i)];
+    if (!m) return;
+    if (ev.target.classList.contains('md-nev')) m.nev = ev.target.value;
+    if (ev.target.classList.contains('md-osszeg')) m.osszeg = ftSzam(ev.target.value) || 0;
+    kiir('mda-ossz', penz(szamolt + keziOssz()));
+  });
+  hatter.addEventListener('click', (ev) => {
+    if (ev.target === hatter || ev.target.closest('.mda-kesz')) { zar(); return; }
+    if (ev.target.closest('[data-md-uj]')) {
+      allapot.keziMunkadij.push({ nev: '', osszeg: '' }); rajzol();
+      hatter.querySelector('.kezi-munka:last-child .md-nev')?.focus(); return;
+    }
+    const t = ev.target.closest('[data-md-torol]');
+    if (t) { allapot.keziMunkadij.splice(Number(t.dataset.mdTorol), 1); rajzol(); }
+  });
+  rajzol();
+  document.addEventListener('keydown', esc, true);
+  document.body.append(hatter);
+  ikonozas();
+  const ures = [...hatter.querySelectorAll('.md-osszeg')].find((x) => !x.value);
+  (ures ?? hatter.querySelector('.md-osszeg'))?.focus();
+}
 function keziMunkadijEsemenyek() {
   const kartya = $('kezi-munkadij');
   if (!kartya) return;
@@ -5061,11 +5115,12 @@ function megjelenitAjanlatOsszefoglalo(a) {
   const o = { munkadij: a.munkadij.osszesen, anyagBolti: a.anyagBolti, anyagKedvezmenyes: a.anyagKedvezmenyes, anyagHaszon: a.haszon, vegosszeg: a.vegosszeg };
   const b = belsoSzamok(o, Number(String(d.ajanlat.becsultNap).replace(',', '.')) || alapNapok(d));
   $('ao-szamok-lista').innerHTML = `
-    <div><dt>Munkadíj</dt><dd>${penz(b.munkadij)}</dd></div>
+    <div class="ao-szerk" data-munkadij-szerk role="button" tabindex="0" aria-label="Munkadíj: ${penz(b.munkadij)} – szerkesztés"><dt>Munkadíj <span class="ao-ceruza" data-ikon="ceruza" aria-hidden="true"></span></dt><dd>${penz(b.munkadij)}</dd></div>
     <div><dt>Anyagköltség <small>(beszerzés)</small></dt><dd>${a.anyag.length ? penz(b.anyagKoltseg) : '–'}</dd></div>
     <div><dt>Anyag árrés</dt><dd>${b.arresSzazalek === null ? '–' : `${String(b.arresSzazalek).replace('.', ',')}% <small>${penz(b.anyagHaszon)}</small>`}</dd></div>
     <div><dt>Ügyfél fizet</dt><dd>${penz(a.vegosszeg)}</dd></div>
     <div class="ao-profit"><dt>Nettó profit <small>(munkadíj)</small></dt><dd>${penz(b.profit)}</dd></div>`;
+  ikonozas();
   aoPmnFrissites(b);
   // az ajánlat formája: csomagáras (összesítve) vagy tételes
   const md = adatokForm.elements['ajanlat.munkadijTetelesen'];
@@ -7699,6 +7754,9 @@ async function inditBelso() {
   aiEsemenyek();
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-foglalas-kuldes]')) foglalasKuldes(); });
   document.addEventListener('click', (ev) => { const g = ev.target.closest('[data-pakolas]'); if (g) pakolasAblak(g.dataset.pakolas); });
+  // munkadíj gyors szerkesztése: az Ajánlat oldal Munkadíj csempéje és az alsó sáv „Munka” összege
+  document.addEventListener('click', (ev) => { if (ev.target.closest('[data-munkadij-szerk]')) munkadijAblak(); });
+  document.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[data-munkadij-szerk]')) { ev.preventDefault(); munkadijAblak(); } });
   document.addEventListener('click', (ev) => { const g = ev.target.closest('[data-szerszam]'); if (g) szerszamAblak(g.dataset.szerszam); });
   const mentett = betoltMentett(MENTES_KULCS);
   if (mentett) kitolt(mentett);

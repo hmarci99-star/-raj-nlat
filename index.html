@@ -1694,6 +1694,18 @@
     .mk-ut-sav span.most { background: var(--kek); }
     .mk-ut-szoveg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; font-size: .86rem; }
     .mk-ut-szoveg b { color: var(--kek); }
+    .ao-szerk { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .ao-szerk:focus:not(:focus-visible) { outline: none; background: var(--elem); }
+    .ao-racs > .ao-szerk { box-shadow: inset 0 0 0 1px var(--line-eros); }
+    .ao-racs > .ao-szerk:active, .osszegek .ao-szerk:active { opacity: .7; }
+    .ao-ceruza { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--muted); }
+    .ao-ceruza svg { width: 13px; height: 13px; }
+    .munkadij-ablak { display: grid; gap: 12px; }
+    .mda-sor { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; }
+    .mda-sor span { color: var(--muted); }
+    .mda-ossz { padding-top: 10px; border-top: 1px solid var(--line); font-size: 1rem; }
+    .mda-kezi .kezi-munka { margin-bottom: 6px; }
+    .mda-uj { justify-self: start; }
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
@@ -1757,7 +1769,7 @@
 </header>
 <div class="also-osszeg">
   <dl class="osszegek" aria-label="Az aktuális ajánlat összegei">
-    <div title="Munkadíj"><dt>Munka</dt><dd id="sum-munkadij">–</dd></div>
+    <div title="Munkadíj – koppints a szerkesztéshez" class="ao-szerk" data-munkadij-szerk role="button" tabindex="0" aria-label="Munkadíj szerkesztése"><dt>Munka</dt><dd id="sum-munkadij">–</dd></div>
     <div title="Anyag"><dt>Anyag</dt><dd id="sum-anyag">–</dd></div>
     <div class="fo" title="Végösszeg"><dt>Össz.</dt><dd id="sum-vegosszeg">–</dd></div>
     <button type="button" class="kicsi also-kuldes" id="also-tovabb" hidden>Tovább</button>
@@ -2385,6 +2397,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=7914de182f"></script>
+<script type="module" src="dist/app.js?v=1fa0a0ec2a"></script>
 </body>
 </html>

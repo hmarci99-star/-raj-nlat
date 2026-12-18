@@ -441,7 +441,7 @@ Felvételi mód: **Teljes ajánlat** (alapértelmezett) – a munka teljes ért�
 
 ## Kézi munkadíj ajánlatonként
 
-A Projekt lépés alján a „Kézi munkadíj – ennél az ajánlatnál” kártyán összegként is megadható munkadíj (több sorban, pl. „Alapszerelés 420 000”, „Szerelvényezés 80 000”). Hozzáadódik a csempékből számolt munkadíjhoz, és az ügyfélajánlaton a megnevezés szerinti ütembe kerül (szerelvényezés, fűtés, egyéb, különben alapszerelés).
+A Projekt lépés alján a „Kézi munkadíj – ennél az ajánlatnál” kártyán – vagy gyorsan az Ajánlat oldal Belső számok **Munkadíj** csempéjére, illetve az alsó sáv **Munka** összegére koppintva (felugró ablak: a tételekből számolt rész, a kézi sorok, élő összesen) – összegként is megadható munkadíj (több sorban, pl. „Alapszerelés 420 000”, „Szerelvényezés 80 000”). Hozzáadódik a csempékből számolt munkadíjhoz, és az ügyfélajánlaton a megnevezés szerinti ütembe kerül (szerelvényezés, fűtés, egyéb, különben alapszerelés).
 
 ## PDF készítése
 
