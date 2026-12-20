@@ -2032,8 +2032,7 @@
     .ajanlat-kartya .munkava-gomb .ikon, .ajanlat-kartya .munkava-gomb svg { width: 16px; height: 16px; }
     #ajanlat-szurok { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 36px), transparent); padding-right: 28px; }
     @media screen { .uveg .ak-pdf { border-color: rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #CBD5E1; } }
-    /* Naptár takarítás: a Teendők saját + gombja helyett a nap kártyájának „Hozzáadás” gombja; „Csak munka” kapcsoló */
-    #gyors-nyit { display: none !important; }
+    /* Naptár: „Csak munka” kapcsoló (a Teendők kártya a Kezdőlapon van, a saját + gombjával) */
     .nn-szuro { display: flex; align-items: center; gap: 10px; margin: 10px 0 2px; }
     .nn-szuro .muted { font-size: .78rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .nn-csak-munka { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 36px; padding: 6px 14px; border-radius: 999px;
@@ -2223,16 +2222,6 @@
     <section class="kartya naptar-nezet" id="naptar-nezet"></section>
     <section class="kartya" id="naptar-nap"></section>
     <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
-    <section class="kartya kezdo-kartya" id="kezdo-ma" data-csuk="kezdo-ma">
-      <div class="kezdo-ma-fej"><h3>Teendők</h3><button type="button" class="plusz-gomb" id="gyors-nyit" aria-label="Új feladat" aria-expanded="false" aria-controls="gyors-feladat" data-ikon="plusz"></button></div>
-      <form class="gyors-feladat" id="gyors-feladat" autocomplete="off" hidden>
-        <input name="gyors" id="gyors-feladat-mezo" placeholder="Pl. holnap 8:00 Kiss Béla 25000" enterkeyhint="done" aria-label="Gyors feladat egy sorban">
-        <button type="submit" class="kicsi" aria-label="Feladat felvétele">Fel</button>
-        <p class="gyors-elonezet muted" id="gyors-elonezet" aria-live="polite"></p>
-        <button type="button" class="link-gomb gyors-reszletes" data-feladat-uj>Részletes űrlap ›</button>
-      </form>
-      <div id="kezdo-ma-lista"></div>
-    </section>
   </div>
   <!-- Kezdőlap -->
   <div class="nezet" id="nezet-kezdolap" hidden>
@@ -2243,6 +2232,16 @@
     </div>
     <!-- Bento kezdőlap: 1. sor Hero (következő munka) · 2. sor Új ajánlat + Naptár · 3. sor Havi cél + Függő ajánlatok -->
     <div class="bento" id="kezdo-bento"></div>
+    <section class="kartya kezdo-kartya" id="kezdo-ma" data-csuk="kezdo-ma">
+      <div class="kezdo-ma-fej"><h3>Teendők</h3><button type="button" class="plusz-gomb" id="gyors-nyit" aria-label="Új feladat" aria-expanded="false" aria-controls="gyors-feladat" data-ikon="plusz"></button></div>
+      <form class="gyors-feladat" id="gyors-feladat" autocomplete="off" hidden>
+        <input name="gyors" id="gyors-feladat-mezo" placeholder="Pl. holnap 8:00 Kiss Béla 25000" enterkeyhint="done" aria-label="Gyors feladat egy sorban">
+        <button type="submit" class="kicsi" aria-label="Feladat felvétele">Fel</button>
+        <p class="gyors-elonezet muted" id="gyors-elonezet" aria-live="polite"></p>
+        <button type="button" class="link-gomb gyors-reszletes" data-feladat-uj>Részletes űrlap ›</button>
+      </form>
+      <div id="kezdo-ma-lista"></div>
+    </section>
   </div>
 
   <!-- 1. Projekt -->
@@ -2807,6 +2806,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=c501228718"></script>
+<script type="module" src="dist/app.js?v=ca5dc29661"></script>
 </body>
 </html>

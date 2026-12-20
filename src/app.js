@@ -553,9 +553,9 @@ function nezetek() {
     nezetValtas(fulNezete(t.dataset.tab));
   });
   $('profil-gomb').addEventListener('click', () => nezetValtas('beallitasok')); // jobb felső profil ikon: Beállítások
-  // csengő: a mai és lejárt teendők (Naptár fül, Teendők kártya)
+  // csengő: a mai és lejárt teendők (a Kezdőlap Teendők kártyája)
   $('ertesites-gomb')?.addEventListener('click', () => {
-    nezetValtas('naptar');
+    if ($('kezdo-ma').classList.contains('kk-csukott')) $('kezdo-ma').querySelector('.kezdo-ma-fej h3')?.click(); // csukva volt: kinyitja
     requestAnimationFrame(() => $('kezdo-ma')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   });
   for (const g of document.querySelectorAll('[data-penz]')) g.addEventListener('click', () => nezetValtas(g.dataset.penz));
