@@ -24,12 +24,15 @@ export const SZUROK = [
   { kod: 'elutasitva', nev: 'Elutasított' },
 ];
 
-// Az ajánlat profitja: a munkadíj és az anyagon maradó haszon (bolti − kedvezményes ár).
-// A profit a munkán marad: munkadíj, utókalkulációnál az egyéb költségekkel (fuvar, segítő…) csökkentve.
-// Az anyagon maradó haszon külön, a „Széfben” (lásd szef).
-export const profit = (o) => (o?.munkadij ?? 0) - (o?.egyebKoltseg ?? 0);
-// Az anyagon maradó haszon (bolti ár − beszerzés): külön kezelve, nem része a profitnak.
-export const szef = (o) => o?.anyagHaszon ?? 0;
+// Az ajánlat profitja: a munkadíj és az anyagon maradó haszon (bolti − kedvezményes ár) együtt,
+// utókalkulációnál az egyéb költségekkel (fuvar, segítő…) csökkentve.
+export const profit = (o) => (o?.munkadij ?? 0) + (o?.anyagHaszon ?? 0) - (o?.egyebKoltseg ?? 0);
+// A profitból a munkán maradó rész (munkadíj − egyéb költség).
+export const munkaProfit = (o) => (o?.munkadij ?? 0) - (o?.egyebKoltseg ?? 0);
+// A profitból az anyagon maradó rész (bolti ár − beszerzés) – külön is kimutatva.
+export const anyagProfit = (o) => o?.anyagHaszon ?? 0;
+// Régi név (a korábbi „Széf”), visszafelé kompatibilitás miatt.
+export const szef = anyagProfit;
 
 // Az ajánlat éve: a kelte (ha van), különben a létrehozás dátuma.
 export const ajanlatEve = (a) => String(a.datum || a.letrehozva || '').slice(0, 4);

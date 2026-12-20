@@ -36,8 +36,8 @@ test('teljesítés napja: a kivitelezés utolsó napja, különben a Kész napja
 test('bevétel és profit csak a teljesült munkákból, havi bontásban; a többi várható', () => {
   const e = bevetelOsszesites(ajanlatok, kezi, 'mind', '2026-11-29');
   assert.equal(e.osszes, 500000 + 300000 + 50000 + 25000);
-  assert.equal(e.profit, 200000 + 100000 + 50000 + 25000); // az anyagon maradó haszon nincs benne
-  assert.equal(e.szef, 30000); // az csak a széfben: teljesült
+  assert.equal(e.profit, 200000 + 30000 + 100000 + 50000 + 25000); // az anyagon maradó haszon is benne
+  assert.equal(e.szef, 30000); // külön is: az anyagon maradó rész (teljesült)
   assert.equal(e.szefVarhato, 50000); // januári munka
   assert.equal(e.varhato, 800000 + 100000 + 10000);
   assert.equal(e.datumNelkul, 100000);
@@ -45,7 +45,7 @@ test('bevétel és profit csak a teljesült munkákból, havi bontásban; a töb
   assert.deepEqual(e.honapok.map((h) => [h.honap, h.bevetel, h.profit, h.varhato]), [
     ['2027-01', 0, 0, 800000],
     ['2026-12', 0, 0, 10000],
-    ['2026-11', 575000, 275000, 0],
+    ['2026-11', 575000, 305000, 0],
     ['2026-05', 300000, 100000, 0],
   ]);
   const ev = bevetelOsszesites(ajanlatok, kezi, '2026', '2026-11-29');
@@ -53,12 +53,12 @@ test('bevétel és profit csak a teljesült munkákból, havi bontásban; a töb
   assert.equal(ev.honapok.some((h) => h.honap === '2027-01'), false);
 });
 
-test('profit megosztása a társsal: munkadíj 40%, a széf külön; ajánlatonként felülírható; kézi tétel kié', async () => {
+test('profit megosztása a társsal: munkadíj 40%, az anyag haszna a sajátom; ajánlatonként felülírható; kézi tétel kié', async () => {
   const { profitOsztas, szefOsztas } = await import('../src/bevetel.js');
   const tars = { munkaSzazalek: 40, anyagSzazalek: 0 };
-  assert.deepEqual(profitOsztas({ munkadij: 500000, anyagHaszon: 95900 }, tars), { en: 300000, tars: 200000 });
-  assert.deepEqual(profitOsztas({ munkadij: 500000, anyagHaszon: 95900 }, tars, 0), { en: 500000, tars: 0 });
-  assert.deepEqual(profitOsztas({ munkadij: 100000, anyagHaszon: 10000 }, null), { en: 100000, tars: 0 });
+  assert.deepEqual(profitOsztas({ munkadij: 500000, anyagHaszon: 95900 }, tars), { en: 395900, tars: 200000 });
+  assert.deepEqual(profitOsztas({ munkadij: 500000, anyagHaszon: 95900 }, tars, 0), { en: 595900, tars: 0 });
+  assert.deepEqual(profitOsztas({ munkadij: 100000, anyagHaszon: 10000 }, null), { en: 110000, tars: 0 });
   assert.deepEqual(szefOsztas({ munkadij: 500000, anyagHaszon: 95900 }, tars), { en: 95900, tars: 0 });
   assert.deepEqual(szefOsztas({ anyagHaszon: 100000 }, { munkaSzazalek: 40, anyagSzazalek: 25 }), { en: 75000, tars: 25000 });
   const e = bevetelOsszesites(ajanlatok, [...kezi, { id: 'c', datum: '2026-11-20', osszeg: 10000, kie: 'tars' }], 'mind', '2026-11-29', tars);
@@ -78,8 +78,8 @@ test('cél: havi és éves, ütem szerinti előny/lemaradás', async () => {
   assert.equal(ho.utemSzerint, Math.round(1000000 * 14 / 30));
   assert.equal(ho.kulonbseg, 525000 - Math.round(1000000 * 14 / 30));
   const ev = celAllas({ osszeg: 2000000, mire: 'profit', idoszak: 'ev' }, ajanlatok, kezi, '2026-11-29');
-  assert.equal(ev.tenyleges, 200000 + 100000 + 50000 + 25000);
-  assert.ok(ev.arany > 0.18 && ev.arany < 0.19);
+  assert.equal(ev.tenyleges, 200000 + 30000 + 100000 + 50000 + 25000);
+  assert.ok(ev.arany > 0.20 && ev.arany < 0.21);
 });
 
 test('cél kezdőnaptól: csak az azóta teljesült számít, az ütem is onnan indul', async () => {

@@ -26,9 +26,9 @@ export function teljesult(a, ma) {
   return Boolean(d) && d <= ma;
 }
 
-// A profit (a munkán maradó rész) megosztása a társsal. tars: { munkaSzazalek: 40, anyagSzazalek: 0 } (a társ része %-ban);
+// A profit megosztása a társsal. tars: { munkaSzazalek: 40, anyagSzazalek: 0 } (a társ része %-ban);
 // egy ajánlatnál felülírható (ajanlat.tarsArany: a munkadíjból, %). Visszaad: { en, tars }.
-// Az anyagon maradó haszon külön, a Széfben oszlik meg (szefOsztas).
+// A társ a munkadíjból részesül; az anyagon maradó haszon (a profit része) a tiéd.
 export function profitOsztas(osszeg, tars = null, tarsArany = '') {
   const p = profit(osszeg);
   if (!tars) return { en: p, tars: 0 };
@@ -38,7 +38,7 @@ export function profitOsztas(osszeg, tars = null, tarsArany = '') {
   return { en: p - t, tars: t };
 }
 
-// Az anyagon maradó haszon (Széf) megosztása: a társ része a beállított anyag-%.
+// Az anyagon maradó haszon megosztása (régi „Széf”): a társ része a beállított anyag-% (alapból 0).
 export function szefOsztas(osszeg, tars = null) {
   const h = szef(osszeg);
   const t = tars ? Math.round((h * (Number(tars.anyagSzazalek) || 0)) / 100) : 0;
@@ -63,7 +63,7 @@ export function bevetelOsszesites(ajanlatok, kezi, ev = 'mind', ma = new Date().
   };
   let bevetel = 0; let profitOssz = 0; let varhato = 0; let varhatoProfit = 0; let datumNelkul = 0; let ajanlatokbol = 0;
   const reszek = { en: 0, tars: 0, varhatoEn: 0, varhatoTars: 0 };
-  const sz = { szef: 0, szefVarhato: 0, szefEn: 0, szefTars: 0 }; // az anyagon maradó haszon, külön
+  const sz = { szef: 0, szefVarhato: 0, szefEn: 0, szefTars: 0 }; // a profitból az anyagon maradó rész (külön kimutatva)
   for (const a of ajanlatok) {
     if (!elfogadott(a.allapot)) continue;
     const vo = valosOsszeg(a); // utókalkuláció után a valós számok

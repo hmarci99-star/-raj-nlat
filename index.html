@@ -124,7 +124,7 @@
     /* a mentés-emlékeztető csak a Kezdőlapon és a Beállításokban (a tárhely-hiba mindenhol) */
     body:not([data-nezet="kezdolap"]):not([data-nezet="beallitasok"]) #mentes-emlekezteto:not(.mentes-sav-hiba) { display: none; }
     /* Pénz fülek: négy egyforma fül, kilógás nélkül */
-    .penz-fulek { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .penz-fulek { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .penz-fulek button { min-width: 0; padding: 7px 4px; font-size: .88rem; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 400px) { .penz-fulek button .ikon { display: none; } }
     .adatlap-al > span { white-space: nowrap; }
@@ -392,19 +392,6 @@
     .adatlap-lab { display: flex; justify-content: space-between; gap: 10px; padding: 4px 2px 8px; }
     .adatlap .ak-ido { padding: 0; border: 0; }
     .adatlap .ak-utokalk { margin-top: 10px; }
-    /* Széf: takarva, amíg meg nem nyitod */
-    .szef-kartya { display: grid; gap: 10px; }
-    .szef-fej { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .szef-fej h2 { margin: 0; }
-    .szef-szam { font-size: 2rem; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; }
-    .szef-sorok { display: grid; gap: 4px; }
-    .szef-sor { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; color: var(--muted); }
-    .szef-sor b { color: var(--text); font-variant-numeric: tabular-nums; }
-    .szef-zart .szef-takar { filter: blur(9px); user-select: none; pointer-events: none; }
-    .szef-tetel { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-    .szef-tetel:last-child { border-bottom: 0; }
-    .szef-tetel span { display: flex; flex-direction: column; min-width: 0; }
-    .szef-tetel b.osszeg { font-variant-numeric: tabular-nums; white-space: nowrap; }
     /* a fő menüpontok az alsó sávon vannak: a Több menüben csak a többi; a ☰ gomb helyett a Több */
     .felso-belso h1 { padding-left: 6px; }
     .kezdo-csempe[data-nezet] .fej-ikon { background: var(--elem); color: var(--muted); }
@@ -1339,7 +1326,7 @@
     tr.csoport-sor th { color: var(--muted); }
     /* számok: a szöveg színe; zöld csak profit / bevétel, piros csak kiadás / lejárt */
     .osszegek .fo dd, .ak-mikor, .kezdo-ido, .honap-kor-szoveg b, .cel-fej strong, .folytatas-nev { color: var(--text); }
-    .szef-szam, .bevetel-fo { color: var(--ok); }
+    .bevetel-fo { color: var(--ok); }
     .kpi-fo { background: var(--elem); color: var(--text); }
     .allapot-folyamatban { background: var(--elem); border-color: transparent; }
     .allapot-elutasitva { background: var(--elem); color: var(--muted); }
@@ -2151,7 +2138,8 @@
     .pa-resz b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; } .pa-resz small { font-size: .74rem; opacity: .82; overflow: hidden; text-overflow: ellipsis; }
     .pa-jelmagyarazat { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: .8rem; color: var(--muted); }
     .pa-pont { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-    .pa-pont.zold { background: #10B981; } .pa-pont.kek { background: #0EA5E9; }
+    .pa-pont.zold { background: #10B981; } .pa-pont.kek { background: #0EA5E9; } .pa-pont.arany { background: #F59E0B; }
+    .pa-resz.arany { background: linear-gradient(135deg, #D97706, #FBBF24); box-shadow: 0 6px 18px rgba(245,158,11,.25); }
     .pa-ures { margin: 12px 0 8px; }
     .pa-elosztas .profil-valto { margin-top: 12px; }
     .penz-linkek { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
@@ -2677,7 +2665,7 @@
   <!-- Tartozások -->
   <div class="nezet" id="nezet-tartozasok" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -2698,32 +2686,19 @@
   <!-- Ügyfél-adatlap: egy ajánlat minden adata egy helyen -->
   <div class="nezet" id="nezet-adatlap" hidden><div class="adatlap" id="adatlap"></div></div>
 
-  <!-- Széf: az anyagon maradó haszon, külön a profittól -->
+  <!-- Közös könyv -->
   <div class="nezet" id="nezet-kozos" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="true">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="kozos" aria-pressed="true">Közös</button>
     </div>
     <div id="kozos-tartalom" class="nezet"></div>
-  </div>
-  <div class="nezet" id="nezet-szef" hidden>
-    <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="true" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
-    </div>
-    <div class="nezet-fej">
-      <div class="nezet-fej-szoveg">
-        <h2 class="nezet-cim">Széf</h2>
-        <p class="nezet-leiras">Az anyagon maradó haszon (bolti ár − beszerzés), külön a profittól. Csak te látod; megnyitásig takarva.</p>
-      </div>
-    </div>
-    <section class="kartya szef-kartya" id="szef-kartya"></section>
-    <section class="kartya" id="szef-lista"></section>
   </div>
 
   <!-- 6. Bevétel -->
   <div class="nezet" id="nezet-bevetel" hidden>
     <div class="penz-attekintes" id="penz-attekintes"></div>
     <nav class="penz-linkek" aria-label="Pénz további oldalai">
-      <button type="button" data-penz="tartozasok">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos">Közös könyv</button>
+      <button type="button" data-penz="tartozasok">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="kozos">Közös könyv</button>
     </nav>
     <section class="kartya" id="bevetel-kartya"></section>
   </div>
@@ -2856,6 +2831,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1163893452"></script>
+<script type="module" src="dist/app.js?v=e951d56dd2"></script>
 </body>
 </html>
