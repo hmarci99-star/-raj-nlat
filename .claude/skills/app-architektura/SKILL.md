@@ -28,11 +28,17 @@ A lebegő alsó menüsáv elemei:
    - Teljes havi/heti nézet színkódolt jelölésekkel (palakék = kivitelezés, terrakotta = felmérés).
    - Napra koppintva megjelenik az aznapi lista és a `+ Új időpont` gomb.
 4. **Pénz:**
-   - A meglévő modulok tiszta füleken: `Bevétel` | `Tartozás` | `Közös (60/40)` | `Széf`, alul a legutóbbi mozgások.
+   - Áttekintés (Zsebben / Kintlévőség / Várható, havi előrejelzés, elosztás) és a `Tartozás` | `Közös` fülek. Nincs Széf: a profit = munkadíj + az anyagon maradó haszon, az anyag haszna külön is kimutatva.
 - **Profil / Beállítások (jobb felső ikon):** Saját adatok, munkadíj-árlista szerkesztő, nagykeres PDF-feltöltő, Google szinkron, biztonsági mentés.
 
 ## 3. Fő állapotátmenet (Munkafolyamat-logika)
-1. **Létrehozás (3 lépés):** `1. Ügyfél` → `2. Tételek` (vizuális csemperács + `src/anyaglista.js`) → `3. PDF` (előnézet, mentés, küldés).
-2. **Ajánlat életciklus:** `Piszkozat` → `Elküldve` → `Elfogadva` (vagy `Elutasítva`).
-3. **Munkává alakítás:** Elfogadott ajánlatnál dátum/időpont megadása → automatikusan létrejön a bejegyzés a **Naptárban**, és legenerálódik a kapcsolódó **Pakolólista** (`src/pakolas.js`).
-4. **Lezárás:** A munka befejezésekor egy gombnyomással rögzíthető a bevétel a **Pénz** fülön (`src/bevetel.js` / `src/kozos.js`).
+1. **Indítás – „Hogyan kezdjük?” (`ujAjanlat()` az `app.js`-ben, egyetlen belépési pont):** minden `+ Új ajánlat` (Kezdőlap Bento csempe, Ajánlatok fejléc +, `data-ajanlat-muvelet="uj"`) ezt a lapot nyitja. Fejléc: `Új ajánlat` + `×`; alatta `Anyaggal együtt | Csak munkadíj` kapcsoló (nincs B2B – minden új ajánlat lakossági / AAM; a B2B az ügyfélsávban állítható).
+   - **Gyors kalkuláció (fordított logika):** azonnal a 2. lépés (tételek / alaprajz), üres ügyféllel; az ügyfélsáv csukott „Ügyfél megadása” sor. Az ügyfél a végén jön: küldés / PDF előtt, ha nincs név, a „Kinek szól az ajánlat?” ablak (`ugyfelVegenAblak()`) kéri be (név, cím, telefon, e-mail).
+   - **Felmérés rögzítése:** rövid űrlap (név, cím, telefon – nem kötelező –, felmérés időpontja) → az ajánlat `Felmérés` állapotban mentődik, az időpont a Naptárba kerül, és az ügyfél adatlapja nyílik.
+   - **Sablonok:** `Panel alap`, `Kádcsere`, `Radiátorcsere` (+ saját sablonok) – egy koppintás, tételek betöltve, a szerkesztő nyílik.
+   - **Korábbi ajánlat másolása →:** kereshető lista; mély másolat a tételekről, mai dátum, üres ügyfél, új (mentetlen) piszkozat (`ajanlatKlon()`).
+   - Alul visszafogott link: kész ajánlat felvétele PDF-ből (`regiAjanlatSzerkeszto()`).
+2. **Létrehozás (lépések):** `Projekt / tételek` (alaprajz + csemperács, `src/anyaglista.js`) → `Anyag és árak` → `Ajánlat` (előnézet, PDF, küldés; itt kéri az ügyfelet, ha még nincs).
+3. **Ajánlat életciklus:** `Piszkozat` → `Elküldve` → `Elfogadva` (vagy `Elutasítva`).
+4. **Munkává alakítás:** Elfogadott ajánlatnál dátum/időpont megadása → automatikusan létrejön a bejegyzés a **Naptárban**, és legenerálódik a kapcsolódó **Pakolólista** (`src/pakolas.js`).
+5. **Lezárás:** A munka befejezésekor egy gombnyomással rögzíthető a bevétel a **Pénz** fülön (`src/bevetel.js` / `src/kozos.js`).
