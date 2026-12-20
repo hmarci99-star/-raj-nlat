@@ -6681,13 +6681,18 @@ function penzAttekintes(b, profilok = '') {
   const mind = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, 'mind', ma, tars);
   const t = tartozasOsszesites(tartozasok(), ma);
   const kintDb = t.nyitott.filter((x) => x.irany === 'nekem').length;
+  // a Várható a választott időszakra szól (hónap / év / összes): ami ebben az időszakban teljesül még
+  const ip = allapot.penzIdoszak ?? ma.slice(0, 7);
+  const varhatoAl = ip === 'mind' ? 'Folyamatban' : ip.length === 7
+    ? (ip === ma.slice(0, 7) ? 'E hónapban' : `${ip.slice(0, 4) !== ma.slice(0, 4) ? `${ip.slice(0, 4)}. ` : ''}${HO_ROVID[Number(ip.slice(5, 7)) - 1]}.`)
+    : ip === ma.slice(0, 4) ? 'Idén' : `${ip}. évben`;
   const csempe = (osztaly, ikonSvg, cim, ertek, al, attr = '') => `<${attr ? 'button type="button"' : 'div'} class="pa-csempe ${osztaly}"${attr}>
       <span class="pa-ikon">${ikonSvg}</span><span class="pa-cim">${escape(cim)}</span>
       <b class="pa-ertek">${escape(penzRovid(ertek))}</b><span class="pa-al">${escape(al)}</span></${attr ? 'button' : 'div'}>`;
   const csempek = `<div class="pa-csempek">
     ${csempe('pa-zseb', PENZ_IKON.zseb, 'Zsebben', sajat(b), nezet !== 'tars' && b.szef > 0 ? `anyag ${penzRovid(b.szef)}` : tars ? `${kiNeve} része` : 'Teljesült')}
     ${csempe('pa-kint', PENZ_IKON.kint, 'Kintlévőség', t.nekemTartoznak, kintDb ? `Tartozás · ${kintDb} db` : 'Tartozás', ` data-penz-ugras="tartozasok" aria-label="Kintlévőség: ${penz(t.nekemTartoznak)} – Tartozások megnyitása"`)}
-    ${csempe('pa-varhato', PENZ_IKON.varhato, 'Várható', sajatVarhato(mind), 'Folyamatban', ` data-penz-ugras="elfogadva" aria-label="Várható: ${penz(sajatVarhato(mind))} – elfogadott ajánlatok"`)}
+    ${csempe('pa-varhato', PENZ_IKON.varhato, 'Várható', sajatVarhato(b), varhatoAl, ` data-penz-ugras="elfogadva" aria-label="Várható ${escape(varhatoAl)}: ${penz(sajatVarhato(b))} – elfogadott ajánlatok"`)}
   </div>`;
 
   // Havi előrejelzés: az előző két hónap, ez a hónap és a következő (tény: teljesült, terv: várható)
@@ -6737,7 +6742,7 @@ function penzAttekintes(b, profilok = '') {
     <h2 id="pa-elosztas-cim">Elosztás (Teljes: ${escape(penz(teljes))})</h2>
     ${teljes > 0 ? `<div class="pa-elosztas-sav">${reszek.filter((r) => r[1] > 0).map(([n, v, sz]) => `<span class="pa-resz ${sz}" style="flex-grow:${szaz(v).toFixed(2)}">
         ${szaz(v) >= 60 ? `<b>${escape(n)} · ${escape(penzRovid(v))}</b><small>${escape(szazSzoveg(v))}</small>`
-          : szaz(v) >= 18 ? `<b>${escape(n)}</b><small>${escape(penzRovid(v))} · ${Math.round(szaz(v))}%</small>` : ''}</span>`).join('')}</div>`
+          : szaz(v) >= 18 ? `<b>${escape(szaz(v) < 35 ? n.split(' ')[0] : n)}</b><small>${escape(penzRovid(v))} · ${Math.round(szaz(v))}%</small>` : ''}</span>`).join('')}</div>`
       : '<p class="muted pa-ures">Még nincs teljesült munka ebben az időszakban.</p>'}
     <div class="pa-jelmagyarazat">${reszek.map(([n, v, sz]) => `<span><i class="pa-pont ${sz}"></i>${escape(n)} (${Math.round(szaz(v))}%) · ${escape(penz(v))}</span>`).join('')}</div>
     ${profilok}
