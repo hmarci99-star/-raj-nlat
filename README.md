@@ -100,7 +100,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Kereső a Kezdőlapon:** a fejléc **nagyító** ikonjával megjelenő mező (üresen, máshova koppintva eltűnik) egyszerre keres az ajánlatokban és a saját feladatokban – ügyfélnév, cím, munka helye, e-mail, ajánlatszám, feladatnév, megjegyzés szerint, ékezet nélkül is; telefonszámnál csak a számjegyek számítanak (a „30 123” és a „06 30…” is megtalálja a „+36 30 123…”-at). A találatra koppintva megnyílik az ajánlat / a feladat; az ajánlatoknál hívás és útvonal gomb.
 
-**Új ajánlat indító ablakkal:** az „Új ajánlat” egy rövid ablakot nyit: ügyfél neve, cím, telefon, a felmérés időpontja (nem kötelező) és – ha van – sablon. Ha bármit megadsz, az ajánlat azonnal az Ajánlatok közé kerül **Felmérés** állapotban (Kezdőlap, Naptár), így nem vész el; üresen a „Kezdés” a korábbi, mentetlen új ajánlatot nyitja.
+**Új ajánlat indító ablakkal:** az „Új ajánlat” először a választót nyitja (lásd *Új ajánlat választó és alaprajz*); az **Üres ajánlat indítása** egy rövid ablakot nyit: ügyfél neve, cím, telefon, a felmérés időpontja (nem kötelező) és – ha van – sablon. Ha bármit megadsz, az ajánlat azonnal az Ajánlatok közé kerül **Felmérés** állapotban (Kezdőlap, Naptár), így nem vész el; üresen a „Kezdés” a korábbi, mentetlen új ajánlatot nyitja.
 
 A régi oldalsó (☰) menü megszűnt: a fő oldalak az alsó menüsoron vannak, a ritkábbak (Beállítások, Webshop árak) a fejléc **profil** ikonja alatt; fent az aktuális oldal neve látszik. Alul az aktuális ajánlat munkadíja, anyaga és végösszege csak az ajánlat készítése közben látszik (Projekt, Anyag, Árak, Ajánlat); a Kezdőlapon, az Ajánlatok, Naptár, Bevétel és Beállítások oldalon nem foglal helyet. A menüben hét pont van. Az első négy az aktuális ajánlat lépései: **Projekt**, **Anyag**, **Árak**, **Ajánlat**. A másik három:
 - **Ajánlatok:** napi teendők, az elmentett ajánlatok listája állapot szerinti szűréssel; a fejléc **+** gombja: „Ajánlat felvétele”.
@@ -207,6 +207,23 @@ Elfogadott (elfogadva, kivitelezés, kész) ajánlatnál az anyaglista kipipálh
 ## Kinézet
 
 Lásd fent: **Sötét üveg felület**. Jelentéshez kötött színek: zöld csak a profit, a bevétel és az elfogadott / kész; piros csak a kiadás, a lejárt és a hiányzó adat. Kivitelezés kék, felmérés barna, feladat szürke a naptárban és a Teendőkben.
+
+## Új ajánlat választó és alaprajz
+
+**Választó:** az „+ Új ajánlat” alulról felcsúszó lapot nyit:
+- fénylő kék **+ Üres ajánlat indítása** kártya (Alaprajz / kézi összeállítás) – a megszokott indító ablak;
+- **Gyorssablonok** kapszulák: *Panel alap* (WC tartály, zuhanyzó, mosdó, mosógép kiállás), *Kádcsere* (kád, csaptelep, 2 sarokszelep), *Radiátorcsere* (radiátorcsere kötéstávval, szelep, termofej, nyomáspróba), utánuk a saját sablonok – az indító ablak a sablon tételeivel nyílik;
+- **Korábbi munka másolása:** kereső (név, munka, cím, ékezet nélkül is) és a legutóbbi ajánlatok listája (név, összeg, tételszám, dátum, másolás ikon).
+
+Másoláskor (itt és az adatlap „Másolás új ajánlatként” gombjával) a tételek és az anyagok mély másolatként kerülnek az új ajánlatba, a dátum mai, az ügyfél neve, címe, elérhetősége, az ajánlatszám és a felmérés időpontja üres; a munka neve, típusa (lakossági/B2B) és az anyag-mód megmarad. Az eredeti ajánlat nem változik. Az új ajánlat mentéskor **Felmérés** (Folyamatban) állapotba kerül – ez a piszkozat.
+
+**Interaktív alaprajz (Projekt lépés):** a tételek fölött fülek: **Fürdőszoba | Konyha | Kazánház | Kert** (a fülön jelvény, ha van benne kiválasztott tétel), alattuk vékony kék vonalas alaprajz koppintható zónákkal:
+- Fürdő: Kád, Zuhanyzó, Mosdó, WC, Mosógép, Törölközőszárító;
+- Konyha: Mosogató, Mosogatógép;
+- Kazánház: Kazán / hőszivattyú, Bojler, Osztó-gyűjtő, Főelzáró / szelepek;
+- Kert: Kerti csap, Locsoló / kiállás.
+
+A kiválasztott zóna kék (#38BDF8) fénylő keretet és darabszám-jelvényt kap. Zónára koppintva üveg lap nyílik a zóna 3–5 tételével (munkadíj-táblából, saját árakkal): **+**, majd **− db +** (folyóméternél szám, hőtermelőnél választó); a **Mentés az alaprajzra** ugyanúgy állítja be a mezőket, mint a csempék, a Mégse / háttér / Esc nem változtat. Az **+ Egyéb tétel / keresés** az összes tételben keres (üresen a kiválasztottakat és az általános tételeket mutatja), és innen vehető fel egyedi munka is. A **Teljes tétellista** gombbal a régi csempés lista is kinyitható (az app megjegyzi); csukva is látszik az Egyéb munkák és B2B módban a B2B szakasz. Az alsó sáv a Projekt lépésen **Összesen (AAM): X Ft** és **Előnézet →** (egyből az Ajánlat lépésre visz; az Anyag és árak a lépésjelzőn érhető el). A számítás és a mentés formátuma nem változott.
 
 ## Munkává alakítás
 
