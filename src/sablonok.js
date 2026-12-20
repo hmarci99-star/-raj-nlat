@@ -327,7 +327,10 @@ export function megszolitas(nev, mod = 'magazo') {
 }
 
 const ALAP_GARANCIA = 'Az elvégzett szerelési munkára 12 hónap (1 év) kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
-const ALAP_NEM_TARTALMAZ = 'A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás.';
+// A „Mit nem tartalmaz” alap pontjai (a Beállításokban / ajánlatonként soronként átírható).
+const ALAP_NEM_LISTA = ['Szaniterek és csaptelepek beszerzése (a felszerelésük igen)', 'Burkolás, kőműves helyreállítás (vésések javítása)', 'Sittszállítás'];
+// soronként megadott lista (üres sorok nélkül); üres szövegre null, hogy az alapértelmezés jöjjön
+const lista = (szoveg) => { const l = String(szoveg ?? '').split(/\n+/).map((x) => x.replace(/^\s*[-•✓✕]\s*/, '').trim()).filter(Boolean); return l.length ? l : null; };
 // B2B (céges) ajánlat alapértelmezett feltételei – ha a vállalkozó saját szöveget adott meg, az az erősebb
 // Csak munkadíjas ajánlat: a Feltételek között az anyagról.
 export const CSAK_MUNKADIJ = 'Az ajánlat kizárólag a munkadíjat tartalmazza; a beépítendő anyagot a megrendelő biztosítja.';
@@ -448,92 +451,145 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
     a.csakMunkadij && ['Anyag', CSAK_MUNKADIJ],
     fizetes && ['Fizetés', fizetes],
     ['Garancia', garancia],
-    ['Nem tartalmazza', v.nemTartalmaz || ALAP_NEM_TARTALMAZ],
-    ervenyes && ['Érvényesség', `Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.`],
+    ervenyes && ['Érvényesség', `Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes${Number(aj.ervenyesNap) > 0 ? ` (${Number(aj.ervenyesNap)} nap)` : ''}.`],
   ].filter(Boolean);
   const munkaTabla = (x) => `<table class="ny2-tabla"><thead><tr><th>Tétel</th><th class="num">Mennyiség</th><th class="num">Egységár</th><th class="num">Összeg</th></tr></thead>
     <tbody>${x.sorok.map((s) => `<tr><td>${escape(s.tetel)}</td><td class="num">${escape(menny(s.mennyiseg, s.egyseg))}</td><td class="num">${penz(s.egysegar)}</td><td class="num">${penz(s.osszeg)}</td></tr>`).join('')}</tbody></table>`;
   const osszegElol = v.pdfFelepites === 'osszeg-elol';
+  // részletes bontás (ütemek, anyag, végösszeg): a „Végösszeg elöl” felépítésnél rögtön a kiemelt sáv alatt
   const osszesito = `<section class="ny2-osszesito${osszegElol ? ' ny2-osszesito-elol' : ''}">
       ${utemek.filter((x) => x.osszeg !== null).map((x) => `<div><span>${escape(x.cim.split(' – ')[0])}</span><span data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>`).join('')}
       ${a.anyag.length ? `<div><span>Anyag</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>` : ''}
       <div class="ny2-vegosszeg"><span>Fizetendő végösszeg</span><span data-ossz="vegosszeg">${penz(a.vegosszeg)}</span></div>
-      <p>Alanyi adómentes, az árak ÁFA-t nem tartalmaznak.</p>
     </section>`;
+  // Mit tartalmaz / mit nem tartalmaz az ár: ajánlatonként (Szöveg fiók), különben a Beállítások, különben alap
+  const tartalmazLista = lista(aj.tartalmaz || v.tartalmaz) ?? [
+    ...(a.csakMunkadij ? [] : ['Az anyag beszerzése és helyszínre szállítása']),
+    'A teljes kivitelezés szakszerűen', 'Nyomáspróba, beüzemelés', 'Takarítás a munka után'];
+  const nemLista = [...new Set([...(lista(aj.nemTartalmaz || v.nemTartalmaz) ?? ALAP_NEM_LISTA),
+    ...(a.csakMunkadij ? ['Az anyag (a megrendelő biztosítja)'] : []),
+    ...modulok.flatMap((m) => m.nemTartalmazza ?? [])])];
+  // bizalmi jelvények a végösszeg mellett (Beállítások, soronként); alapból a garancia hossza a garancia szövegéből
+  const garanciaHo = /(\d+)\s*hónap/.exec(garancia)?.[1];
+  const jelvenyek = lista(v.jelvenyek) ?? [garanciaHo ? `${garanciaHo} hónap garancia` : 'Garancia', 'Felelősségbiztosítás', 'Fix áras garancia'];
+  // ütemterv: előkészítés → kivitelezés → nyomáspróba és átadás; a napok a becsült munkanapból / a kivitelezés idejéből
+  const nap = Math.ceil(Number(String(aj.becsultNap ?? '').replace(',', '.')) || napok || Number(/(\d+)/.exec(aj.kivitelezesiIdo ?? '')?.[1]) || 0);
+  const napSzoveg = !nap ? ['', '', ''] : nap === 1 ? ['1. nap', '1. nap', '1. nap'] : nap === 2 ? ['1. nap', '1–2. nap', '2. nap']
+    : ['1. nap', nap === 3 ? '2. nap' : `2–${nap - 1}. nap`, `${nap}. nap`];
+  const ido = ['Előkészítés &amp; anyagok', 'Kivitelezés', 'Nyomáspróba &amp; átadás'];
+  const telepules = String(v.cim ?? '').split(',')[0].replace(/^\s*\d{4}\s*/, '').trim();
+  const monogram = String(v.nev ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x.charAt(0).toUpperCase()).join('');
+  const munkaJelleg = aj.munkaNev || (munkaNevek.length ? nagyKezdo(munkaNevek.join(', ')) : '');
+  const sorszam = (i) => `${i + 1}.`;
   return `
   ${ny2Nyito(v)}
     <header class="ny2-fej">
       <div class="ny2-ceg">
-        <div class="ny2-cegnev">${escape(v.nev)}</div>
-        ${v.titulus ? `<div class="ny2-titulus">${escape(v.titulus)}</div>` : ''}
-        <div class="ny2-elerhetoseg">${[v.cim, v.telefon, v.email, v.adoszam && `Adószám: ${v.adoszam}`].filter(Boolean).map(escape).join(' · ')}</div>
+        ${monogram ? `<svg class="ny2-monogram" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#ffffff" stroke="#0D6E6E" stroke-width="3"/><text x="24" y="31" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-size="18" font-weight="800" fill="#0F172A">${escape(monogram)}</text></svg>` : ''}
+        <div>
+          <div class="ny2-cegnev">${escape(v.nev)}</div>
+          ${v.titulus ? `<div class="ny2-titulus">${escape(v.titulus)}</div>` : ''}
+        </div>
       </div>
       <div class="ny2-cim">
         <h1>Árajánlat</h1>
         <dl>
-          ${aj.szam ? `<div><dt>Szám</dt><dd>${escape(aj.szam)}</dd></div>` : ''}
+          ${aj.szam ? `<div><dt>Azonosító</dt><dd>${escape(aj.szam)}</dd></div>` : ''}
           ${aj.datum ? `<div><dt>Kelt</dt><dd>${escape(datumSzoveg(aj.datum))}</dd></div>` : ''}
-          ${ervenyes ? `<div><dt>Érvényes</dt><dd>${escape(datumToldalekkal(ervenyes, 'ig'))}</dd></div>` : ''}
+          ${ervenyes ? `<div><dt>Érvényes</dt><dd>${escape(datumToldalekkal(ervenyes, 'ig'))}${Number(aj.ervenyesNap) > 0 ? ` (${Number(aj.ervenyesNap)} nap)` : ''}</dd></div>` : ''}
         </dl>
       </div>
     </header>
+    <div class="ny2-elerhetoseg">${[v.telefon, v.email, telepules, v.adoszam && `Adószám: ${v.adoszam}`].filter(Boolean).map(escape).join('<span class="ny2-pont">·</span>')}</div>
 
-    ${u.nev || hely ? `<section class="ny2-felek">
-      ${u.nev || u.cim ? `<div><span class="ny2-cimke">Megrendelő</span>${[u.nev, u.cim, b2b && u.adoszam && `Adószám: ${u.adoszam}`].filter(Boolean).map(escape).join('<br>')}</div>` : ''}
-      ${u.munkaHelye ? `<div><span class="ny2-cimke">A munka helye</span>${escape(u.munkaHelye)}</div>` : ''}
-    </section>` : ''}
+    <section class="ny2-felek">
+      <div><span class="ny2-cimke">Megrendelő</span><strong>${escape(u.nev || 'Megrendelő')}</strong>${hely ? `<div><span class="ny2-al">Helyszín:</span> ${escape(hely)}</div>` : ''}${b2b && u.adoszam ? `<div>Adószám: ${escape(u.adoszam)}</div>` : ''}</div>
+      <div><span class="ny2-cimke">Munka jellege</span>${munkaJelleg ? `<strong>${escape(munkaJelleg)}</strong>` : '<span class="ny2-al">Vízszerelési munka</span>'}</div>
+    </section>
+
+    <section class="ny2-hero">
+      <div class="ny2-hero-osszeg">
+        <span class="ny2-hero-cimke">Fizetendő végösszeg:</span>
+        <span class="ny2-hero-ft" data-ossz="vegosszeg">${penz(a.vegosszeg)}</span>
+        <span class="ny2-hero-al">Alanyi adómentes (AAM) · Bruttó fizetendő összeg · Nincsenek rejtett költségek</span>
+      </div>
+      ${jelvenyek.length ? `<ul class="ny2-jelvenyek">${jelvenyek.map((x) => `<li><span class="ny2-pipa">✓</span>${escape(x)}</li>`).join('')}</ul>` : ''}
+    </section>
+    ${osszegElol ? osszesito : ''}
 
     <section class="ny2-bevezeto">
       <p class="ny2-megszolitas">${escape(megszolitas(u.nev, aj.megszolitas))}</p>
       ${bekezdesek(bevezeto)}
       ${bekezdesek(aj.megjegyzes)}
     </section>
-    ${osszegElol ? osszesito : ''}
 
     ${modulok.length ? `<section class="ny2-szakasz ny2-modulok">
       <h2><span>1</span>${modulok.length > 1 ? 'A munka menete és tartalma' : 'A munka tartalma'}</h2>
       ${modulok.length > 1 ? menetHtml(modulok, szin, aj.menetBurkolas !== 'nem') : ''}
-      ${modulok.map((m, i) => `<div class="ny2-utem ny2-modul">
-        <div class="ny2-modul-fej"><span class="ny2-modul-ikon">${nyIkon(m.ikon, szin)}</span>
-          <div>${modulok.length > 1 ? `<span class="ny2-modul-lepes">${i + 1}. lépés</span>` : ''}<h3>${escape(m.cim)}</h3></div></div>
-        ${m.leiras ? `<p class="ny2-modul-leiras">${escape(m.leiras)}</p>` : ''}
-        <div class="ny2-modul-oszlopok">
-        ${m.tartalmazza.length ? `<div><div class="ny2-modul-cimke">Tartalmazza</div><ul class="ny2-modul-igen">${m.tartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul></div>` : ''}
-        ${m.nemTartalmazza.length ? `<div><div class="ny2-modul-cimke nem">Nem tartalmazza</div><ul class="ny2-modul-nem">${m.nemTartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul></div>` : ''}
+      ${modulok.map((m, i) => `<div class="ny2-utem ny2-modul ny2-kartya">
+        <span class="ny2-kartya-ikon">${nyIkon(m.ikon, szin)}</span>
+        <div class="ny2-kartya-test">
+          <h3>${sorszam(i)} ${escape(m.cim)}</h3>
+          ${m.leiras ? `<p class="ny2-modul-leiras">${escape(m.leiras)}</p>` : ''}
+          ${m.tartalmazza.length ? `<ul class="ny2-modul-igen">${m.tartalmazza.map((x) => `<li>${escape(x)}</li>`).join('')}</ul>` : ''}
         </div>
       </div>`).join('')}
-      ${tetelesMunka ? utemek.filter((x) => x.sorok.length).map((x) => `<div class="ny2-utem"><div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3><span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>${munkaTabla(x)}</div>`).join('') : ''}
+      ${tetelesMunka ? utemek.filter((x) => x.sorok.length).map((x) => `<div class="ny2-utem ny2-kartya ny2-kartya-tabla"><div class="ny2-kartya-test"><div class="ny2-utem-fej"><h3>${escape(x.cim)}</h3></div>${munkaTabla(x)}<div class="ny2-ar">Ár: <span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div></div></div>`).join('') : ''}
       ${a.munkadij.osszesen ? `<div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span data-ossz="munkadij">${penz(a.munkadij.osszesen)}</span></div>` : ''}
     </section>` : utemek.length ? `<section class="ny2-szakasz">
       <h2><span>1</span>A munka tartalma</h2>
-      ${utemek.map((x) => `<div class="ny2-utem">
-        <div class="ny2-utem-fej"><h3><span class="ny2-utem-ikon">${nyIkon(UTEM_IKON[x.kod] ?? 'csavarkulcs', szin)}</span>${escape(x.cim)}</h3>${x.osszeg === null ? '' : `<span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span>`}</div>
-        ${tetelesMunka && x.sorok.length ? munkaTabla(x) : `<ul>${x.pontok.map((pt) => `<li>${escape(pt)}</li>`).join('')}</ul>`}
+      ${utemek.map((x, i) => `<div class="ny2-utem ny2-kartya">
+        <span class="ny2-kartya-ikon">${nyIkon(UTEM_IKON[x.kod] ?? 'csavarkulcs', szin)}</span>
+        <div class="ny2-kartya-test">
+          <div class="ny2-utem-fej"><h3>${sorszam(i)} ${escape(x.cim)}</h3></div>
+          ${tetelesMunka && x.sorok.length ? munkaTabla(x) : `<ul>${x.pontok.map((pt) => `<li>${escape(pt)}</li>`).join('')}</ul>`}
+          ${x.osszeg === null ? '' : `<div class="ny2-ar">Ár: <span class="ny2-osszeg" data-ossz="utem:${x.kod}">${penz(x.osszeg)}</span></div>`}
+        </div>
       </div>`).join('')}
       <div class="ny2-reszosszeg"><span>Munkadíj összesen</span><span data-ossz="munkadij">${penz(a.munkadij.osszesen)}</span></div>
     </section>` : ''}
 
     ${a.anyag.length ? `<section class="ny2-szakasz">
       <h2><span>${utemek.length || modulok.length ? 2 : 1}</span>Anyag és műszaki tartalom</h2>
+      <div class="ny2-utem ny2-kartya ny2-anyag">
+        <span class="ny2-kartya-ikon">${nyIkon('doboz', szin)}</span>
+        <div class="ny2-kartya-test">
       <p>${escape(anyagSzoveg)}${escape(anyagDatum)}</p>
       ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) =>
         // egységesen: a kategória kéken elöl, utána a gyártó(k) sötéten: "Vízvezeték · REHAU – …"
         `<li><strong class="ny2-rcim">${escape(r.cim)}</strong>${r.gyartok.length ? ` <span class="ny2-gyarto">·</span> <span class="ny2-marka">${escape(r.gyartok.join(', '))}</span>` : ''} – ${escape(r.leiras)}.</li>`).join('')}</ul>` : ''}
       ${fok.length ? `<div class="ny2-fotetelek"><h3>Főbb berendezések és termékek</h3><ul>${fok.map((t) => `<li>${t.marka ? `<span class="ny2-marka">${escape(t.marka)}</span> ` : ''}${escape(t.nev)}${t.mennyiseg > 1 || t.egyseg !== 'db' ? ` <span class="ny2-gyarto">(${escape(menny(t.mennyiseg, t.egyseg))})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${reszletesAnyag ? reszletesAnyaglista(a.anyag) : ''}
-      <div class="ny2-reszosszeg"><span>Anyagköltség összesen</span><span data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
+          <div class="ny2-ar">Anyagköltség összesen: <span class="ny2-osszeg" data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
+        </div>
+      </div>
     </section>` : ''}
 
     ${osszegElol ? '' : osszesito}
 
+    <section class="ny2-tartalom">
+      <div class="ny2-igen-oszlop"><div class="ny2-tartalom-cim igen">Mit tartalmaz az ár? <span>✓</span></div>
+        <ul>${tartalmazLista.map((x) => `<li>${escape(x)}</li>`).join('')}</ul></div>
+      <div class="ny2-nem-oszlop"><div class="ny2-tartalom-cim nem">Mit nem tartalmaz az ár? <span>✕</span></div>
+        <ul>${nemLista.map((x) => `<li>${escape(x)}</li>`).join('')}</ul></div>
+    </section>
+
+    <section class="ny2-szakasz ny2-utemterv">
+      <h2><span>${(utemek.length || modulok.length ? 1 : 0) + (a.anyag.length ? 1 : 0) + 1}</span>Ütemterv</h2>
+      <ol class="ny2-idovonal">${ido.map((x, i) => `<li><span class="ny2-iv-szam">${i + 1}</span><b>${i + 1}. ${x}</b>${napSzoveg[i] ? `<small>${napSzoveg[i]}</small>` : ''}</li>`).join('')}</ol>
+    </section>
+
     <section class="ny2-szakasz ny2-feltetelek">
-      <h2><span>${(utemek.length || modulok.length ? 1 : 0) + (a.anyag.length ? 1 : 0) + 1}</span>Feltételek</h2>
+      <h2><span>${(utemek.length || modulok.length ? 1 : 0) + (a.anyag.length ? 1 : 0) + 2}</span>Feltételek</h2>
       <dl>${feltetelek.map(([c, t]) => `<div><dt>${escape(c)}</dt><dd>${escape(t)}</dd></div>`).join('')}</dl>
     </section>
 
     <section class="ny2-zaras">
       <p>${escape(zaras)}</p>
-      <div class="ny2-alairas"><span>${tegez ? 'Üdv' : 'Üdvözlettel'}:</span><strong>${escape(v.nev)}</strong>${v.titulus ? `<span>${escape(v.titulus)}</span>` : ''}${v.telefon ? `<span>${escape(v.telefon)}</span>` : ''}</div>
+      <div class="ny2-alairasok">
+        <div><span class="ny2-al">Készítette:</span> <strong>${escape(v.nev)}</strong>${v.telefon ? `<div class="ny2-al">${escape(v.telefon)}</div>` : ''}</div>
+        <div class="ny2-jovahagyas"><span class="ny2-al">Megrendelő jóváhagyása:</span><span class="ny2-vonal"></span></div>
+      </div>
     </section>
 
     ${tetelesAnyag && a.anyag.length ? `<section class="ny2-melleklet">

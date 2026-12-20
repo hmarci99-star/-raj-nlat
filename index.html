@@ -1141,111 +1141,157 @@
     .ny2-papir.szerkesztheto [data-ossz] { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; border-radius: 4px; }
     .ny2-papir.szerkesztheto [data-ossz]:hover { background: #fff3c4; }
     .szerk-tipp { margin: 4px 0 0; }
-    .ny2 { --ny-kek: #1f4f8f; --ny-halvany: #eef3f9; --ny-vonal: #d7dee8; --ny-szurke: #5b6777;
-      font: 10.5pt/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #1c2430; }
+    /* ---- Ügyfélajánlat: „Modern & Ügyfélbarát” (képernyőn előnézet, PDF-ben A4) ---- */
+    .ny2 { --ny-kek: #1f4f8f; --ny-halvany: #eef3f9; --ny-vonal: #e2e8f0; --ny-szurke: #64748b; --ny-sotet: #0F172A; --ny-turkiz: #0D6E6E;
+      font: 10.5pt/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #1c2430; background: #fff;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact; container-type: inline-size; overflow-wrap: anywhere; }
     .ny2 p { margin: 0 0 6px; }
-    .ny2-fej { display: flex; justify-content: space-between; gap: 18px; align-items: flex-start; padding-bottom: 10px; border-bottom: 3px solid var(--ny-kek); }
-    .ny2-cegnev { font-size: 15pt; font-weight: 700; color: var(--ny-kek); letter-spacing: .01em; }
-    .ny2-titulus { font-size: 9.5pt; color: var(--ny-szurke); margin-top: 1px; }
-    .ny2-elerhetoseg { font-size: 8.5pt; color: var(--ny-szurke); margin-top: 4px; }
+    .ny2 a { color: var(--ny-kek); overflow-wrap: anywhere; word-break: break-word; }
+    /* fejléc: fehér alapon monogram + név balra, ÁRAJÁNLAT jobbra */
+    .ny2-fej { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+    .ny2-ceg { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ny2-monogram { flex: none; display: block; width: 48px; height: 48px; }
+    .ny2-cegnev { font-size: 15pt; font-weight: 800; color: var(--ny-sotet); letter-spacing: .03em; text-transform: uppercase; line-height: 1.15; }
+    .ny2-titulus { font-size: 8pt; color: var(--ny-szurke); margin-top: 3px; letter-spacing: .08em; text-transform: uppercase; }
     .ny2-cim { text-align: right; flex: none; }
-    .ny2-cim h1 { margin: 0 0 4px; font-size: 20pt; letter-spacing: .06em; text-transform: uppercase; color: #1c2430; }
+    .ny2-cim h1 { margin: 0 0 4px; font-size: 22pt; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ny-sotet); line-height: 1; }
     .ny2-cim dl { margin: 0; font-size: 8.5pt; }
     .ny2-cim dl div { display: flex; justify-content: flex-end; gap: 6px; }
     .ny2-cim dt { color: var(--ny-szurke); }
+    .ny2-cim dt::after { content: ':'; }
     .ny2-cim dd { margin: 0; font-weight: 600; }
-    .ny2-felek { display: flex; gap: 12px; margin: 12px 0 2px; }
-    .ny2-felek > div { flex: 1; background: var(--ny-halvany); border-radius: 6px; padding: 8px 10px; font-size: 9.5pt; }
-    .ny2-cimke { display: block; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--ny-kek); font-weight: 700; margin-bottom: 2px; }
-    .ny2-bevezeto { margin: 12px 0 4px; }
+    .ny2-elerhetoseg { margin-top: 10px; padding-top: 7px; border-top: 1px solid var(--ny-vonal); font-size: 8.5pt; color: var(--ny-szurke); }
+    .ny2-pont { margin: 0 7px; color: #cbd5e1; }
+    /* megrendelő és projekt kártya: 2 oszlop, középen vékony elválasztó */
+    .ny2-felek { display: grid; grid-template-columns: 1fr 1fr; margin: 12px 0 0; border: 1px solid var(--ny-vonal); border-radius: 12px; break-inside: avoid; }
+    .ny2-felek > div { padding: 10px 14px; font-size: 9.5pt; min-width: 0; }
+    .ny2-felek > div + div { border-left: 1px solid var(--ny-vonal); }
+    .ny2-felek strong { display: block; font-size: 11pt; color: var(--ny-sotet); }
+    .ny2-cimke { display: block; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .08em; color: var(--ny-szurke); font-weight: 700; margin-bottom: 2px; }
+    .ny2-cimke::after { content: ':'; }
+    .ny2-al { color: var(--ny-szurke); }
+    /* kiemelt végösszeg sáv */
+    .ny2-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 12px 0 0; padding: 16px 18px; border-radius: 14px;
+      background: linear-gradient(135deg, #0F172A 0%, #0D6E6E 100%); color: #fff; break-inside: avoid; }
+    .ny2-hero-osszeg { display: grid; gap: 2px; min-width: 0; }
+    .ny2-hero-cimke { font-size: 8.5pt; color: rgba(255,255,255,.78); letter-spacing: .04em; }
+    .ny2-hero-ft { font-size: 24pt; font-weight: 800; line-height: 1.1; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ny2-hero-al { font-size: 7.5pt; color: rgba(255,255,255,.72); }
+    .ny2 .ny2-jelvenyek { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; flex: none; }
+    .ny2-jelvenyek li { margin: 0; padding: 4px 11px 4px 8px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+      font-size: 8.5pt; font-weight: 600; white-space: nowrap; }
+    .ny2-pipa { color: #5EEAD4; font-weight: 800; margin-right: 5px; }
+    .ny2-bevezeto { margin: 14px 0 4px; }
     .ny2-megszolitas { font-weight: 600; }
-    .ny2-szakasz { margin-top: 12px; }
-    .ny2 h2 { display: flex; align-items: center; gap: 8px; font-size: 11.5pt; margin: 0 0 6px; color: var(--ny-kek); border-bottom: 1px solid var(--ny-vonal); padding-bottom: 4px; }
-    .ny2 h2 span { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ny-kek); color: #fff; font-size: 9pt; }
-    .ny2-utem { break-inside: avoid; margin: 6px 0 8px; }
-    .ny2-utem-fej { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-    .ny2 h3 { font-size: 10.5pt; margin: 0; text-transform: none; letter-spacing: 0; color: #1c2430; }
-    .ny2-osszeg { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ny2-szakasz { margin-top: 14px; }
+    .ny2 h2 { display: flex; align-items: center; gap: 8px; font-size: 11pt; margin: 0 0 8px; color: var(--ny-sotet); text-transform: uppercase; letter-spacing: .06em; }
+    .ny2 h2 span { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--ny-kek); color: #fff; font-size: 9pt; letter-spacing: 0; }
+    .ny2 h3 { font-size: 10.5pt; margin: 0; text-transform: uppercase; letter-spacing: .03em; color: var(--ny-sotet); font-weight: 800; }
     .ny2 ul { margin: 3px 0 0; padding-left: 18px; }
-    /* ajánlat-modulok: ikon a munkafolyamatra, a munka menete sávban, tartalmazza / nem tartalmazza két oszlopban */
+    .ny2 li { margin: 1px 0; }
     .ny2-ikon { display: block; width: 22px; height: 22px; }
-    /* a munka menete: metróvonal (a vonal a kör közepén: kör 46px → közép 23px; az összekötő 14px magas, a közepén a vonal és a nyíl) */
+    /* munkafázis / tétel kártyák: bal oldalt vonalas ikon, alul kiemelt ár */
+    .ny2-utem { break-inside: avoid; margin: 0 0 8px; }
+    .ny2-kartya { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--ny-vonal); border-radius: 12px; padding: 10px 12px; background: #fff; }
+    .ny2-kartya-ikon { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--ny-halvany); }
+    .ny2-kartya-ikon .ny2-ikon { width: 22px; height: 22px; }
+    .ny2-kartya-test { flex: 1; min-width: 0; }
+    .ny2-utem-fej { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .ny2-ar { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--ny-vonal); text-align: right; font-size: 9.5pt; color: var(--ny-szurke); }
+    .ny2-osszeg { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ny-sotet); font-size: 11pt; }
+    .ny2-modul-leiras { margin: 4px 0 2px; color: #334155; }
+    .ny2 .ny2-modul-igen { list-style: none; padding-left: 0; }
+    .ny2-modul-igen li { position: relative; padding-left: 16px; }
+    .ny2-modul-igen li::before { content: '✓'; position: absolute; left: 0; top: 0; font-weight: 800; color: var(--ny-turkiz); }
+    .ny2-reszosszeg { display: flex; justify-content: space-between; font-weight: 800; padding: 6px 2px 0; border-top: 2px solid var(--ny-sotet); margin-top: 4px; }
+    /* metróvonal (több modulnál): a munka menete */
     .ny2-mt { margin: 6px 0 14px; }
     .ny2-mt-fazis { display: grid; column-gap: 6px; margin-bottom: 8px; }
-    .ny2-mt-fazis div { font-size: 7.5pt; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ny-kek); text-align: center; padding-bottom: 4px; border-bottom: 2px solid var(--ny-kek); }
+    .ny2-mt-fazis div { font-size: 7.5pt; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ny-kek); text-align: center; border-bottom: 2px solid currentColor; padding-bottom: 2px; }
     .ny2-mt-fazis div.m { color: var(--ny-szurke); border-bottom-style: dashed; }
     .ny2-mt-sor { display: grid; column-gap: 6px; }
     .ny2-mt-all { display: flex; flex-direction: column; align-items: center; text-align: center; position: relative; min-width: 0; }
-    .ny2-mt-kor { width: 46px; height: 46px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 3.5px solid var(--ny-kek); display: grid; place-items: center; position: relative; z-index: 1; }
+    .ny2-mt-kor { width: 46px; height: 46px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 3.5px solid var(--ny-kek); display: grid; place-items: center; position: relative; }
     .ny2-mt-all.m .ny2-mt-kor { border: 3px dashed #a7b0bc; background: #f5f6f8; }
-    .ny2-mt-szam { position: absolute; top: -7px; right: -9px; width: 20px; height: 20px; border-radius: 50%; background: var(--ny-kek); color: #fff; font-size: 8.5pt; font-weight: 800; line-height: 20px; text-align: center; }
+    .ny2-mt-szam { position: absolute; top: -7px; right: -9px; width: 20px; height: 20px; border-radius: 50%; background: var(--ny-kek); color: #fff; font-size: 8pt; font-weight: 800; display: grid; place-items: center; }
     .ny2-mt-kot { position: absolute; top: 16px; height: 14px; left: calc(50% + 23px); width: calc(100% + 6px - 46px); display: flex; align-items: center; }
     .ny2-mt-kot i { flex: 1; height: 0; border-top: 4px solid var(--ny-kek); }
-    .ny2-mt-kot b { flex: none; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 10px solid var(--ny-kek); margin-left: -1px; }
+    .ny2-mt-kot b { flex: none; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 9px solid var(--ny-kek); }
     .ny2-mt-kot.m i { border-top: 4px dashed #a7b0bc; }
     .ny2-mt-kot.m b { border-left-color: #a7b0bc; }
     .ny2-mt-nev { margin-top: 6px; font-size: 8.5pt; font-weight: 700; line-height: 1.2; color: #1c2430; overflow-wrap: anywhere; }
     .ny2-mt-all.m .ny2-mt-nev { color: var(--ny-szurke); }
     .ny2-mt-al { font-size: 7pt; color: var(--ny-szurke); line-height: 1.2; margin-top: 1px; }
-    .ny2-modul-fej { display: flex; align-items: center; gap: 10px; }
-    .ny2-modul-ikon { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--ny-halvany); }
-    .ny2-modul-ikon .ny2-ikon { width: 24px; height: 24px; }
-    .ny2-modul-lepes { display: block; font-size: 7.5pt; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ny-kek); }
-    .ny2-modul-leiras { margin: 6px 0 4px; }
-    .ny2-modul-oszlopok { display: grid; grid-template-columns: 1.25fr 1fr; gap: 6px 16px; }
-    .ny2-modul-cimke { font-weight: 800; font-size: 8pt; letter-spacing: .05em; text-transform: uppercase; color: var(--ny-kek); margin-top: 4px; }
-    .ny2-modul-cimke.nem { color: var(--ny-szurke); }
-    .ny2 .ny2-modul-igen, .ny2 .ny2-modul-nem { list-style: none; padding-left: 0; }
-    .ny2-modul-igen li, .ny2-modul-nem li { position: relative; padding-left: 16px; }
-    .ny2-modul-igen li::before { content: '✓'; position: absolute; left: 0; top: 0; font-weight: 800; color: var(--ny-kek); }
-    .ny2-modul-nem li { color: var(--ny-szurke); }
-    .ny2-modul-nem li::before { content: '–'; position: absolute; left: 2px; top: 0; font-weight: 700; }
-    .ny2-modern .ny2-utem.ny2-modul { border-left: 4px solid var(--ny-kek); }
-    .ny2-utem-fej h3 { display: flex; align-items: center; gap: 8px; }
-    .ny2-utem-ikon { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--ny-halvany); }
-    .ny2-utem-ikon .ny2-ikon { width: 19px; height: 19px; }
-    .ny2 li { margin: 1px 0; }
-    .ny2-reszosszeg { display: flex; justify-content: space-between; font-weight: 700; padding-top: 5px; border-top: 1px solid var(--ny-vonal); margin-top: 4px; }
+    /* anyag */
     .ny2-rendszerek { columns: 1; }
     .ny2-marka { font-weight: 800; color: #1d2430; letter-spacing: .02em; text-transform: uppercase; font-size: .95em; }
     .ny2-rendszerek li { margin: 3px 0; }
     .ny2-rcim { color: var(--ny-kek); }
     .ny2-gyarto { color: var(--ny-szurke); white-space: nowrap; }
-    .ny2-fotetelek { margin: 8px 0 4px; padding: 8px 12px; background: var(--ny-halvany); border-radius: 6px; }
-    .ny2-fotetelek h3 { margin: 0 0 2px; font-size: 10pt; color: var(--ny-kek); }
+    .ny2-fotetelek { margin: 8px 0 4px; padding: 8px 12px; background: var(--ny-halvany); border-radius: 8px; }
+    .ny2-fotetelek h3 { margin: 0 0 2px; font-size: 9pt; color: var(--ny-kek); }
     .ny2-fotetelek ul { margin: 0; }
-    .ny2-osszesito { margin: 14px 0 0 auto; width: min(320px, 100%); background: var(--ny-halvany); border-radius: 8px; padding: 10px 12px; break-inside: avoid; }
+    /* részletes bontás */
+    .ny2-osszesito { margin: 12px 0 0 auto; width: min(320px, 100%); border: 1px solid var(--ny-vonal); border-radius: 12px; padding: 10px 14px; break-inside: avoid; }
     .ny2-osszesito > div { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-variant-numeric: tabular-nums; }
-    .ny2-vegosszeg { border-top: 2px solid var(--ny-kek); margin-top: 4px; padding-top: 6px !important; font-size: 12.5pt; font-weight: 800; color: var(--ny-kek); }
-    .ny2-osszesito p { font-size: 8pt; color: var(--ny-szurke); margin: 4px 0 0; }
+    .ny2-vegosszeg { border-top: 2px solid var(--ny-sotet); margin-top: 4px; padding-top: 6px !important; font-size: 11.5pt; font-weight: 800; color: var(--ny-sotet); }
+    .ny2-osszesito-elol { margin: 10px 0 4px auto; }
+    /* mit tartalmaz / mit nem tartalmaz */
+    .ny2-tartalom { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; border: 1px solid var(--ny-vonal); border-radius: 12px; break-inside: avoid; }
+    .ny2-tartalom > div { padding: 10px 14px; min-width: 0; }
+    .ny2-tartalom > div + div { border-left: 1px solid var(--ny-vonal); }
+    .ny2-tartalom-cim { font-size: 8.5pt; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ny-sotet); margin-bottom: 4px; }
+    .ny2-tartalom-cim span { margin-left: 4px; }
+    .ny2-tartalom-cim.igen span, .ny2-igen-oszlop li::before { color: #059669; }
+    .ny2-tartalom-cim.nem span, .ny2-nem-oszlop li::before { color: #DC2626; }
+    .ny2 .ny2-tartalom ul { list-style: none; padding-left: 0; margin: 0; }
+    .ny2-tartalom li { position: relative; padding-left: 16px; font-size: 9.5pt; }
+    .ny2-igen-oszlop li::before { content: '✓'; position: absolute; left: 0; font-weight: 800; }
+    .ny2-nem-oszlop li::before { content: '✕'; position: absolute; left: 0; font-weight: 800; }
+    /* ütemterv: vízszintes 3 lépés */
+    .ny2-utemterv { break-inside: avoid; }
+    .ny2 .ny2-idovonal { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; counter-reset: none; }
+    .ny2-idovonal li { position: relative; display: grid; justify-items: center; text-align: center; gap: 2px; margin: 0; padding: 0 4px; font-size: 9pt; min-width: 0; }
+    .ny2-idovonal li + li::before { content: ''; position: absolute; top: 13px; right: calc(50% + 18px); width: calc(100% - 28px); border-top: 2px solid var(--ny-vonal); }
+    .ny2-iv-szam { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ny-sotet); color: #fff; font-weight: 800; font-size: 9pt; position: relative; z-index: 1; }
+    .ny2-idovonal b { color: var(--ny-sotet); line-height: 1.25; }
+    .ny2-idovonal small { color: var(--ny-turkiz); font-weight: 700; font-size: 8.5pt; }
+    /* feltételek */
     .ny2-feltetelek dl { margin: 0; display: grid; gap: 3px; }
     .ny2-feltetelek dl div { display: grid; grid-template-columns: 120px 1fr; gap: 8px; break-inside: avoid; }
     .ny2-feltetelek dt { font-weight: 700; color: var(--ny-szurke); font-size: 9.5pt; }
     .ny2-feltetelek dd { margin: 0; }
-    .ny2-zaras { margin-top: 12px; break-inside: avoid; }
-    .ny2-zaras a { color: var(--ny-kek); }
-    .ny2-alairas { display: flex; flex-direction: column; margin-top: 10px; }
-    .ny2-alairas strong { font-size: 11pt; }
-    .ny2-alairas span:not(:first-child) { color: var(--ny-szurke); font-size: 9.5pt; }
-    .ny2-tabla { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 3px; }
-    .ny2-tabla th { text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; color: var(--ny-szurke); border-bottom: 1px solid var(--ny-kek); padding: 3px 4px; }
+    /* zárás, aláírások */
+    .ny2-zaras { margin-top: 14px; break-inside: avoid; }
+    .ny2-alairasok { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--ny-vonal); font-size: 9.5pt; }
+    .ny2-alairasok strong { color: var(--ny-sotet); }
+    .ny2-jovahagyas { display: flex; align-items: flex-end; gap: 8px; }
+    .ny2-vonal { display: inline-block; width: 150px; border-bottom: 1px solid #94a3b8; height: 16px; }
+    .ny2-tabla { width: 100%; border-collapse: collapse; font-size: 9pt; margin-top: 4px; }
+    .ny2-tabla th { text-align: left; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; color: var(--ny-szurke); border-bottom: 1px solid var(--ny-sotet); padding: 3px 4px; }
     .ny2-tabla td { padding: 3px 4px; border-bottom: 1px solid var(--ny-vonal); vertical-align: top; }
     .ny2-tabla .num { text-align: right; white-space: nowrap; }
-    .ny2-tabla tfoot td { font-weight: 700; border-top: 1px solid var(--ny-kek); border-bottom: 0; }
+    .ny2-tabla tfoot td { font-weight: 700; border-top: 1px solid var(--ny-sotet); border-bottom: 0; }
     .ny2-melleklet { break-before: page; margin-top: 16px; }
-    /* ---- Ügyfélajánlat kinézetek ---- */
-    .ny2-osszesito-elol { margin: 10px 0 4px auto; }
-    /* Modern: színes fejléc-sáv, kártyák */
-    .ny2-modern .ny2-fej { background: var(--ny-kek); color: #fff; border: 0; border-radius: 8px; padding: 14px 16px; }
-    .ny2-modern .ny2-cegnev, .ny2-modern .ny2-cim h1 { color: #fff; }
-    .ny2-modern .ny2-titulus, .ny2-modern .ny2-elerhetoseg, .ny2-modern .ny2-cim dt { color: rgba(255,255,255,.82); }
-    .ny2-modern .ny2-felek > div { background: #fff; border: 1px solid var(--ny-vonal); border-left: 4px solid var(--ny-kek); }
-    .ny2-modern h2 { border: 0; background: var(--ny-halvany); padding: 5px 8px; border-radius: 6px; }
-    .ny2-modern h2 span { border-radius: 6px; }
-    .ny2-modern .ny2-utem { border: 1px solid var(--ny-vonal); border-radius: 8px; padding: 8px 10px; }
-    .ny2-modern .ny2-osszesito { background: var(--ny-kek); color: #fff; }
-    .ny2-modern .ny2-vegosszeg { color: #fff; border-top-color: rgba(255,255,255,.6); }
-    .ny2-modern .ny2-osszesito p { color: rgba(255,255,255,.8); }
+    /* keskeny előnézet (telefonon): az oszlopok egymás alá kerülnek; a PDF (760 px) mindig a széles elrendezést kapja */
+    @container (max-width: 520px) {
+      .ny2-fej { flex-direction: column; gap: 10px; } .ny2-cim { text-align: left; } .ny2-cim dl div { justify-content: flex-start; }
+      .ny2-cim h1 { font-size: 18pt; }
+      .ny2-felek, .ny2-tartalom { grid-template-columns: 1fr; }
+      .ny2-felek > div + div, .ny2-tartalom > div + div { border-left: 0; border-top: 1px solid var(--ny-vonal); }
+      .ny2-hero { flex-direction: column; align-items: flex-start; }
+      .ny2-hero-ft { font-size: 20pt; }
+      .ny2 .ny2-jelvenyek { grid-template-columns: 1fr; }
+      .ny2 .ny2-idovonal { grid-template-columns: 1fr; gap: 6px; }
+      .ny2-idovonal li { grid-template-columns: 26px 1fr; justify-items: start; text-align: left; column-gap: 8px; }
+      .ny2-idovonal li b, .ny2-idovonal li small { grid-column: 2; }
+      .ny2-idovonal li .ny2-iv-szam { grid-row: span 2; }
+      .ny2-idovonal li + li::before { display: none; }
+      .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; }
+      .ny2-alairasok { flex-direction: column; align-items: flex-start; }
+      .ny2-tabla { font-size: 8pt; }
+      .ny2-mt { overflow-x: auto; } .ny2-mt > * { min-width: 520px; }
+    }
     /* kinézet-választó az Ajánlat oldalon */
     .kinezet-valaszto { display: grid; gap: 8px; margin: 4px 0 10px; }
     .szin-gombok { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -1260,12 +1306,6 @@
     .ny2-rcs ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
     .ny2-rcs li { display: flex; justify-content: space-between; gap: 6px; margin: 0; padding: 1px 0; border-bottom: 1px dotted var(--ny-vonal); }
     .ny2-rcs-menny { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ny-szurke); }
-    @media (max-width: 480px) {
-      /* csak a képernyős előnézetben; a PDF mindig A4-es elrendezésű */
-      .ny2-papir .ny2-fej { flex-direction: column; } .ny2-papir .ny2-cim { text-align: left; } .ny2-papir .ny2-cim dl div { justify-content: flex-start; }
-      .ny2-papir .ny2-modul-oszlopok { grid-template-columns: 1fr; } .ny2-papir .ny2-mt { min-width: 560px; } /* a vonal oldalra görgethető */
-      .ny2-papir .ny2-felek { flex-direction: column; } .ny2-papir .ny2-feltetelek dl div { grid-template-columns: 1fr; gap: 0; } .ny2-papir .ny2-rcs ul { grid-template-columns: 1fr; }
-    }
     /* ---- Egységes színrendszer: komponensek ----
        A narancs csak cselekvésre / aktív / kiválasztott állapotra; a többi ikon, nyíl, fejléc semleges. */
     .felso { background: var(--bg); border-bottom: 1px solid var(--accent); box-shadow: none; }
@@ -2758,11 +2798,13 @@
           <label class="mezo"><span>A munka leírása, szakmai indoklás (a bevezető után)</span><textarea form="adatok" name="ajanlat.megjegyzes" rows="3"
             placeholder="Pl. A korrodált acélcsövek teljes kiváltása indokolt; a munkát ötrétegű Rehau Rautitan csövekkel és PVC lefolyórendszerrel készítem el."></textarea></label>
           <label class="mezo"><span>Kivitelezési idő (nem kötelező)</span><input form="adatok" name="ajanlat.kivitelezesiIdo" placeholder="Pl. 4–5 munkanap"></label>
+          <label class="mezo"><span>Mit tartalmaz az ár? (soronként; üresen a Beállításokból)</span><textarea form="adatok" name="ajanlat.tartalmaz" rows="3"></textarea></label>
+          <label class="mezo"><span>Mit nem tartalmaz az ár? (soronként; üresen a Beállításokból)</span><textarea form="adatok" name="ajanlat.nemTartalmaz" rows="3"></textarea></label>
         <div class="actions kicsi-gombok">
           <button type="button" class="kicsi button" data-ao-szerk="be" data-ikon="ceruza">Átírás közvetlenül a PDF-en</button>
           <button type="button" class="kicsi button" data-ao-szerk="vissza" id="ao-szerk-vissza" hidden>Újrakezdés az eredetiből</button>
         </div>
-        <p class="megj megj-marad">A feltételek (fizetés, garancia, mit nem tartalmaz) minden ajánlatra érvényesek: <button type="button" class="link-gomb" data-ugras="beallitasok">Beállítások → Az ajánlat állandó szövegei</button></p>
+        <p class="megj megj-marad">A fizetés, a garancia és a jelvények minden ajánlatra érvényesek: <button type="button" class="link-gomb" data-ugras="beallitasok">Beállítások → Az ajánlat állandó szövegei</button></p>
       </div>
     </section>
   </div>
@@ -2868,15 +2910,19 @@
     <section class="kartya szakasz beallitas-mezok" data-szakasz="szovegek">
       <h2 data-ikon="dokumentum">Az ajánlat állandó szövegei</h2>
       <p class="megj" style="margin-top:0">Minden ajánlatra érvényesek.</p>
-        <label class="mezo"><span>Titulus az aláírásban</span><input form="adatok" name="vallalkozo.titulus" placeholder="Pl. Épületgépész kivitelező"></label>
+        <label class="mezo"><span>Titulus (a fejlécben a neved alatt)</span><input form="adatok" name="vallalkozo.titulus" placeholder="Pl. Épületgépészet · víz-, gáz-, fűtésszerelés"></label>
         <label class="mezo"><span>Anyag beszerzése</span><textarea form="adatok" name="vallalkozo.anyagSzoveg" rows="3"
           placeholder="A beépülő anyagot a nagykereskedelmi partneremtől biztosítom, a helyszínre szállítva."></textarea></label>
         <label class="mezo"><span>Fizetési feltételek (üresen kimarad)</span><textarea form="adatok" name="vallalkozo.fizetes" rows="3"
           placeholder="Pl. Az anyag ára a beszerzéskor, a munkadíj ütemenként, az elvégzett munka átadásakor fizetendő."></textarea></label>
         <label class="mezo"><span>Garancia</span><textarea form="adatok" name="vallalkozo.garancia" rows="3"
           placeholder="Az elvégzett szerelési munkára 12 hónap (1 év) kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik."></textarea></label>
-        <label class="mezo"><span>Nem tartalmazza</span><textarea form="adatok" name="vallalkozo.nemTartalmaz" rows="3"
-          placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
+        <label class="mezo"><span>Mit tartalmaz az ár? (soronként egy pont)</span><textarea form="adatok" name="vallalkozo.tartalmaz" rows="4"
+          placeholder="Az anyag beszerzése és helyszínre szállítása&#10;A teljes kivitelezés szakszerűen&#10;Nyomáspróba, beüzemelés&#10;Takarítás a munka után"></textarea></label>
+        <label class="mezo"><span>Mit nem tartalmaz az ár? (soronként egy pont)</span><textarea form="adatok" name="vallalkozo.nemTartalmaz" rows="3"
+          placeholder="Szaniterek és csaptelepek beszerzése (a felszerelésük igen)&#10;Burkolás, kőműves helyreállítás (vésések javítása)&#10;Sittszállítás"></textarea></label>
+        <label class="mezo"><span>Jelvények a végösszeg mellett (soronként, legfeljebb 3; csak ami igaz)</span><textarea form="adatok" name="vallalkozo.jelvenyek" rows="3"
+          placeholder="12 hónap garancia&#10;Felelősségbiztosítás&#10;Fix áras garancia"></textarea></label>
         <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével). Belekoppintva az alapszöveg beíródik, és átírhatod.</p>
         <p class="megj">Az ajánlat-modulok (Víz alapszerelés, Padlófűtés…) szövegét az Ajánlat oldalon, a modul melletti ceruzával írhatod át.</p>
         <div id="modul-rejtett"></div>
@@ -2976,6 +3022,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=362fc1e0e0"></script>
+<script type="module" src="dist/app.js?v=f7231df636"></script>
 </body>
 </html>

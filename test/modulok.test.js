@@ -49,7 +49,9 @@ test('ügyfélajánlat modulokkal: a munka tartalma a modulokból, a bevezetőbe
   const modulok = valasztottModulok('viz-alap,szerelvenyezes', modulLista());
   const h = ugyfelAjanlatHtml(a, adatok, { modulok });
   assert.match(h, /Víz alapszerelés \(burkolás előtt\)/);
-  assert.match(h, /Nem tartalmazza</);
+  assert.match(h, /Mit nem tartalmaz az ár\?/);
+  // a modulok kizárásai a „Mit nem tartalmaz” oszlopba kerülnek
+  for (const m of modulok) for (const x of m.nemTartalmazza) assert.ok(h.includes(x.replace(/&/g, '&amp;')), x);
   assert.match(h, /class="ny2-mt"/); // a munka menete metróvonal (2+ modul)
   assert.match(h, /Burkolás, festés/); // alapszerelés és szerelvényezés között a burkolás
   assert.match(h, /A munka menete és tartalma/);

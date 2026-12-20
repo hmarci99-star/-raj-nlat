@@ -4311,7 +4311,7 @@ function munkaBetoltesBelso(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', telefon: '', adoszam: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: 20, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', munkaNev: '', jegyzet: '', fotok: '', anyagKuldve: '', becsultNap: '', ugyfelTipus: 'lakossagi', b2bAnyagKezeles: '', anyagMod: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', munkaNev: '', jegyzet: '', fotok: '', anyagKuldve: '', becsultNap: '', ugyfelTipus: 'lakossagi', b2bAnyagKezeles: '', anyagMod: '', tartalmaz: '', nemTartalmaz: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   ugyfelSavNyitas(false); // csukva: az ügyfél a végén (küldés előtt) vagy a sáv fejére koppintva adható meg
@@ -4512,7 +4512,7 @@ function szakaszOsszegzes() {
     } else if (kod === 'sajat') {
       szoveg = v.vallalkozo.nev || '';
     } else if (kod === 'szovegek') {
-      const n = ['titulus', 'anyagSzoveg', 'fizetes', 'garancia', 'nemTartalmaz'].filter((x) => v.vallalkozo[x]).length;
+      const n = ['titulus', 'anyagSzoveg', 'fizetes', 'garancia', 'tartalmaz', 'nemTartalmaz', 'jelvenyek'].filter((x) => v.vallalkozo[x]).length;
       szoveg = n ? `${n} saját szöveg` : '';
     } else if (kod === 'gnaptar') {
       szoveg = vanToken() ? 'Csatlakozva' : gnaptarBe() ? 'Beállítva, nincs csatlakozva' : '';

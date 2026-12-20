@@ -126,7 +126,33 @@ test('ügyfélajánlat: ütemek, márkák, megszólítás, feltételek', async (
   assert.match(h, /Szia Anna&gt;!|Szia /);
   assert.match(h, /Kérlek, nézd át/);
   assert.match(h, /<dt>Fizetés<\/dt><dd>Anyag a kezdéskor\.<\/dd>/);
-  assert.match(h, /Nem tartalmazza/);
+  assert.match(h, /Mit nem tartalmaz az ár\?/);
+});
+
+test('ügyfélajánlat (Modern & Ügyfélbarát): fejléc, végösszeg sáv, jelvények, tartalmaz / nem tartalmaz, ütemterv', async () => {
+  const { ugyfelAjanlatHtml } = await import('../src/sablonok.js');
+  const alap = { vallalkozo: { nev: 'Horváth Marcell', titulus: 'Épületgépészet', telefon: '+36 30 111 2222', email: 'a@b.hu', cim: '9700 Szombathely, Fő u. 1.' },
+    ugyfel: { nev: 'Kiss Anna', cim: 'Sé, Fő u. 2.' }, ajanlat: { datum: '2026-12-01', ervenyesNap: 20, szam: 'A-7', munkaNev: 'Fürdőszoba felújítás', becsultNap: '4' } };
+  const h = ugyfelAjanlatHtml(a, alap);
+  assert.match(h, />HM<\/text>/); // monogram a névből
+  assert.match(h, /Azonosító<\/dt><dd>A-7/);
+  assert.match(h, /2026\. december 21-ig \(20 nap\)/);
+  assert.match(h, /\+36 30 111 2222<span class="ny2-pont">·<\/span>a@b\.hu<span class="ny2-pont">·<\/span>Szombathely/);
+  assert.match(h, /Munka jellege<\/span><strong>Fürdőszoba felújítás/);
+  assert.match(h, /class="ny2-hero-ft" data-ossz="vegosszeg">44\s200 Ft/);
+  assert.match(h, /Alanyi adómentes \(AAM\)/);
+  assert.match(h, /✓<\/span>12 hónap garancia/); // a garancia szövegéből
+  assert.match(h, /Mit tartalmaz az ár\?/);
+  assert.match(h, /<li>Sittszállítás<\/li>/);
+  assert.match(h, /1\. nap<\/small>.*2–3\. nap<\/small>.*4\. nap<\/small>/s); // ütemterv a becsült munkanapból
+  assert.match(h, /Megrendelő jóváhagyása/);
+  assert.doesNotMatch(h, /calendar\.app\.google|https?:\/\//); // nincs nyers link a PDF-ben
+  // saját jelvények és listák (Beállítások / ajánlatonként), soronként
+  const s = ugyfelAjanlatHtml(a, { ...alap, vallalkozo: { ...alap.vallalkozo, jelvenyek: 'Számlát adok\n\n', nemTartalmaz: 'Festés' }, ajanlat: { ...alap.ajanlat, tartalmaz: '- Bontás\nSzerelés' } });
+  assert.match(s, /✓<\/span>Számlát adok<\/li><\/ul>/);
+  assert.match(s, /<li>Bontás<\/li><li>Szerelés<\/li>/);
+  assert.match(s, /<li>Festés<\/li>/);
+  assert.doesNotMatch(s, /Sittszállítás/);
 });
 
 test('anyag közérthetően: felhasználás szerinti csoportok, egyszerű leírás, fő gyártók', async () => {

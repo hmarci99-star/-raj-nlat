@@ -122,7 +122,7 @@ const pdfAjanlat = (anyagKezelesSzazalek = 0) => {
 
 test('B2B PDF: adószám a megrendelőnél, 8–15 napos fizetés, B2B garancia és anyagszöveg', () => {
   const h = ugyfelAjanlatHtml(pdfAjanlat(10), adatok({ ugyfelTipus: 'b2b', b2bAnyagKezeles: 'igen', anyagTetelesen: 'arakkal' }));
-  assert.match(h, /Megrendelő<\/span>Példa Kft\.<br>Szombathely, Ipari út 1\.<br>Adószám: 12345678-2-18/);
+  assert.match(h, /Megrendelő<\/span><strong>Példa Kft\.<\/strong><div><span class="ny2-al">Helyszín:<\/span> Szombathely, Ipari út 1\.<\/div><div>Adószám: 12345678-2-18/);
   assert.ok(h.includes(B2B_FIZETES));
   assert.match(h, /8–15 napos banki átutalás/);
   assert.ok(h.includes(B2B_GARANCIA));
