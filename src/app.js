@@ -21,7 +21,6 @@ import { ALAP_MODULOK, ALAP_CSOMAGOK, MODUL_IKONOK, csomagLista, csomagEgyezik, 
 import { kozelgoTetelek, mozgasok, figyelmeztetesek, kovetkezoMunka } from './attekintes.js';
 import { kozosAllas, feltoltesAdat } from './kozos.js';
 import { munkaNeve, varosResz, elkuldveNapja, napokSzovegbol, belsoSzamok } from './ajanlatok.js';
-import { munkaCsoportok, munkaAllasa, hanyadikNap, SZAKASZOK } from './munkak.js';
 import { anyagPillanat, pipaValtas, pakolasElerheto, teljesPakolas, szerszamLista, szerszamTisztit, szerszamJavaslatok, szerszamKulcs } from './pakolas.js';
 import { becsultKitoltes, becslesTorles, arForras, becsultDb, ujBecsles } from './arforras.js';
 import { kuldesElottiHianyok } from './ellenorzes.js';
@@ -204,16 +203,16 @@ function nezetValtas(nev, gorget = true) {
   if (document.body.classList.contains('tars-mod')) nev = 'kozos'; // a társ csak a közös könyvet látja
   for (const n of NEZETEK) $(`nezet-${n}`).hidden = n !== nev;
   try { localStorage.setItem(NEZET_KULCS, nev); } catch { /* nem kötelező */ }
-  kiir('oldal-cim', nev === 'kezdolap' && probaNezet() ? 'Munkák' : OLDAL_CIMEK[nev] || 'Árajánlat');
+  kiir('oldal-cim', OLDAL_CIMEK[nev] || 'Árajánlat');
   if (['projekt', 'anyag', 'ajanlat'].includes(nev)) szerkesztesCim();
   szakaszOsszegzes();
   if (nev === 'ajanlatok') naptarBetoltes();
   if (nev === 'kezdolap') megjelenitKezdolap();
-  if (nev === 'naptar') naptarNezetFrissites(true);
+  if (nev === 'naptar') { megjelenitKezdolap(); naptarNezetFrissites(true); } // a Teendők kártya is itt van
   if (nev === 'tartozasok') megjelenitTartozasok();
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
-  $('profil-gomb').hidden = ['projekt', 'anyag', 'ajanlat', 'adatlap'].includes(nev); // szerkesztés közben a bezárás (×) van ott
+  $('profil-gomb').hidden = ['projekt', 'anyag', 'ajanlat'].includes(nev); // szerkesztés közben a bezárás (×) van ott
   // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
   const tab = NEZET_FUL[nev] ?? nev;
   if (nev === 'adatlap') megjelenitAdatlap();
@@ -580,6 +579,8 @@ function nezetek() {
 }
 
 const kiir = (id, szoveg) => { const el = $(id); if (el) el.textContent = szoveg; };
+// A Kezdőlap (Bento) vagy a Naptár (havi rács + Teendők) látszik: adatváltozáskor ezeket kell újrarajzolni.
+const kezdoLathato = () => !$('nezet-kezdolap')?.hidden || !$('nezet-naptar')?.hidden;
 
 // ---- Naptár: a havi rácson oldalra húzva a következő / előző hónap ----
 // (A fő fülek közti csúsztatós lapozás megszűnt: a lebegő alsó menüsáv vált.)
@@ -5459,7 +5460,7 @@ async function driveMentesMost({ kezi = false } = {}) {
     mentesEmlekezteto();
     driveAllapotKiir(kezi ? `Elmentve a Drive-ra: ${allapot.ajanlatok.length} ajánlat (${r.fajl?.name ?? ''}).` : '');
     szakaszOsszegzes();
-    if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
+    if (kezdoLathato()) megjelenitKezdolap();
     return true;
   } catch (err) {
     driveAllapotKiir(`A Drive-mentés nem sikerült: ${err instanceof BelepesKell ? 'csatlakozz újra.' : err.message}`);
@@ -5577,7 +5578,7 @@ function kapcsolatGombok(id) {
 const feladatok = () => (betoltMentett(FELADAT_KULCS) ?? []).filter((f) => f?.id && f.nev);
 const feladatokMentese = (lista) => ment(FELADAT_KULCS, lista);
 function feladatFrissites() {
-  if (!$('nezet-kezdolap').hidden) megjelenitKezdolap(); // a Kezdőlapon a naptárat is frissíti
+  if (kezdoLathato()) megjelenitKezdolap(); // a Kezdőlapon a naptárat is frissíti
 }
 
 // A Google Naptárba (ha be van állítva): létrehozás / frissítés / törlés. Belépést kérhet (gombnyomásból hívva).
@@ -5689,7 +5690,7 @@ function tartozasFrissites() {
   const surgos = o.nyitott.filter((t) => t.allapot === 'lejart' || t.allapot === 'hamarosan').length;
   kiir('jelveny-tartozasok', surgos ? String(surgos) : '');
   if (!$('nezet-tartozasok').hidden) megjelenitTartozasok();
-  if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
+  if (kezdoLathato()) megjelenitKezdolap();
 }
 
 function hataridoSzoveg(t) {
@@ -6002,7 +6003,6 @@ function mozgasOsszesAblak(mit) {
 
 function megjelenitKezdolap() {
   if (!$('nezet-kezdolap')) return;
-  munkakNezetFrissites();
   gszSavFrissites();
   const ma = maISO();
   const maNev = new Intl.DateTimeFormat('hu-HU', { weekday: 'long', month: 'short', day: 'numeric' }).formatToParts(new Date());
@@ -6106,187 +6106,73 @@ function megjelenitKezdolap() {
   $('kezdo-ma-lista').innerHTML = `${elemek.length ? `<ul class="kezdo-lista">${csoportHtml}</ul>
       ${rejtett ? `<button type="button" class="link-gomb kezdo-tobb" data-kezdo-mind>+${rejtett} további</button>` : allapot.kezdoMind && elemek.length > MAX ? '<button type="button" class="link-gomb kezdo-tobb" data-kezdo-mind>Kevesebb</button>' : ''}`
       : '<p class="muted" style="margin:4px 0 0">A héten nincs bejegyzés, és nincs sürgős teendő.</p>'}`;
-  // a hónap bevétele (cél nélkül)
-  const b = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, ma.slice(0, 4), ma, tarsBeallitas());
-  const h = b.honapok.find((x) => x.honap === ma.slice(0, 7)) ?? { bevetel: 0, profit: 0, varhato: 0 };
-  const honapNev = new Intl.DateTimeFormat('hu-HU', { month: 'long' }).format(new Date());
-  $('kezdo-honap').innerHTML = honapKorHtml(h, honapNev);
-  kezdoAttekintes(ma);
-  // csempék
-  const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
-  const tetelek = allapot.anyag?.sorok ?? [];
-  const vanMunka = Boolean(allapot.munkadij?.osszesen) || tetelek.length > 0;
-  let lepes = 'projekt'; let lepesNev = 'Projekt';
-  if (tetelek.length && !tetelek.some(boltiArVan) && !csakMunkadijMod()) { lepes = 'anyag'; lepesNev = 'árak feltöltése'; }
-  else if (tetelek.length || (csakMunkadijMod() && allapot.munkadij?.osszesen)) { lepes = 'ajanlat'; lepesNev = 'ajánlat küldése'; }
-  const nev = olvasAdatok().ugyfel.nev || aktualis?.ugyfel || '';
-  const het = new Date(`${ma}T12:00:00`); het.setDate(het.getDate() + 7);
-  const hetNap = `${het.getFullYear()}-${String(het.getMonth() + 1).padStart(2, '0')}-${String(het.getDate()).padStart(2, '0')}`;
-  const hetiMunkak = new Set(ajanlatNaptarEsemenyek(allapot.ajanlatok).filter((e) => e.tipus === 'kivitelezes' && e.munkanapok?.some((d) => d >= ma && d < hetNap)).map((e) => e.arajanlatId)).size
-    + feladatok().filter((f) => kivitelezesFeladat(f) && feladatNapjai(f).some((d) => d >= ma && d < hetNap)).length; // saját kivitelezések
-  kiir('kezdo-het', hetiMunkak ? `${hetiMunkak} munka a következő 7 napban` : 'a héten nincs munka');
-  // Két csempe egymás mellett: Árajánlatkészítés (Új ajánlat – az egyetlen teli narancs gomb) és Időpontok és munkák (Naptár);
-  // alattuk teljes szélességben a Folytatás sáv (ha van félkész ajánlat) és a Következő munka kártya.
-  const piszkozat = aktualis ? allapotAdat(aktualis.allapot).csoport === 'folyamatban' : vanMunka;
-  const fuggo = osszesites(allapot.ajanlatok, 'mind').fuggoDb;
-  const ajanlatAllas = piszkozat ? '1 félkész ajánlat' : fuggo ? `${fuggo} döntésre vár` : 'Nincs félkész ajánlat.';
-  $('kezdo-racs').innerHTML = `<section class="fo-csempe fo-ajanlat" id="kezdo-arajanlat" aria-label="Árajánlatkészítés">
-      <div class="fo-csempe-fej"><span class="fej-ikon">${ikon('dokumentum')}</span><b>Árajánlatkészítés</b></div>
-      <p class="fo-csempe-al">${escape(ajanlatAllas)}</p>
-      <div class="fo-csempe-gombok"><button type="button" class="fo-gomb" data-ajanlat-muvelet="uj">${ikon('plusz')}Új ajánlat</button></div>
-    </section>
-    <section class="fo-csempe fo-idopontok" id="kezdo-idopontok" aria-label="Időpontok és munkák">
-      <div class="fo-csempe-fej"><span class="fej-ikon">${ikon('naptar')}</span><b>Időpontok és munkák</b></div>
-      <p class="fo-csempe-al">${escape(hetiMunkak ? `${hetiMunkak} munka a héten` : 'A héten nincs munka.')}</p>
-      <div class="fo-csempe-gombok"><button type="button" class="button" data-km-naptar="${ma}">${ikon('naptar')}Naptár</button></div>
-    </section>
-    ${piszkozat ? `<button type="button" class="fo-folytatas-sav racs-teljes" data-kezdo-ugras="${lepes}">${ikon('ceruza')}<span class="ff-szoveg">Folytatás: <b>${escape(nev || 'Új ajánlat')}</b> · ${escape(lepesNev)}</span><span class="nyil" aria-hidden="true">›</span></button>` : ''}
-    <section class="kartya racs-teljes" id="kezdo-kovetkezo" aria-label="Következő munka"></section>`;
-  kovetkezoMunkaKartya(ma);
-  // Tartozások: egy sor lent; ha van lejárt, feljebb kerül és kiemelt
-  const to = tartozasOsszesites(tartozasok(), ma);
-  const toSor = `<button type="button" class="kezdo-csempe sor-csempe${to.lejartDb ? ' figyelem' : ''}" data-kezdo-ugras="tartozasok" data-nezet="tartozasok">
-      <span class="fej-ikon">${ikon('vegosszeg')}</span><span class="sor-csempe-szoveg"><b>Tartozások</b>
-      <span class="${to.lejartDb ? 'kiemelt' : 'muted'}">${escape(to.lejartDb ? `${to.lejartDb} lejárt · ${penz(to.lejart)}` : to.enTartozom ? `nincs lejárt · ${penz(to.enTartozom)} nyitott` : 'nincs nyitott tartozás')}</span></span><span class="nyil" aria-hidden="true">›</span></button>`;
-  $('kezdo-tartozas-fent').innerHTML = to.lejartDb ? toSor : '';
-  $('kezdo-tartozas-lent').innerHTML = to.lejartDb ? '' : toSor;
+  kezdoBento(ma);
   naptarNezetFrissites(false);
   ikonozas();
-  csukGombok($('nezet-kezdolap'));
+  csukGombok($('nezet-naptar'));
 }
 
-// ---- Próba nézet: munkaközpontú Kezdőlap (Beállítások → Kinézet; kikapcsolva a régi Kezdőlap marad) ----
-// A munkák aszerint csoportosítva, hogy mi a következő lépés; egy munkára koppintva az adatlap (a munka oldala) nyílik.
-const PROBA_KULCS = 'arajanlat.probaNezet';
-const PROBA_FUL_KULCS = 'arajanlat.probaFul';
-const probaNezet = () => { try { return localStorage.getItem(PROBA_KULCS) === '1'; } catch { return false; } };
-function probaNezetAlkalmaz() {
-  const be = probaNezet();
-  document.body.classList.toggle('proba-nezet', be);
-  const ful = (() => { try { return localStorage.getItem(PROBA_FUL_KULCS) === 'naptar' ? 'naptar' : 'munkak'; } catch { return 'munkak'; } })();
-  document.body.dataset.probaFul = ful;
-  for (const g of document.querySelectorAll('[data-proba-ful]')) g.setAttribute('aria-selected', String(g.dataset.probaFul === ful));
-  if ($('proba-valto')) $('proba-valto').hidden = !be;
-  if ($('munkak-nezet')) $('munkak-nezet').hidden = !be || ful !== 'munkak';
-  if ($('proba-nezet-be')) $('proba-nezet-be').checked = be;
-  // az alsó menü első füle: Munkák (a Próba nézetben) / Kezdőlap
-  const tab = document.querySelector('[data-tab="kezdolap"]');
-  const szoveg = tab && [...tab.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
-  if (szoveg) szoveg.textContent = be ? 'Munkák' : 'Ma';
-  if (document.body.dataset.nezet === 'kezdolap') kiir('oldal-cim', be ? 'Munkák' : OLDAL_CIMEK.kezdolap);
-}
-function munkakNezetFrissites(ma = maISO()) {
-  const hol = $('munkak-nezet');
-  if (!hol || !probaNezet()) return;
-  const m = munkaCsoportok(allapot.ajanlatok, ma);
-  const het = new Date(`${ma}T12:00:00Z`); het.setUTCDate(het.getUTCDate() + 7);
-  const hetIso = het.toISOString().slice(0, 10);
-  const hetiDb = allapot.ajanlatok.filter((r) => elfogadott(r.allapot) && r.allapot !== 'kesz' && kivitelezesIdo(r)?.munkanapok.some((d) => d >= ma && d < hetIso)).length;
-  const al = (r) => { const u = ugyfelAdatai(r.id); return [munkaNeve(r), u.munkaHelye || u.cim || r.cim].filter(Boolean).map(escape).join(' · '); };
-  const nev = (r) => escape(r.ugyfel || 'Névtelen ajánlat');
-  const napNev = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(`${iso}T12:00:00`));
-  // a mai munka(k): nagy kártya a pakolással és a hívás / útvonal gombokkal
-  const maKartya = (r) => {
-    const ido = kivitelezesIdo(r);
-    const h = hanyadikNap(r, ma);
-    const l = pakolasElerheto(r) ? pakolasAllapot(r) : null;
-    const pk = l && l.osszes ? `<div class="mk-pakolas"><div class="mk-pakolas-sor"><span>Pakolás <b>${l.db} / ${l.osszes}</b></span>
-        <button type="button" class="kicsi button" data-pakolas="${r.id}">${l.kesz ? 'Megvan ✓' : 'Pakolólista'}</button></div>
-        <div class="mk-sav${l.kesz ? ' kesz' : ''}"><span style="width:${Math.round((l.db / l.osszes) * 100)}%"></span></div>
-        ${l.hianyzoSzerszam.length ? `<p class="mk-figyel">Még nincs bepakolva: ${escape(l.hianyzoSzerszam.join(', '))}</p>` : ''}</div>` : '';
-    return `<section class="kartya mk-ma"><span class="mk-cimke">Ma${ido?.ido && h?.nap === 1 ? ` · ${escape(ido.ido)}` : ''}</span>
-      <button type="button" class="mk-fo" data-teendo-nyit="${r.id}"><b>${nev(r)}</b><span class="muted">${al(r)}</span>
-        <span class="mk-allapot"><i class="mk-pont mk-pont-ma"></i>${h ? `${h.nap}. nap / ${h.napok}` : 'Folyamatban'}</span></button>
-      ${pk}${kapcsolatGombok(r.id) ? `<div class="mk-kapcsolat">${kapcsolatGombok(r.id)}</div>` : ''}</section>`;
-  };
-  const MAX = 5;
-  const elem = (kod, r) => {
-    const ido = kivitelezesIdo(r);
-    let jobb = '';
-    let info = al(r);
-    if (kod === 'lezaras') { jobb = `<button type="button" class="kicsi button" data-lezar-kesz="${r.id}">Kész</button>`; info = `véget ért ${escape(datumRovid(ido.vege))}`; }
-    else if (kod === 'utemezes') jobb = '<span class="mk-lepes">Időpont ›</span>';
-    else if (kod === 'dontes') {
-      const n = elkuldveNapja(r, ma);
-      info = [n !== null && (n ? `${n} napja elküldve` : 'ma elküldve'), penz(r.osszeg?.vegosszeg ?? 0)].filter(Boolean).join(' · ');
-      jobb = `<button type="button" class="kicsi button" data-dontes="${r.id}" data-allapot="elfogadva">Elfogadta</button>`;
-    } else if (kod === 'fizetes') { const f = reszletAllas(r); info = `hátra ${penz(f.hatra)}`; jobb = '<span class="mk-lepes">Fizetés ›</span>'; }
-    else if (kod === 'kovetkezo') {
-      const l = pakolasElerheto(r) ? pakolasAllapot(r) : null;
-      info = [al(r), l?.osszes ? `pakolás ${l.db}/${l.osszes}` : ''].filter(Boolean).join(' · ');
-      jobb = `<span class="mk-datum">${escape(napNev(ido.kezd))}${ido.ido ? `<br>${escape(ido.ido)}` : ''}</span>`;
-    } else if (kod === 'keszul') jobb = `<button type="button" class="kicsi button" data-ajanlat-muvelet="megnyit" data-id="${r.id}">Folytatás</button>`;
-    return `<li class="mk-elem"><button type="button" class="mk-sor" data-teendo-nyit="${r.id}"><i class="mk-pont mk-pont-${kod}"></i>
-      <span class="mk-szoveg"><b>${nev(r)}</b>${info ? `<span class="muted">${info}</span>` : ''}</span></button>${jobb ? `<span class="mk-jobb">${jobb}</span>` : ''}</li>`;
-  };
-  const csoportok = m.csoportok.map((c) => `<section class="mk-csoport" data-mk-csoport="${c.kod}"><h3>${escape(c.cim)} <span class="muted">${c.tetelek.length}</span></h3>
-    <ul class="mk-lista">${c.tetelek.slice(0, MAX).map((r) => elem(c.kod, r)).join('')}</ul>
-    ${c.tetelek.length > MAX ? `<button type="button" class="link-gomb mk-tobb" data-kezdo-ugras="ajanlatok">Mind a ${c.tetelek.length} az Ajánlatoknál ›</button>` : ''}</section>`).join('');
-  const ures = !m.ma.length && !m.csoportok.length;
-  hol.innerHTML = `<div class="mk-fej"><span class="muted">${escape([m.ma.length ? `${m.ma.length} munka ma` : 'ma nincs munka', hetiDb ? `${hetiDb} a héten` : ''].filter(Boolean).join(' · '))}</span>
-      <button type="button" class="fo-gomb mk-uj" data-ajanlat-muvelet="uj">${ikon('plusz')}Új ajánlat</button></div>
-    ${m.ma.map(maKartya).join('')}
-    ${csoportok}
-    ${ures ? '<p class="muted mk-ures">Még nincs munka. Az első ajánlattal kezdődik: <b>Új ajánlat</b>.</p>' : ''}
-    ${m.lezartDb ? `<button type="button" class="link-gomb mk-tobb" data-kezdo-ugras="ajanlatok">${m.lezartDb} lezárt munka az Ajánlatoknál ›</button>` : ''}
-    <p class="megj mk-megj">Próba nézet · kikapcsolható: Beállítások → Kinézet.</p>`;
-}
-// A munka útja az adatlap tetején (csak a Próba nézetben): 6 szakasz, az aktuális kiemelve.
-function munkaUtHtml(r) {
-  if (!probaNezet()) return '';
-  const i = munkaAllasa(r, maISO());
-  if (i < 0) return '';
-  const hatra = SZAKASZOK.slice(i + 1);
-  return `<div class="mk-ut" aria-label="A munka útja: ${escape(SZAKASZOK[i])}"><div class="mk-ut-sav" aria-hidden="true">${SZAKASZOK.map((_, j) => `<span class="${j < i ? 'mult' : j === i ? 'most' : ''}"></span>`).join('')}</div>
-    <div class="mk-ut-szoveg"><b>${escape(SZAKASZOK[i])}</b>${hatra.length ? `<span class="muted">utána: ${escape(hatra.join(' → '))}</span>` : '<span class="muted">kész, ki van fizetve</span>'}</div></div>`;
-}
-function probaNezetEsemenyek() {
-  $('proba-nezet-be')?.addEventListener('change', (ev) => {
-    try { if (ev.target.checked) localStorage.setItem(PROBA_KULCS, '1'); else localStorage.removeItem(PROBA_KULCS); } catch { /* nem kötelező */ }
-    probaNezetAlkalmaz();
-    munkakNezetFrissites();
-  });
-  $('proba-valto')?.addEventListener('click', (ev) => {
-    const g = ev.target.closest('[data-proba-ful]');
-    if (!g) return;
-    try { localStorage.setItem(PROBA_FUL_KULCS, g.dataset.probaFul); } catch { /* nem kötelező */ }
-    probaNezetAlkalmaz();
-    if (g.dataset.probaFul === 'naptar') naptarNezetFrissites(false);
-  });
-  probaNezetAlkalmaz();
-}
-
-// Következő munka kártya: név, helyszín, időpont; ha van anyaglista, a pakolólista állása zöld sávval;
-// alul Navigáció, Pakolás, Naptár. Ha nincs beütemezett munka, a kártya nem látszik (a Naptár a csempén van).
-function kovetkezoMunkaKartya(ma) {
-  const hol = $('kezdo-kovetkezo');
+// ---- Bento kezdőlap (lásd .claude/skills/app-architektura): pontosan 3 sor ----
+// 1. Hero (mély palakék): a legközelebbi ütemezett munka – időpont, név, utca / város, térkép ikon, mentazöld „Pakolás X%”.
+// 2. Két akció csempe: terrakotta „+ Új ajánlat” · égkék „Naptár” (mai / heti munkák száma).
+// 3. Két fehér statisztika csempe: „Havi cél” gyűrű (a beállított cél, különben 1 000 000 Ft profit) · „Függő ajánlatok”.
+const ALAP_HAVI_CEL = 1000000;
+function kezdoBento(ma) {
+  const hol = $('kezdo-bento');
   if (!hol) return;
+  // 1. sor: Hero
   const k = kovetkezoMunka(allapot.ajanlatok, ma);
-  hol.hidden = !k;
-  if (!k) { hol.innerHTML = '<p class="km-cimke">Következő munka</p><p class="muted">Nincs beütemezett munka.</p>'; return; }
-  const holnap = new Date(`${ma}T12:00:00`); holnap.setDate(holnap.getDate() + 1);
-  const holnapIso = holnap.toISOString().slice(0, 10);
-  const nap = k.most ? (k.kezd === ma ? 'ma' : 'most zajlik') : k.kezd === holnapIso ? 'holnap'
-    : new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(`${k.kezd}T12:00:00`));
-  const mikor = [nap, !k.most || k.kezd === ma ? k.ido : '', k.napok > 1 ? `${k.napok} nap` : ''].filter(Boolean).join(' · ');
-  const kr = allapot.ajanlatok.find((x) => x.id === k.id);
-  const pakol = kr && pakolasElerheto(kr) ? pakolasAllapot(kr) : null;
-  const munka = kr ? munkaNeve(kr) : '';
-  // a pakolás kész, ha minden tétel megvan: a csík zöld, a Pakolás gomb visszafogott; addig kék és kiemelt
-  const pakolKesz = Boolean(pakol?.osszes) && pakol.db >= pakol.osszes;
-  hol.innerHTML = `<p class="km-cimke">Következő munka</p>
-    <button type="button" class="km-fo" data-adatlap="${escape(k.id)}">
-      <span class="km-nev">${escape(k.ugyfel || 'Névtelen ajánlat')}${munka ? `<span class="muted" style="font-weight:400"> · ${escape(munka)}</span>` : ''}</span>
-      <span class="km-reszlet"><span class="km-mikor">${escape(mikor)}</span>${k.cim ? ` · ${escape(k.cim)}` : ''}</span></button>
-    ${pakol?.osszes ? `<div class="km-pakolas${pakolKesz ? ' kesz' : ''}"><span><b>${pakol.db} / ${pakol.osszes}</b> tétel megvan</span>
-      <span class="km-sav" aria-hidden="true"><span style="width:${Math.round((pakol.db / pakol.osszes) * 100)}%"></span></span></div>` : ''}
-    ${kr ? szerszamSorHtml(kr) : ''}
-    <div class="fo-csempe-gombok">
-      ${k.cim ? `<a class="button" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(k.cim)}" target="_blank" rel="noopener">${ikon('terkep')}Navigáció</a>` : ''}
-      ${pakol ? `<button type="button" class="button${pakolKesz ? '' : ' km-elsodleges'}" data-pakolas="${escape(k.id)}">${ikon('doboz')}Pakolás</button>` : ''}
-      <button type="button" class="button" data-km-naptar="${escape(k.kezd < ma ? ma : k.kezd)}">${ikon('naptar')}Naptár</button>
-    </div>`;
+  const r = k && allapot.ajanlatok.find((x) => x.id === k.id);
+  const l = r && pakolasElerheto(r) ? pakolasAllapot(r) : null;
+  const pk = l?.osszes ? Math.round((l.db / l.osszes) * 100) : null;
+  const holnap = (() => { const d = new Date(`${ma}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })();
+  const nap = k ? (k.most ? 'Ma' : k.kezd === holnap ? 'Holnap'
+    : new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'short' }).format(new Date(`${k.kezd}T12:00:00`))) : '';
+  const hely = k ? (varosResz(k.cim) && !k.cim.startsWith(varosResz(k.cim)) ? `${k.cim.split(',').at(-1).trim()}, ${varosResz(k.cim)}` : k.cim) : '';
+  const hero = k ? `<section class="bento-hero" aria-label="Következő munka">
+      <button type="button" class="bh-fo" data-teendo-nyit="${k.id}">
+        <span class="bh-cimke">Következő munka</span>
+        <span class="bh-ido">${escape(nap)}${k.ido ? ` · ${escape(k.ido)}` : ''}${k.napok > 1 ? ` <small>· ${k.napok} munkanap</small>` : ''}</span>
+        <b class="bh-nev">${escape(k.ugyfel || 'Névtelen munka')}</b>
+        <span class="bh-cim">${escape([k.munkaNev, hely].filter(Boolean).join(' · ') || 'nincs megadva cím')}</span></button>
+      ${k.cim ? `<a class="bh-terkep" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(k.cim)}" target="_blank" rel="noopener" aria-label="Útvonal: ${escape(k.cim)}">${ikon('terkep')}</a>`
+        : `<span class="bh-terkep" aria-hidden="true">${ikon('terkep')}</span>`}
+      ${pk !== null ? `<button type="button" class="bh-pakolas${l.kesz ? ' kesz' : ''}" data-pakolas="${k.id}">${l.kesz ? '✓ ' : ''}Pakolás ${pk}%</button>`
+        : r && pakolasElerheto(r) ? `<button type="button" class="bh-pakolas ures" data-szerszam="${k.id}">+ Szerszám / pakolás</button>` : ''}
+    </section>`
+    : `<section class="bento-hero ures" aria-label="Következő munka"><div class="bh-fo"><span class="bh-cimke">Következő munka</span>
+        <b class="bh-nev">Nincs ütemezett munka</b><span class="bh-cim">Az elfogadott ajánlatnál add meg a kezdés napját, és itt látszik.</span></div>
+        <span class="bh-terkep" aria-hidden="true">${ikon('naptar')}</span></section>`;
+  // 2. sor: Új ajánlat · Naptár
+  const het = (() => { const d = new Date(`${ma}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10); })();
+  const munkaEsemenyek = ajanlatNaptarEsemenyek(allapot.ajanlatok).filter((e) => e.tipus === 'kivitelezes');
+  const sajatKiv = feladatok().filter((f) => kivitelezesFeladat(f));
+  const db = (tol, ig) => new Set(munkaEsemenyek.filter((e) => e.munkanapok?.some((d) => d >= tol && d < ig)).map((e) => e.arajanlatId)).size
+    + sajatKiv.filter((f) => feladatNapjai(f).some((d) => d >= tol && d < ig)).length;
+  const maDb = db(ma, holnap);
+  const hetDb = db(ma, het);
+  const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+  const felkesz = aktualis && allapotAdat(aktualis.allapot).csoport === 'folyamatban';
+  const sor2 = `<button type="button" class="bento-csempe bc-uj" data-ajanlat-muvelet="uj">
+      <span class="bc-ikon">${ikon('plusz')}</span><b>Új ajánlat</b><span class="bc-al">${escape(felkesz ? `félkész: ${aktualis.ugyfel || 'névtelen'}` : '3 lépésben')}</span></button>
+    <button type="button" class="bento-csempe bc-naptar" data-kezdo-ugras="naptar">
+      <span class="bc-ikon">${ikon('naptar')}</span><b>Naptár</b><span class="bc-al">${escape(`${maDb ? `${maDb} munka ma` : 'ma nincs munka'} · ${hetDb} a héten`)}</span></button>`;
+  // 3. sor: Havi cél · Függő ajánlatok
+  const cel = kezdoCel() ?? { osszeg: ALAP_HAVI_CEL, mire: 'profit', idoszak: 'ho', kezdet: ma };
+  const a = celAllas(cel, allapot.ajanlatok, allapot.bevetelek, ma, tarsBeallitas());
+  const szazalek = Math.max(0, Math.min(100, Math.round(a.arany * 100)));
+  const kor = `<svg class="bc-kor" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke-width="6" class="bc-kor-palya"/>
+      <circle cx="22" cy="22" r="18" fill="none" stroke-width="6" class="bc-kor-ertek" pathLength="100" stroke-dasharray="${szazalek} 100" transform="rotate(-90 22 22)" stroke-linecap="round"${szazalek ? '' : ' hidden'}/></svg>`;
+  const rovid = (x) => (x >= 1e6 ? `${String(Math.round(x / 1e5) / 10).replace('.', ',')} M` : x >= 1e3 ? `${Math.round(x / 1e3)} e` : String(Math.round(x)));
+  const o = osszesites(allapot.ajanlatok, 'mind');
+  const sor3 = `<button type="button" class="bento-csempe bc-cel" data-kezdo-ugras="bevetel" aria-label="Havi cél: ${szazalek}%, ${penz(a.tenyleges)} a ${penz(a.osszeg)}-ból">
+      <span class="bc-kor-doboz">${kor}<span class="bc-kor-szam">${szazalek}%</span></span><b>Havi cél</b><span class="bc-al">${escape(`${rovid(a.tenyleges)} / ${rovid(a.osszeg)} Ft`)}</span></button>
+    <button type="button" class="bento-csempe bc-fuggo" data-bento-fuggo>
+      <span class="bc-szam">${o.fuggoDb}</span><b>Függő ajánlat${o.fuggoDb === 1 ? '' : 'ok'}</b><span class="bc-al">${escape(o.fuggoDb ? `${rovid(o.fuggoErtek || 0)} Ft döntésre vár` : 'nincs döntésre váró')}</span></button>`;
+  hol.innerHTML = `${hero}<div class="bento-sor">${sor2}</div><div class="bento-sor">${sor3}</div>`;
 }
+
+
 // a pakolólista állása (db / osszes), ha már van anyaglista
 function pakolasAllapot(r) {
   return teljesPakolas(pakolasForras(r), r.szerszamok, r.pakolas); // az anyag és a szerszámok együtt
@@ -6330,7 +6216,7 @@ function szerszamAblak(id, utana) {
   const zar = () => {
     hatter.remove(); document.removeEventListener('keydown', esc, true);
     if (document.body.dataset.nezet === 'adatlap') megjelenitAdatlap();
-    if (document.body.dataset.nezet === 'kezdolap') megjelenitKezdolap();
+    if (kezdoLathato()) megjelenitKezdolap();
     utana?.();
   };
   const esc = (ev) => { if (ev.key === 'Escape') { ev.stopImmediatePropagation(); zar(); } };
@@ -6452,7 +6338,8 @@ function kezdolapEsemenyek() {
   });
   $('gyors-feladat-mezo').addEventListener('input', gyorsElonezet);
   $('gyors-feladat').addEventListener('submit', gyorsFelvetel);
-  $('nezet-kezdolap').addEventListener('click', (ev) => {
+  const kezdoKattintas = (ev) => {
+    if (ev.target.closest('[data-bento-fuggo]')) { allapot.ajanlatSzuro = 'elkuldve'; nezetValtas('ajanlatok'); megjelenitAjanlatok(); return; }
     const fr = ev.target.closest('[data-figyelj-rejt]');
     if (fr) { (allapot.figyeljRejtve ??= new Set()).add(fr.dataset.figyeljRejt); kezdoAttekintes(maISO()); return; }
     const kn = ev.target.closest('[data-km-naptar]');
@@ -6470,7 +6357,9 @@ function kezdolapEsemenyek() {
     // a legközelebbi gomb dönt; a gombon kívül a kártya maga (pl. a hónap kártyája → Bevétel)
     const u = ev.target.closest('button, a, input, select, textarea, label, [data-kezdo-ugras]');
     if (u?.dataset.kezdoUgras) nezetValtas(u.dataset.kezdoUgras);
-  });
+  };
+  $('nezet-kezdolap').addEventListener('click', kezdoKattintas);
+  $('nezet-naptar').addEventListener('click', kezdoKattintas); // a Teendők kártya a Naptár fülön van
 }
 
 // ---- Közös könyv a társsal (saját Cloudflare Worker + D1; worker/kozos-konyv.js) ----
@@ -6924,7 +6813,7 @@ function megjelenitAjanlatok() {
     </li>`;
   }).join('')
     : `<li class="ures-lista">${lista.length ? (kereses ? `Nincs találat erre: „${escape(kereses)}”.` : 'Ebben a szűrésben nincs ajánlat.') : 'Még nincs ajánlat. Az „Új ajánlat” gombbal kezdhetsz – az első beírt adat után magától ide kerül.'}</li>`;
-  if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
+  if (kezdoLathato()) megjelenitKezdolap();
 }
 
 // ---- Ügyfél-adatlap: egy ajánlat minden adata egy helyen (a szerkesztés innen indul) ----
@@ -6989,7 +6878,7 @@ async function pakolasAblak(id) {
   };
   const frissitKint = () => {
     if (document.body.dataset.nezet === 'adatlap') megjelenitAdatlap();
-    if (document.body.dataset.nezet === 'kezdolap') kovetkezoMunkaKartya(maISO());
+    if (kezdoLathato()) megjelenitKezdolap();
   };
   const zar = () => { hatter.remove(); document.removeEventListener('keydown', esc); frissitKint(); };
   const esc = (ev) => { if (ev.key === 'Escape') zar(); };
@@ -7113,7 +7002,6 @@ function megjelenitAdatlap() {
       <div class="adatlap-fej"><div><h2>${escape(r.ugyfel || 'Névtelen ajánlat')}</h2>
         <span class="muted adatlap-al">${[u.munkaHelye || u.cim || r.cim, u.telefon].filter(Boolean).map((x) => `<span>${escape(x)}</span>`).join(' · ')}</span></div>${allapotCimke(r.allapot)}</div>
       ${kapcsolatGombok(r.id) ? `<div class="adatlap-kapcsolat">${kapcsolatGombok(r.id)}</div>` : ''}
-      ${munkaUtHtml(r)}
     </section>
     ${csoport === 'elkuldve' ? `<div class="adatlap-dontes"><button type="button" data-adatlap-dontes="${r.id}" data-allapot="elfogadva">Elfogadta</button>
       <button type="button" class="button" data-adatlap-dontes="${r.id}" data-allapot="elutasitva">Nem fogadta el</button></div>` : ''}
@@ -7615,7 +7503,7 @@ function frissit() {
   megjelenitArTabla();
   megjelenitKimenetek();
   szakaszOsszegzes();
-  if (!$('nezet-kezdolap').hidden) megjelenitKezdolap();
+  if (kezdoLathato()) megjelenitKezdolap();
 }
 
 async function betolt(utvonal, nev) {
@@ -7774,7 +7662,6 @@ async function inditBelso() {
   munkaJavaslatEsemeny();
   modulEsemenyek();
   kezdolapEsemenyek();
-  probaNezetEsemenyek();
   feladatEsemenyekBekotes();
   feladatTipusEsemeny();
   tartozasEsemenyekBekotes();
