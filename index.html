@@ -1990,6 +1990,74 @@
         border: 1px solid rgba(56,189,248,.5); box-shadow: 0 10px 30px rgba(2,132,199,.35), inset 0 1px 0 rgba(255,255,255,.18); }
       .uveg .uv-kapszula { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
     }
+    /* Pénz áttekintés (mintaterv): 3 csempe, havi előrejelzés, elosztás */
+    .lathatatlan { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .fej-ev { flex: none; margin-left: auto; }
+    .fej-ev:not([hidden]) + .profil-gomb { margin-left: 0; }
+    .fej-ev .ev-valaszto { display: flex; margin: 0; }
+    .fej-ev select { appearance: none; -webkit-appearance: none; min-height: 40px; padding: 7px 32px 7px 14px; border-radius: 999px; font: inherit; font-size: .9rem; font-weight: 600;
+      color: var(--text); background: var(--elem) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%2394A3B8'/%3E%3C/svg%3E") no-repeat right 13px center / 9px 6px;
+      border: 1px solid var(--line-eros); }
+    .penz-attekintes { display: grid; gap: 14px; margin-bottom: 12px; }
+    .penz-attekintes .kartya { margin: 0; }
+    .pa-csempek { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .pa-csempe { --pa-szin: #047857; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; margin: 0;
+      padding: 14px 11px 12px; border-radius: 18px; background: var(--card); border: var(--kartya-keret); box-shadow: var(--arnyek); color: var(--text); font: inherit; text-align: left; overflow: hidden; }
+    button.pa-csempe { cursor: pointer; min-height: 0; }
+    .pa-csempe::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 2px; border-radius: 2px; background: var(--pa-szin); box-shadow: 0 0 12px var(--pa-szin); opacity: .9; }
+    .pa-csempe.pa-kint { --pa-szin: #B45309; } .pa-csempe.pa-varhato { --pa-szin: #0369A1; }
+    .pa-ikon svg { width: 26px; height: 26px; fill: none; stroke: var(--pa-szin); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 4px; }
+    .pa-cim { font-size: .86rem; color: var(--muted); }
+    .pa-ertek { font-size: clamp(1.08rem, 5.2vw, 1.55rem); font-weight: 800; line-height: 1.15; color: var(--pa-szin); white-space: nowrap; letter-spacing: -.01em; }
+    .pa-al { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .pa-kartya-fej { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .pa-grafikon h2, .pa-elosztas h2 { margin: 0; font-size: 1.05rem; }
+    .pa-kartya-fej .muted { font-size: .85rem; }
+    .pa-rajz { position: relative; height: 190px; margin-top: 8px; }
+    .pa-racs { position: absolute; inset: 26px 0 26px 0; }
+    .pa-jel { position: absolute; left: 40px; right: 0; height: 0; border-top: 1px dashed var(--line-eros); }
+    .pa-jel:first-child { border-top-style: solid; }
+    .pa-jel i { position: absolute; right: calc(100% + 8px); top: 0; transform: translateY(-50%); font-style: normal; font-size: .74rem; color: var(--muted); }
+    .pa-oszlopok { position: absolute; inset: 26px 0 0 40px; display: flex; justify-content: space-around; }
+    .pa-oszlop { display: flex; flex-direction: column; align-items: center; width: 22%; min-width: 0; }
+    .pa-sav-hely { position: relative; flex: 1; width: 48%; max-width: 46px; display: flex; flex-direction: column-reverse; align-items: stretch; }
+    .pa-sav { display: block; width: 100%; min-height: 3px; border-radius: 9px 9px 0 0; flex: none; }
+    .pa-sav.teny { background: #CBD5E1; }
+    .pa-sav.teny:has(+ .pa-sav.terv) { border-radius: 0; }
+    .pa-oszlop.most .pa-sav.teny { background: linear-gradient(180deg, #34D399 0%, #22D3EE 100%); box-shadow: 0 0 18px rgba(52,211,153,.45); }
+    .pa-sav.terv { background: rgba(56,189,248,.12); border: 2px dashed #0284C7; border-bottom-width: 0; }
+    .pa-oszlop-cimke { align-self: center; margin-bottom: 5px; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+    .pa-oszlop-cimke.teny { color: #059669; }
+    .pa-oszlop-cimke.terv { padding: 2px 8px; border-radius: 7px; color: #0369A1; background: rgba(56,189,248,.14); border: 1px solid rgba(2,132,199,.35); }
+    .pa-ho { height: 26px; line-height: 26px; font-size: .82rem; color: var(--muted); }
+    .pa-oszlop.most .pa-ho { color: var(--text); font-weight: 700; }
+    .pa-elosztas-sav { display: flex; gap: 4px; height: 60px; margin: 12px 0 10px; }
+    .pa-resz { flex-basis: 0; min-width: 8px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 12px; border-radius: 12px; color: #fff; overflow: hidden; white-space: nowrap; }
+    .pa-resz.zold { background: linear-gradient(135deg, #059669, #34D399); box-shadow: 0 6px 18px rgba(16,185,129,.25); }
+    .pa-resz.kek { background: linear-gradient(135deg, #0284C7, #38BDF8); box-shadow: 0 6px 18px rgba(56,189,248,.25); }
+    .pa-resz b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; } .pa-resz small { font-size: .74rem; opacity: .82; overflow: hidden; text-overflow: ellipsis; }
+    .pa-jelmagyarazat { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: .8rem; color: var(--muted); }
+    .pa-pont { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+    .pa-pont.zold { background: #10B981; } .pa-pont.kek { background: #0EA5E9; }
+    .pa-ures { margin: 12px 0 8px; }
+    .pa-elosztas .profil-valto { margin-top: 12px; }
+    .penz-linkek { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+    .penz-linkek button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 8px 6px; border-radius: 999px;
+      background: var(--card); border: var(--kartya-keret); color: var(--text); font: inherit; font-size: .86rem; font-weight: 700; white-space: nowrap; }
+    .penz-linkek .jelveny { position: static; } .penz-linkek .jelveny:empty { display: none; }
+    .penz-linkek button .ikon { width: 15px; height: 15px; margin: 0; }
+    @media (max-width: 360px) { .pa-csempe { padding: 12px 9px 10px; } .pa-csempek { gap: 7px; } }
+    @media screen {
+      .uveg .pa-csempe { --pa-szin: #34D399; background: linear-gradient(180deg, rgba(30,41,66,.72), rgba(14,20,38,.72)); border: 1px solid rgba(255,255,255,.1);
+        backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+      .uveg .pa-csempe.pa-kint { --pa-szin: #FBBF24; } .uveg .pa-csempe.pa-varhato { --pa-szin: #38BDF8; }
+      .uveg .pa-sav.teny { background: linear-gradient(180deg, #4B5B78, #3A475F); }
+      .uveg .pa-sav.terv { border-color: #38BDF8; }
+      .uveg .pa-oszlop-cimke.teny { color: #34D399; }
+      .uveg .pa-oszlop-cimke.terv { color: #38BDF8; border-color: rgba(56,189,248,.4); }
+      .uveg .pa-resz.zold { background: linear-gradient(135deg, #059669, #10B981 60%, #34D399); }
+      .uveg .penz-linkek button { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+    }
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
@@ -2042,6 +2110,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     <button type="button" class="menu-gomb kereses-gomb" id="felvetel-gomb" data-regi-uj aria-label="Ajánlat felvétele (kész ajánlat PDF-ből vagy kézzel)" title="Ajánlat felvétele" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div class="fej-ev" id="bevetel-ev" hidden></div>
     <button type="button" class="menu-gomb profil-gomb" id="profil-gomb" data-tab="profil" aria-label="Profil és beállítások" title="Profil és beállítások">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
     <button type="button" class="menu-gomb ertesites-gomb" id="ertesites-gomb" aria-label="Teendők" title="Teendők" hidden>
@@ -2496,7 +2565,7 @@
   <!-- Tartozások -->
   <div class="nezet" id="nezet-tartozasok" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="true">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -2520,13 +2589,13 @@
   <!-- Széf: az anyagon maradó haszon, külön a profittól -->
   <div class="nezet" id="nezet-kozos" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="true">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="true">Közös</button>
     </div>
     <div id="kozos-tartalom" class="nezet"></div>
   </div>
   <div class="nezet" id="nezet-szef" hidden>
     <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="false">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="true" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
+      <button type="button" data-penz="bevetel" aria-pressed="false">Áttekintés</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="true" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
     </div>
     <div class="nezet-fej">
       <div class="nezet-fej-szoveg">
@@ -2540,15 +2609,10 @@
 
   <!-- 6. Bevétel -->
   <div class="nezet" id="nezet-bevetel" hidden>
-    <div class="szegmens penz-fulek" role="tablist" aria-label="Pénz">
-      <button type="button" data-penz="bevetel" aria-pressed="true">Bevétel</button><button type="button" data-penz="tartozasok" aria-pressed="false">Tartozás<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" aria-pressed="false" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos" aria-pressed="false">Közös</button>
-    </div>
-    <div class="nezet-fej">
-      <div class="nezet-fej-szoveg">
-        <h2 class="nezet-cim">Bevétel</h2>
-      </div>
-      <div class="fej-gombok" id="bevetel-ev"></div>
-    </div>
+    <div class="penz-attekintes" id="penz-attekintes"></div>
+    <nav class="penz-linkek" aria-label="Pénz további oldalai">
+      <button type="button" data-penz="tartozasok">Tartozások<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button><button type="button" data-penz="szef" data-ikon="lakat">Széf</button><button type="button" data-penz="kozos">Közös könyv</button>
+    </nav>
     <section class="kartya" id="bevetel-kartya"></section>
     <section class="kartya" id="ajanlatok-osszesites"></section>
   </div>
@@ -2681,6 +2745,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=fc91a5539a"></script>
+<script type="module" src="dist/app.js?v=59b0ec3ed6"></script>
 </body>
 </html>

@@ -56,7 +56,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Kevesebb koppintás:** a csempék nyitott / csukott állapota megmarad (újraindítás után is); első alkalommal az Ajánlat oldalon az Ügyfélajánlat nyitva van. Az Ajánlat oldalon az alsó összegsávban ott a „PDF és küldés” gomb.
 
-**Alsó menüsor (lebegő kapszula):** a képernyő alján, a szélektől 16 px-re lebegő üveg kapszula öt füllel: **Kezdőlap · Ajánlatok · Naptár · Pénz · Több**, a jelvényekkel (döntésre váró ajánlatok, lejárt tartozások); az aktív fül narancs. A **Pénz** fülei: Bevétel | Tartozások | Széf | Közös (a gomb a legutóbb nézettet nyitja). A **Beállítások** (és a Webshop árak) a fejléc jobb felső **profil** ikonjával nyílik; szerkesztés közben ott a bezárás (×) van.
+**Alsó menüsor (lebegő kapszula):** a képernyő alján, a szélektől 16 px-re lebegő üveg kapszula öt füllel: **Kezdőlap · Ajánlatok · Naptár · Pénz · Több**, a jelvényekkel (döntésre váró ajánlatok, lejárt tartozások); az aktív fül narancs. A **Pénz** fül az áttekintéssel nyílik (lásd *Pénz áttekintés*); innen érhető el a Tartozások, a Széf és a Közös könyv (ezek tetején a fülsor: Áttekintés | Tartozás | Széf | Közös). A **Beállítások** (és a Webshop árak) a fejléc jobb felső **profil** ikonjával nyílik; szerkesztés közben ott a bezárás (×) van.
 
 **Ajánlat előnézete (adatlap):** az Ajánlat kártya alján az „Ajánlat előnézete” gomb megmutatja, pontosan milyen ajánlat ment ki az ügyfélnek – ugyanúgy, mint a PDF-ben, a kiküldés dátumával; innen a PDF újra elkészíthető és megosztható. A kiküldött változat minden ügyfél-PDF készítésekor és az e-mail megnyitásakor elmentődik (ezen a készüléken, a böngésző tárhelyén), így ha később módosítod az ajánlatot, itt akkor is a kiküldött látszik. A funkció előtt kiküldött ajánlatoknál ez még nincs meg: ott a szerkesztőben látod a mostani változatot.
 
@@ -224,6 +224,16 @@ Másoláskor (itt és az adatlap „Másolás új ajánlatként” gombjával) a
 - Kert: Kerti csap, Locsoló / kiállás.
 
 A kiválasztott zóna kék (#38BDF8) fénylő keretet és darabszám-jelvényt kap. Zónára koppintva üveg lap nyílik a zóna 3–5 tételével (munkadíj-táblából, saját árakkal): **+**, majd **− db +** (folyóméternél szám, hőtermelőnél választó); a **Mentés az alaprajzra** ugyanúgy állítja be a mezőket, mint a csempék, a Mégse / háttér / Esc nem változtat. Az **+ Egyéb tétel / keresés** az összes tételben keres (üresen a kiválasztottakat és az általános tételeket mutatja), és innen vehető fel egyedi munka is. A **Teljes tétellista** gombbal a régi csempés lista is kinyitható (az app megjegyzi); csukva is látszik az Egyéb munkák és B2B módban a B2B szakasz. Az alsó sáv a Projekt lépésen **Összesen (AAM): X Ft** és **Előnézet →** (egyből az Ajánlat lépésre visz; az Anyag és árak a lépésjelzőn érhető el). A számítás és a mentés formátuma nem változott.
+
+## Pénz áttekintés
+
+A Pénz fül (a fejlécben „Pénz”, jobbra az év választó és a profil) a mintaterv szerint:
+- **3 csempe:** *Zsebben* (a teljesült munkák profitja; társsal a saját részed), *Kintlévőség* (a ki nem fizetett „nekem tartozik” tételek, koppintva a Tartozások), *Várható* (az elfogadott, még nem teljesült munkák, koppintva az Ajánlatok az Elfogadott szűrővel).
+- **Havi előrejelzés („Terv & tény”):** az előző két hónap, ez a hónap és a következő; a teljesült rész tömör oszlop (ez a hónap zöld, fénylő, összeggel), a várható szaggatott kék keretes oszlop összeggel.
+- **Elosztás (Teljes: X Ft):** társsal a két fél része (név · összeg · %), alatta a Közös / saját / társ nézetváltó; társ nélkül a bevétel profit és anyag szerinti aránya.
+- Alatta a Tartozások · Széf · Közös könyv gombok, majd a célok, a + Bevétel / − Kiadás / + Cél gombok, a havi bontás és a kézi tételek.
+
+A számítás nem változott (ugyanazok az összesítők adják a számokat).
 
 ## Munkává alakítás
 
