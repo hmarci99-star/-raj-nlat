@@ -2814,15 +2814,16 @@ function megjelenitAiJavaslat(megjegyzes, koltseg) {
 }
 
 // A listából: egy elfogadott munka kezdése és hossza (napokban). Ha a Google Naptár csatlakoztatva van, ott is frissül.
-async function ajanlatIdoMentes(id) {
+// ertek: { kezd, napok, kezdesIdo } – a Munkává alakítás így adja át (ott nincsenek mezők a lapon)
+async function ajanlatIdoMentes(id, ertek = null) {
   const r = allapot.ajanlatok.find((x) => x.id === id);
   if (!r) return;
-  const kezd = document.querySelector(`[data-ak-kezd="${id}"]`)?.value ?? '';
-  const napok = Math.max(1, Math.round(Number(document.querySelector(`[data-ak-napok="${id}"]`)?.value) || 1));
+  const kezd = ertek ? ertek.kezd : document.querySelector(`[data-ak-kezd="${id}"]`)?.value ?? '';
+  const napok = Math.max(1, Math.round(Number(ertek ? ertek.napok : document.querySelector(`[data-ak-napok="${id}"]`)?.value) || 1));
   r.adat ??= {};
   r.adat.adatok ??= {};
   const aj = { ...(r.adat.adatok.ajanlat ?? {}) };
-  const kezdesIdo = document.querySelector(`[data-ak-kezdes-ido="${id}"]`)?.value ?? aj.kezdesIdo ?? '';
+  const kezdesIdo = ertek ? ertek.kezdesIdo ?? aj.kezdesIdo ?? '' : document.querySelector(`[data-ak-kezdes-ido="${id}"]`)?.value ?? aj.kezdesIdo ?? '';
   if (kezd) Object.assign(aj, { idopontTipus: 'kivitelezes', idopont: kezd, idotartam: napok, kezdesIdo });
   else if (aj.idopontTipus === 'kivitelezes') Object.assign(aj, { idopont: '', idotartam: '' });
   r.adat.adatok.ajanlat = aj;
@@ -2853,6 +2854,44 @@ async function ajanlatIdoMentes(id) {
   naptarNezetFrissites();
   const allapotEl = document.querySelector(`[data-ak-ido-ment="${id}"]`);
   if (allapotEl) allapotEl.insertAdjacentHTML('afterend', `<span class="muted ak-ido-uzenet">${escape(uzenet)}</span>`);
+  return uzenet;
+}
+
+// Munkává alakítás: elfogadott, időpont nélküli ajánlatnál a kivitelezés napja(i) és kezdési ideje.
+// Mentés után a munka a Naptárban (és ha csatlakozva vagy, a Google Naptárban) látszik, az adatlapon
+// a pakolólistával együtt nyílik meg.
+async function munkavaAlakitas(id) {
+  const r = allapot.ajanlatok.find((x) => x.id === id);
+  if (!r) return;
+  const most = kivitelezesIdo(r);
+  const v = await idoszakValaszto({ kezd: most?.kezd ?? '', napok: most?.napok ?? 1, cim: `${r.ugyfel || 'A munka'} – munkává alakítás`, kizarId: id });
+  if (!v) return;
+  const kezdesIdo = await kezdesIdoKerdes(most?.ido ?? r.adat?.adatok?.ajanlat?.kezdesIdo ?? '');
+  if (kezdesIdo === null) return;
+  const uzenet = await ajanlatIdoMentes(id, { kezd: v.kezd, napok: v.napok, kezdesIdo });
+  adatlapNyitas(id);
+  const hely = document.querySelector('#nezet-adatlap .adatlap-kartya');
+  hely?.insertAdjacentHTML('afterend', `<p class="munkava-uzenet ok-szoveg" role="status">Munka ütemezve – a Naptárban látszik${pakolasElerheto(r) ? ', a pakolólista lent' : ''}. ${escape(uzenet === 'Elmentve.' ? '' : uzenet)}</p>`);
+}
+
+// A kezdés ideje (nem kötelező): '' = nincs megadva, null = mégse
+function kezdesIdoKerdes(alap = '') {
+  return new Promise((kesz) => {
+    const hatter = document.createElement('div');
+    hatter.className = 'parbeszed-hatter';
+    hatter.innerHTML = `<form class="parbeszed munka-urlap munkava-ablak" role="dialog" aria-modal="true" aria-labelledby="mv-cim">
+      <h2 id="mv-cim">Mikor kezdesz?</h2>
+      <p class="muted" style="margin:0">A kezdés ideje nem kötelező – üresen egész naposként kerül a naptárba.</p>
+      <label class="mezo"><span>Kezdés ideje</span><input name="ido" type="time" value="${escape(alap)}"></label>
+      <div class="parbeszed-gombok"><button type="submit">Munkává alakítás</button><button type="button" class="button mu-megse">Mégse</button></div>
+    </form>`;
+    const vege = (v) => { hatter.remove(); document.removeEventListener('keydown', esc); kesz(v); };
+    const esc = (ev) => { if (ev.key === 'Escape') vege(null); };
+    document.addEventListener('keydown', esc);
+    hatter.addEventListener('click', (ev) => { if (ev.target === hatter || ev.target.closest('.mu-megse')) vege(null); });
+    hatter.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); vege(ev.target.elements.ido.value); });
+    document.body.append(hatter);
+  });
 }
 
 // ---- Naptár nézet: havi rács, a kiválasztott nap teendői (ajánlatok + Google Naptár) ----
@@ -6799,6 +6838,7 @@ function megjelenitAjanlatok() {
         <span class="ak-osszeg ak-profit-fo${p < 0 ? ' negativ' : ''}" title="${r.utokalk ? 'Valós profit (utókalkuláció)' : 'Profit'}">${p > 0 ? '+ ' : ''}${penz(p)}</span>
         <span class="ak-info">${info || '&nbsp;'}</span>
       </button>
+      ${nincsKezdes ? `<button type="button" class="munkava-gomb" data-munkava="${r.id}" data-ikon="naptar">Munkává alakítás</button>` : ''}
     </li>`;
   };
   const csoportok = listaCsoportok(szurt, maISO());
@@ -7005,6 +7045,7 @@ function megjelenitAdatlap() {
     </section>
     ${csoport === 'elkuldve' ? `<div class="adatlap-dontes"><button type="button" data-adatlap-dontes="${r.id}" data-allapot="elfogadva">Elfogadta</button>
       <button type="button" class="button" data-adatlap-dontes="${r.id}" data-allapot="elutasitva">Nem fogadta el</button></div>` : ''}
+    ${elf && !ido && !['kesz', 'kivitelezes'].includes(r.allapot) ? `<button type="button" class="munkava-gomb munkava-nagy" data-munkava="${r.id}" data-ikon="naptar">Munkává alakítás<span>időpont → Naptár és pakolólista</span></button>` : ''}
     <section class="kartya adatlap-kartya">
       <h3>Ajánlat${r.szam ? ` <span class="muted">#${escape(r.szam)}</span>` : ''}</h3>
       ${sor('Végösszeg', penz(vo.vegosszeg ?? 0))}
@@ -7141,6 +7182,8 @@ function ajanlatEsemenyek() {
       }
       return;
     }
+    const mv = ev.target.closest('[data-munkava]');
+    if (mv) { await munkavaAlakitas(mv.dataset.munkava); return; }
     const f = ev.target.closest('[data-szuro]');
     if (f) { allapot.ajanlatSzuro = f.dataset.szuro; megjelenitAjanlatok(); return; }
     const iv = ev.target.closest('[data-ak-idoszak]');

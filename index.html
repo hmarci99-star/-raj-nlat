@@ -1719,6 +1719,43 @@
     .bc-kor-szam { font-size: .78rem; font-weight: 700; }
     .bc-szam { margin-bottom: auto; font-size: 2.3rem; font-weight: 700; line-height: 1; color: var(--text); }
     .bento-csempe:active, .bh-fo:active { opacity: .85; }
+    /* Munkává alakítás: elfogadott, időpont nélküli ajánlat → kivitelezés a Naptárban + pakolólista */
+    .munkava-gomb { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0 12px 12px;
+      background: var(--pala); color: #fff; border: 0; border-radius: 14px; font-weight: 700; font-size: .92rem; }
+    .munkava-gomb:hover { background: color-mix(in srgb, var(--pala) 88%, #000); }
+    .munkava-gomb svg { stroke: currentColor; }
+    .munkava-nagy { margin: 0 0 12px; width: 100%; min-height: 56px; flex-wrap: wrap; row-gap: 0; }
+    .munkava-nagy span { flex-basis: 100%; text-align: center; font-weight: 500; font-size: .78rem; color: var(--pala-2); }
+    .munkava-uzenet { margin: 0 0 12px; font-size: .88rem; }
+    /* Vizuális tételválasztó (Projekt lépés): 2 oszlopos, nagy ikonos fehér csempék. Koppintás = +1;
+       kijelölve 2px palakék keret és beépített „− db +” léptető (a + a csempe koppintása). */
+    .csempe-racs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 6px 0 14px; }
+    .csempe { min-height: 112px; padding: 14px 10px 12px; gap: 8px; border: 2px solid rgba(24, 34, 48, .07); border-radius: 18px;
+      background: var(--card); color: var(--text); box-shadow: var(--arnyek); font-size: .86rem; font-weight: 600; line-height: 1.2; }
+    .csempe .csempe-ikon { width: 30px; height: 30px; padding: 9px; box-sizing: content-box; border-radius: 14px;
+      background: var(--egkek); color: var(--egkek-szoveg); stroke: var(--egkek-szoveg); }
+    .csempe.van { background: var(--card); border-color: var(--pala); color: var(--text); }
+    .csempe.van .csempe-ikon { background: var(--pala); color: #fff; stroke: #fff; }
+    .csempe[role=button].van { padding-bottom: 62px; }
+    .csempe .csempe-minusz, .csempe[role=button].van::after { position: absolute; top: auto; bottom: 8px; width: 44px; height: 44px; padding: 0;
+      border: 0; border-radius: 14px; font-size: 1.35rem; font-weight: 700; line-height: 44px; text-align: center; }
+    .csempe .csempe-minusz { left: 8px; background: var(--elem); color: var(--pala); }
+    .csempe[role=button].van::after { content: '+'; right: 8px; background: var(--pala); color: #fff; }
+    .csempe .csempe-db { top: auto; bottom: 8px; left: 52px; right: 52px; height: 44px; line-height: 44px; text-align: center;
+      font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .csempe .csempe-db::after { content: ' db'; font-size: .78rem; font-weight: 600; color: var(--muted); }
+    .csempe .csempe-fm { font-size: .8rem; }
+    .csempe .csempe-fm input[type=number] { min-height: 40px; border-radius: 12px; }
+    :root[data-szin="sotet"] .csempe { border-color: var(--elem); }
+    :root[data-szin="sotet"] .csempe.van { border-color: var(--nav-akt); }
+    :root[data-szin="sotet"] .csempe.van .csempe-ikon, :root[data-szin="sotet"] .csempe[role=button].van::after { background: var(--accent); }
+    :root[data-szin="sotet"] .csempe .csempe-minusz { color: var(--text); }
+    @media (prefers-color-scheme: dark) {
+      :root[data-szin="auto"] .csempe { border-color: var(--elem); }
+      :root[data-szin="auto"] .csempe.van { border-color: var(--nav-akt); }
+      :root[data-szin="auto"] .csempe.van .csempe-ikon, :root[data-szin="auto"] .csempe[role=button].van::after { background: var(--accent); }
+      :root[data-szin="auto"] .csempe .csempe-minusz { color: var(--text); }
+    }
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
@@ -2399,6 +2436,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=d1ab605248"></script>
+<script type="module" src="dist/app.js?v=d2a0960880"></script>
 </body>
 </html>

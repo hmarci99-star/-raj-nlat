@@ -198,9 +198,13 @@ Elfogadott (elfogadva, kivitelezés, kész) ajánlatnál az anyaglista kipipálh
 
 Lásd fent: **Bento felület**. Jelentéshez kötött színek: zöld csak a profit, a bevétel és az elfogadott / kész; piros csak a kiadás, a lejárt és a hiányzó adat. Kivitelezés kék, felmérés barna, feladat szürke a naptárban és a Teendőkben.
 
+## Munkává alakítás
+
+Az elfogadott, még időpont nélküli ajánlatnál az Ajánlatok listában (a kártya alján) és az ügyfél adatlapján kiemelt palakék **Munkává alakítás** gomb: kiválasztod a kivitelezés napját / napjait (a foglalt napok jelölve), majd a kezdés idejét (nem kötelező). Mentés után a munka a **Naptár**ban látszik (ha csatlakozva vagy, a Google Naptárban is), és az adatlap nyílik meg a **Pakolólistával**. Ugyanazt menti, mint az adatlap Kivitelezés kártyája (kezdés, munkanapok, kezdési idő), a Mégse semmit nem változtat.
+
 ## Csempés megadás
 
-A Projekt lépésben a kiállások, szerelvények és munkák nagy ikonos csempék: koppintás = +1, a sarokban a − elvesz egyet, hosszan nyomva nyílik a tétel szerkesztője. A folyóméteres tételeknél (gerinc, külső szerelés) a hossz a csempén írható be. A hőtermelő és a kapcsolók a kártyákon maradnak. Az ajánlatkártyák bal szélén színes csík jelzi az állapotot.
+A Projekt lépésben a kiállások, szerelvények és munkák **két oszlopban, nagy ikonos fehér csempék**: koppintás = +1; a kijelölt (0-nál több) csempe 2 px-es palakék keretet kap (sötét témában narancsot), és alján beépített **− db +** léptető jelenik meg (44 px-es gombok); hosszan nyomva nyílik a tétel szerkesztője. Görgetés közben alul végig látszik a munkadíj, a végösszeg és a Tovább gomb. A folyóméteres tételeknél (gerinc, külső szerelés) a hossz a csempén írható be. A hőtermelő és a kapcsolók a kártyákon maradnak. Az ajánlatkártyák bal szélén színes csík jelzi az állapotot.
 
 
 Bármelyik beépített tétel (kiállás, fűtési tétel, szerelvény, gerinc, külső szerelés) eltávolítható a listából: hosszan nyomva a csempét megnyílik a szerkesztője, ott „Törlés a listából”. A kártya alján megjelenik az „Eltávolított tételek (n)” gomb, ahol bepipálva bármelyik visszaállítható. Ha egy régebbi ajánlatban mégis van mennyisége, a csempe megjelenik. A saját (új) tételeknél a szerkesztőben a „Törlés” végleg törli őket. Az eltávolítások a biztonsági mentésbe is bekerülnek.
