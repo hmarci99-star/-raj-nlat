@@ -56,7 +56,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Kevesebb koppintás:** a csempék nyitott / csukott állapota megmarad (újraindítás után is); első alkalommal az Ajánlat oldalon az Ügyfélajánlat nyitva van. Az Ajánlat oldalon az alsó összegsávban ott a „PDF és küldés” gomb.
 
-**Alsó menüsor (lebegő kapszula):** a képernyő alján, a szélektől 16 px-re lebegő üveg kapszula öt füllel: **Kezdőlap · Ajánlatok · Naptár · Pénz · Több**, a jelvényekkel (döntésre váró ajánlatok, lejárt tartozások); az aktív fül narancs. A **Pénz** fül az áttekintéssel nyílik (lásd *Pénz áttekintés*); innen érhető el a Tartozások, a Széf és a Közös könyv (ezek tetején a fülsor: Áttekintés | Tartozás | Széf | Közös). A **Beállítások** (és a Webshop árak) a fejléc jobb felső **profil** ikonjával nyílik; szerkesztés közben ott a bezárás (×) van.
+**Alsó menüsor (lebegő kapszula):** a képernyő alján, a szélektől 16 px-re lebegő üveg kapszula négy füllel: **Kezdőlap · Ajánlatok · Naptár · Pénz**, a jelvényekkel (döntésre váró ajánlatok, lejárt tartozások); az aktív fül narancs. A **Pénz** fül az áttekintéssel nyílik (lásd *Pénz áttekintés*); innen érhető el a Tartozások, a Széf és a Közös könyv (ezek tetején a fülsor: Áttekintés | Tartozás | Széf | Közös). A **Beállítások** (és a Webshop árak) a fejléc jobb felső **profil** ikonjával nyílik (magán a Beállítások oldalon a profil ikon nem látszik); szerkesztés közben ott a bezárás (×) van. Minden fő nézet alján legalább 120 px hely marad, így a lebegő menüsáv sehol nem takarja a legalsó sort.
 
 **Ajánlat előnézete (adatlap):** az Ajánlat kártya alján az „Ajánlat előnézete” gomb megmutatja, pontosan milyen ajánlat ment ki az ügyfélnek – ugyanúgy, mint a PDF-ben, a kiküldés dátumával; innen a PDF újra elkészíthető és megosztható. A kiküldött változat minden ügyfél-PDF készítésekor és az e-mail megnyitásakor elmentődik (ezen a készüléken, a böngésző tárhelyén), így ha később módosítod az ajánlatot, itt akkor is a kiküldött látszik. A funkció előtt kiküldött ajánlatoknál ez még nincs meg: ott a szerkesztőben látod a mostani változatot.
 
@@ -70,9 +70,9 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Széf (a Pénz harmadik füle):** az anyagon maradó haszon (bolti ár − beszerzési ár) teljesen külön kezelve: a **profit** mindenhol (Kezdőlap, Bevétel, cél, társ megosztása, profit/munkanap, Ajánlatok lista, belső összesítő) csak a munkán maradó rész – a munkadíj, utókalkulációnál a pótmunkával növelve és az egyéb költségekkel (fuvar, segítő…) csökkentve. Az anyagon maradó haszon csak a Széfben látszik: idén, ebben a hónapban, várható még, minden évben, és munkánként (utókalkulációnál a tényleges beszerzéssel). A Széf megnyitásig takarva (elmosva), és ha elhagyod az oldalt, újra takarva lesz. Ha a társ beállításában van anyag-%, a Széfben látszik a megosztása is. A bevétel (amit az ügyfél fizet) nem változott.
 
-**Kezdőlap (Bento, a mintaterv szerint):** az app ezzel indul. Fent nagy **Kezdőlap** cím, alatta a saját név és titulus (Beállítások → Saját adataim, pl. „Horváth Marcell • Víz- és fűtésszerelés”); jobbra a **profil** (Beállítások), a **kereső** és a **csengő** (a lezárásra váró, lejárt és mai teendők száma jelvényen; koppintva a Naptár fül Teendők kártyája). Alatta pontosan három sor: **1. Következő munka** (üveg Hero): „Következő · 08:00”, az ügyfél neve, az utca, a neon menta **✓ Pakolás X%** jelvény és külön **Pakolás** gomb (a pakolólistát nyitja); jobb oldalt stilizált térkép útvonallal (rákoppintva Google Térkép útvonal), a kártya többi részére koppintva az ügyfél adatlapja. **2.** *+ Új ajánlat* („Új felmérés & kalkuláció”, félkésznél „Folytatás: név”) és *Naptár* („N munka · Ma ütemezve”). **3.** *Havi cél* félköríves mérővel („720e Ft · 1,0M Ft cél”; cél nélkül 1 000 000 Ft havi profit) és *Függő ajánlatok* („2 db · Döntésre vár”, koppintva az Ajánlatok az Elküldve szűrővel). Az alsó menü öt füle: **Kezdőlap · Ajánlatok · Naptár · Pénz · Több** (a Több a Beállításokat nyitja).
+**Kezdőlap (Bento, a mintaterv szerint):** az app ezzel indul. Fent nagy **Kezdőlap** cím, alatta a saját név és titulus (Beállítások → Saját adataim, pl. „Horváth Marcell • Víz- és fűtésszerelés”); jobbra a **profil** (Beállítások), a **kereső** és a **csengő** (a lezárásra váró, lejárt és mai teendők száma jelvényen; koppintva a Naptár fül Teendők kártyája). Alatta pontosan három sor: **1. Következő munka** (üveg Hero): „Következő · 08:00”, az ügyfél neve, az utca (a fejléc egy sorban: „Következő · holnap · 08:00 · 2 nap”), alatta egy sorban a kiemelt **Anyag** pipa (beszerezve / nincs beszerezve, egy koppintással vált), a **Navigáció** (Google Térkép az ügyfél címével) és a **Hívás** (csak ha van telefonszám); a kártya többi részére koppintva az ügyfél adatlapja. **2.** *+ Új ajánlat* („Új felmérés & kalkuláció”, félkésznél „Folytatás: név”) és *Naptár* („N munka · Ma ütemezve”). **3.** *Havi cél* félköríves mérővel („720e Ft · 1,0M Ft cél”; cél nélkül 1 000 000 Ft havi profit) – a csempére koppintva a cél összege átírható (új célnál 1 000 000 Ft-tal indul) – és *Függő ajánlatok* („2 db · Döntésre vár”, koppintva az Ajánlatok az Elküldve szűrővel); ha nincs függő ajánlat, de van kintlévőség, helyette a *Kintlévőség* („85e Ft · 1 ügyfél tartozik”, koppintva a Tartozások), különben a csempe halvány.
 
-**Szerszámok:** az ügyfél adatlapján, a pakolólistánál vehető fel, milyen szerszám kell a munkához (javaslatokból egy koppintással vagy saját névvel). A pakolólistán külön *Szerszámok* szakaszban pipálhatók, és beleszámítanak a „x / y tétel megvan” állásba. Ha a munka ma vagy holnap kezdődik, és van még be nem pakolt szerszám, a Teendők között figyelmeztet.
+**Anyag beszerezve / nincs beszerezve:** a korábbi pakolólista és szerszámlista helyett elfogadott munkánként egyetlen pipa: a Kezdőlap Következő munka kártyáján és az ügyfél adatlapjának *Anyag* kártyáján (ott a pipálás napjával) egy koppintással vált. Ha a munka ma vagy holnap kezdődik, és az anyag még nincs beszerezve, a Teendők között figyelmeztet („Anyag: név · még nincs beszerezve”, a kör alakú pipával ott is kipipálható); csak munkadíjas ajánlatnál nem szól. A pipa a rekord `anyagBeszerezve` mezőjébe kerül (a nap); a régi `pakolas` / `szerszamok` adatok megmaradnak a mentésben.
 
 **Naptár fül:** a havi **Naptár** (lapozás, „Ma” gomb, a napra koppintva alatta a nap teendői időrendben és a Hozzáadás gomb), alatta a **Teendők** kártya (+ gombbal gyors feladat) és a Google Naptár szinkron sávja.
 
@@ -193,16 +193,16 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - **Háttér:** mély éjkék gradiens (`#070A14 → #0C1222`); **üvegkártyák:** `rgba(16,23,42,.65)`, 20 px elmosás, hajszálvékony fehér szegély, felül finom jégkék élfény, 24 px-es lekerekítés.
 - **Szöveg:** fehér, a másodlagos jeges ezüstkék (`#94A3B8`); mikro-címek jégkékek (`#38BDF8`).
 - **Fő gomb / Új ajánlat:** elektromoskék gradiens (`#1D4ED8 → #0284C7`) fénylő szegéllyel; a másodlagos gombok áttetszők.
-- **Következő munka (Hero):** üvegkártya bal oldali jégkék fénycsíkkal és áttetsző térkép-kontúr / útvonal grafikával; a Pakolás jelvény neon menta.
+- **Következő munka (Hero):** üvegkártya bal oldali jégkék fénycsíkkal; alul egy sorban a kiemelt Anyag pipa, a Navigáció és a Hívás gomb.
 - **Naptár csempe:** finom jégkék; **Havi cél** gyűrű neon menta.
 - **Alsó menü:** lebegő, elmosott sötét üveg kapszula; az aktív fül jégkék, felette neon pont.
 - **Tételválasztó:** áttetsző üvegcsempék két oszlopban; kijelölve 1,5 px jégkék keret, belső ragyogás és − db + léptető.
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
-## Pakolólista (elfogadott munkák)
+## Anyaglista elfogadott munkáknál
 
-Elfogadott (elfogadva, kivitelezés, kész) ajánlatnál az anyaglista kipipálható pakolólistaként nyílik meg: az ügyfél adatlapján és a Kezdőlap „Következő munka” kártyáján a **Pakolólista** gomb mutatja az állást („14 / 22 tétel megvan”, sávval). A pipák az ajánlathoz mentődnek (a rekord `pakolas` mezője), a „Pipák törlése” mindet leveszi. Az anyaglista az ajánlat mentésekor eltárolódik (`adat.anyagLista`); a korábban mentett ajánlatoknál ez még hiányzik, ilyenkor a „Anyaglista betöltése” egyszer betölti az ajánlatot, és utána ott marad.
+Az anyaglista az ajánlat mentésekor eltárolódik (`adat.anyagLista`), így a boltnak küldhető lista és az utókalkuláció a szerkesztés megnyitása nélkül is megvan. A kipipálható pakolólista megszűnt; helyette munkánként az *Anyag beszerezve / nincs beszerezve* pipa van (lásd fent).
 
 ## Kinézet
 
@@ -235,9 +235,15 @@ A Pénz fül (a fejlécben „Pénz”, jobbra az év választó és a profil) a
 
 A számítás nem változott (ugyanazok az összesítők adják a számokat).
 
+## Gyors UX-takarítás (2026. dec.)
+
+- **Ajánlatok:** a „Kezdés nélkül” csoport kártyáin nem ismétlődik a „nincs időpont”; minden kártya jobb felső sarkában **PDF / küldés** ikon (betölti az ajánlatot, és egyből a PDF / küldés lépést nyitja – ugyanaz, mint az adatlap „PDF és küldés” gombja); a település a teljes második sort kapja; a szűrősáv jobb széle elhalványul (görgethető). Az *Ajánlatok* statisztika (elfogadott, elfogadási arány, döntésre vár, profit / munkanap) a lista alá került.
+- **Naptár:** a Teendők kártya saját „+” gombja megszűnt (a nap kártyájának **Hozzáadás** gombja marad). Ha a Google Naptár be van állítva, a hónap alatt **Csak munka** kapcsoló: egy koppintással elrejti a személyes Google-eseményeket a naptárból és a Teendők közül (az app megjegyzi).
+- **Pénz:** a fejléc „Pénz”; az időszak alapból **Ez a hónap** (választható: Előző hónap, évek, Összes év). Hónapnál a számok az adott év összesítőjének hónap-sorából jönnek; a *Várható* csempe mindig az összes folyamatban lévő munkát mutatja.
+
 ## Munkává alakítás
 
-Az elfogadott, még időpont nélküli ajánlatnál az Ajánlatok listában (a kártya alján) és az ügyfél adatlapján kiemelt palakék **Munkává alakítás** gomb: kiválasztod a kivitelezés napját / napjait (a foglalt napok jelölve), majd a kezdés idejét (nem kötelező). Mentés után a munka a **Naptár**ban látszik (ha csatlakozva vagy, a Google Naptárban is), és az adatlap nyílik meg a **Pakolólistával**. Ugyanazt menti, mint az adatlap Kivitelezés kártyája (kezdés, munkanapok, kezdési idő), a Mégse semmit nem változtat.
+Az elfogadott, még időpont nélküli ajánlatnál az Ajánlatok listában (a kártya alján, kompakt gombként) és az ügyfél adatlapján kiemelt palakék **Munkává alakítás** gomb: kiválasztod a kivitelezés napját / napjait (a foglalt napok jelölve), majd a kezdés idejét (nem kötelező). Mentés után a munka a **Naptár**ban látszik (ha csatlakozva vagy, a Google Naptárban is), és az adatlap nyílik meg (az *Anyag* pipával). Ugyanazt menti, mint az adatlap Kivitelezés kártyája (kezdés, munkanapok, kezdési idő), a Mégse semmit nem változtat.
 
 ## Csempés megadás
 
