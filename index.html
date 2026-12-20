@@ -1808,6 +1808,89 @@
       .uveg .munkava-nagy span { color: rgba(255,255,255,.8); }
       .uveg .ajanlat-kartya.nincs-kezdes { background-color: rgba(56,189,248,.06); border-color: rgba(56,189,248,.25); }
     }
+    /* ---- Kezdőlap a minta szerint: nagy cím + alcím, profil · kereső · csengő, térképes Hero, félköríves cél, 5 fül ---- */
+    .also-menu { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .also-menu button { font-size: .68rem; }
+    .cim-blokk { display: grid; min-width: 0; }
+    .oldal-al { font-size: .78rem; line-height: 1.25; color: var(--muted); overflow-wrap: anywhere; }
+    .felso[data-nezet="kezdolap"] .cim-blokk { flex: 1; padding: 6px 0; }
+    .felso[data-nezet="kezdolap"] .felso-belso { gap: 6px; }
+    .felso[data-nezet="kezdolap"] .felso-belso { min-height: 72px; }
+    .felso[data-nezet="kezdolap"] h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
+    .felso[data-nezet="kezdolap"] .profil-gomb { order: 1; margin-left: auto; }
+    .felso[data-nezet="kezdolap"] #kereses-gomb { order: 2; }
+    .felso[data-nezet="kezdolap"] .ertesites-gomb { order: 3; }
+    .felso[data-nezet="kezdolap"] .menu-gomb { width: 44px; height: 44px; border-radius: 50%; background: var(--elem); }
+    .felso[data-nezet="kezdolap"] .profil-gomb { width: 46px; height: 46px; box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(56,189,248,.35); }
+    .ertesites-gomb .jelveny { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+      background: var(--error); color: #fff; font-size: .66rem; font-weight: 700; line-height: 16px; }
+    .ertesites-gomb svg, .felso .menu-gomb svg { width: 20px; height: 20px; }
+    /* Hero */
+    .bento-hero { position: relative; display: block; overflow: hidden; min-height: 178px; padding: 18px; }
+    .bento-hero .bh-terkep { position: absolute; top: 0; right: 0; bottom: 0; width: 58%; height: auto; border-radius: 0; padding: 0; border: 0; background: none; display: block;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 45%); mask-image: linear-gradient(90deg, transparent 0, #000 45%); }
+    .bento-hero .bh-terkep svg.bt { width: 100%; height: 100%; margin: 0; }
+    .bt-utca { fill: none; stroke: rgba(100,116,139,.28); stroke-width: 7; }
+    .bt-koz { fill: none; stroke: rgba(100,116,139,.2); stroke-width: 2.5; }
+    .bt-park { fill: rgba(34,197,94,.16); stroke: none; }
+    .bt-utca, .bt-koz, .bt-ut { fill: none !important; }
+    .bt-ut { fill: none; stroke: #60A5FA; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(96,165,250,.8)); }
+    .bt-pont { fill: #93C5FD; stroke: #fff; stroke-width: 2; filter: drop-shadow(0 0 5px rgba(147,197,253,.9)); }
+    .bento-hero .bh-fo { position: relative; z-index: 1; max-width: 70%; gap: 6px; }
+    .bh-cimke { display: inline-flex; align-items: center; gap: 6px; }
+    .bh-cimke .ikon, .bh-cim .ikon { width: 16px; height: 16px; margin: 0; flex: none; stroke: currentColor; fill: none; stroke-width: 2; }
+    .bento-hero .bh-nev { font-size: 1.55rem; font-weight: 800; }
+    .bh-cim { display: inline-flex; align-items: center; gap: 6px; }
+    .bh-also { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 12px; }
+    .bh-also:empty { display: none; }
+    .bento-hero .bh-pakolas { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 14px; border-radius: 999px; cursor: default; }
+    .bh-pakolas .ikon { width: 16px; height: 16px; margin: 0; stroke: currentColor; fill: none; stroke-width: 2.6; }
+    .bh-pakolas-gomb { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px; border-radius: 14px;
+      background: var(--egkek); color: var(--egkek-szoveg); border: 1px solid var(--kek-keret); font-weight: 700; }
+    .bh-pakolas-gomb .ikon { width: 20px; height: 20px; margin: 0; }
+    /* csempék */
+    .bento-csempe { min-height: 138px; }
+    .bento-csempe .bc-ikon { width: 46px; height: 46px; border-radius: 14px; }
+    .bc-fej { display: inline-flex; align-items: center; gap: 8px; margin-bottom: auto; font-size: .92rem; font-weight: 600; color: var(--text); }
+    .bc-fej .ikon { width: 20px; height: 20px; margin: 0; stroke: currentColor; fill: none; color: var(--muted); }
+    .bc-cel { align-items: stretch; }
+    .bc-iv-doboz { position: relative; display: block; width: 100%; max-width: 150px; margin: 8px auto 0; }
+    .bc-iv { display: block; width: 100%; height: auto; }
+    .bc-iv-palya { stroke: var(--elem-hover); }
+    .bc-iv-ertek { stroke: url(#bc-iv-szin); }
+    .bc-iv-szoveg { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; line-height: 1.1; }
+    .bc-iv-szoveg b { font-size: 1.15rem; font-weight: 800; }
+    .bc-iv-szoveg small { font-size: .72rem; color: var(--muted); }
+    .bc-fuggo .bc-szam { margin: 0; font-size: 1.75rem; font-weight: 800; }
+    @media screen {
+      .uveg body { background: radial-gradient(120% 55% at 50% -5%, #1C2A45 0%, rgba(28,42,69,0) 60%), linear-gradient(180deg, #0B1222 0%, #060A14 100%) fixed #080D1A; }
+      .uveg .kartya, .uveg .bento-csempe, .uveg .bento-hero, .uveg .ajanlat-kartya { background-color: rgba(30,41,66,.42); border-color: rgba(255,255,255,.12); border-top-color: rgba(255,255,255,.24);
+        box-shadow: 0 10px 34px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.08); }
+      .uveg .felso { background: transparent; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .uveg .felso[data-nezet]:not([data-nezet="kezdolap"]) { background: rgba(8,13,26,.72); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-bottom: 1px solid var(--glass-border); }
+      .uveg .felso[data-nezet="kezdolap"] .menu-gomb { background: rgba(30,41,66,.55); border: 1px solid rgba(255,255,255,.14); color: #E2E8F0; }
+      .uveg .felso[data-nezet="kezdolap"] .profil-gomb { background: radial-gradient(circle at 50% 35%, #2B4A7A, #15233D); box-shadow: 0 0 0 2px #93C5FD, 0 0 18px rgba(147,197,253,.45); }
+      .uveg .bento-hero { border: 1px solid rgba(255,255,255,.16); border-left: 1px solid rgba(255,255,255,.16); background: rgba(30,41,66,.45);
+        box-shadow: 0 12px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.12), 0 18px 30px -22px rgba(147,197,253,.55); }
+      .uveg .bh-cimke { color: #7DD3FC; letter-spacing: .1em; }
+      .uveg .bh-cim { color: #CBD5E1; }
+      .uveg .bt-utca { stroke: rgba(148,163,184,.2); }
+      .uveg .bt-koz { stroke: rgba(148,163,184,.13); }
+      .uveg .bento-hero .bh-pakolas { background: linear-gradient(180deg, #86EFAC, #4ADE80); color: #052E16; border: 0; box-shadow: 0 0 16px rgba(74,222,128,.45); }
+      .uveg .bh-pakolas-gomb { background: linear-gradient(180deg, #E0F2FE, #BAE6FD); color: #0B2545; border: 1px solid rgba(255,255,255,.7); box-shadow: 0 4px 18px rgba(147,197,253,.35); }
+      .uveg .bc-uj { background: radial-gradient(90% 90% at 70% 35%, rgba(59,130,246,.55) 0%, rgba(59,130,246,0) 70%), linear-gradient(160deg, #1E3A70 0%, #14254A 100%);
+        border: 1px solid rgba(96,165,250,.55); box-shadow: 0 10px 30px rgba(30,64,175,.35), inset 0 1px 0 rgba(255,255,255,.14); }
+      .uveg .bento-csempe .bc-ikon { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #E2E8F0; }
+      .uveg .bc-naptar { background-color: rgba(30,41,66,.42); border-color: rgba(255,255,255,.12); }
+      .uveg .bc-naptar .bc-ikon { color: #E2E8F0; background: rgba(255,255,255,.08); }
+      .uveg .bc-iv-palya { stroke: rgba(255,255,255,.1); }
+      .uveg .bc-iv-ertek { filter: drop-shadow(0 0 4px rgba(147,197,253,.6)); }
+      .uveg .also-menu { background: rgba(20,28,46,.7); border: 1px solid rgba(255,255,255,.12); }
+      .uveg .also-menu button { color: #64748B; }
+      .uveg .also-menu button[aria-current="page"] { color: #93C5FD; }
+      .uveg .also-menu button[aria-current="page"] .tab-ikon { filter: drop-shadow(0 0 6px rgba(96,165,250,.7)); }
+      .uveg .also-menu button[aria-current="page"]::after { top: auto; bottom: 1px; background: #60A5FA; }
+    }
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
@@ -1855,13 +1938,15 @@
   <div class="felso-belso">
     <button type="button" class="menu-gomb vissza-gomb" id="vissza-gomb" data-adatlap-vissza aria-label="Vissza" title="Vissza" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <h1 id="oldal-cim">Árajánlat</h1>
+    <div class="cim-blokk"><h1 id="oldal-cim">Árajánlat</h1><span class="oldal-al" id="oldal-al" hidden></span></div>
     <button type="button" class="menu-gomb kereses-gomb" id="kereses-gomb" aria-label="Keresés" aria-expanded="false" aria-controls="kezdo-kereses-doboz" title="Keresés" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     <button type="button" class="menu-gomb kereses-gomb" id="felvetel-gomb" data-regi-uj aria-label="Ajánlat felvétele (kész ajánlat PDF-ből vagy kézzel)" title="Ajánlat felvétele" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" class="menu-gomb profil-gomb" id="profil-gomb" data-tab="profil" aria-label="Profil és beállítások" title="Profil és beállítások">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
+    <button type="button" class="menu-gomb ertesites-gomb" id="ertesites-gomb" aria-label="Teendők" title="Teendők" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><span class="jelveny" id="ertesites-db" hidden></span></button>
     <button type="button" class="menu-gomb haz-gomb" id="haz-gomb" aria-label="Szerkesztés bezárása" title="Bezárás (a munka mentve marad)" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
@@ -1881,10 +1966,11 @@
   </dl>
 </div>
 <nav class="also-menu" id="also-menu" aria-label="Fő menü">
-  <button type="button" data-tab="kezdolap"><span class="tab-ikon" data-tab-ikon="haz"></span>Ma</button>
+  <button type="button" data-tab="kezdolap"><span class="tab-ikon" data-tab-ikon="haz"></span>Kezdőlap</button>
   <button type="button" data-tab="ajanlatok"><span class="tab-ikon" data-tab-ikon="aktataska"></span>Ajánlatok<span class="jelveny" data-jelveny-masol="jelveny-ajanlatok"></span></button>
   <button type="button" data-tab="naptar"><span class="tab-ikon" data-tab-ikon="naptar"></span>Naptár</button>
   <button type="button" data-tab="penz"><span class="tab-ikon" data-tab-ikon="vegosszeg"></span>Pénz<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button>
+  <button type="button" data-tab="tobb"><span class="tab-ikon"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>Több</button>
 </nav>
 
 <!-- a jelvények forrásai: az alsó menüsor és a Pénz fülek a data-jelveny-masol szerint ezeket másolják -->
@@ -2489,6 +2575,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=0eda670611"></script>
+<script type="module" src="dist/app.js?v=89e853176a"></script>
 </body>
 </html>
