@@ -4,11 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Árajánlat</title>
-  <meta name="theme-color" content="#F4F1EA">
+  <meta name="theme-color" content="#080D1A">
   <script>
-    // A választott világosság (világos – alap / sötét / automatikus) már a betöltéskor, villanás nélkül.
-    // (A régi „Napfény” = 'vilagos' most az alap, ezért nem kell külön jelölni.)
-    try { localStorage.removeItem('arajanlat.tema'); const sz = localStorage.getItem('arajanlat.szin'); if (sz === 'vilagos') localStorage.removeItem('arajanlat.szin'); else if (sz) document.documentElement.dataset.szin = sz; } catch {}
+    // A választott kinézet már a betöltéskor, villanás nélkül: 'sotet' = Sötét üveg (alap, nincs tárolva),
+    // 'vilagos' = Világos (Bento), 'auto' = a telefon beállítása szerint. Az üveg témát a html.uveg osztály kapcsolja.
+    (() => {
+      const d = document.documentElement;
+      let sz = 'sotet';
+      try { localStorage.removeItem('arajanlat.tema'); sz = localStorage.getItem('arajanlat.szin') || 'sotet'; } catch {}
+      d.dataset.szin = sz;
+      const m = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+      window.uvegFrissit = () => d.classList.toggle('uveg', d.dataset.szin === 'sotet' || (d.dataset.szin === 'auto' && m.matches));
+      window.uvegFrissit();
+      m.addEventListener?.('change', () => window.uvegFrissit());
+    })();
   </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -36,28 +45,24 @@
       --radius: 14px; --radius-nagy: 22px; --nav-h: 48px;
       color-scheme: light;
     }
-    /* Sötét (Beállítások → Kinézet): a korábbi sötét téma, ugyanazokkal a szerepekkel */
-    :root[data-szin="sotet"] {
-      --bg: #111113; --card: #1A1A1E; --elem: #242429; --elem-hover: #2E2E34;
-      --text: #f2f2f2; --muted: #9A9AA2; --line: rgba(255,255,255,.06); --line-eros: rgba(255,255,255,.13);
-      --accent: #E87A48; --accent-hover: #F08C5E; --accent-soft: rgba(232,122,72,.16); --on-accent: #1a0d03;
-      --warn-bg: rgba(255,122,26,.12); --warn: #ffa260;
-      --error: #ff6b6b; --error-bg: rgba(255,107,107,.13); --ok: #4ade80; --ok-bg: rgba(74,222,128,.12);
-      --pala: #2B3B55; --egkek: #1B2A3D; --egkek-szoveg: #BFDBFE; --menta-szoveg: #064E3B; --nav-bg: #232D3F;
-      --kek: #7DB3E8; --kek-halvany: rgba(125,179,232,.15); --kek-keret: rgba(125,179,232,.35); --kek-gomb-keret: rgba(125,179,232,.4); --kesz-zold: #74E3B0;
-      --kartya-keret: 1px solid transparent; --arnyek: none;
-      color-scheme: dark;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root[data-szin="auto"] {
-        --bg: #111113; --card: #1A1A1E; --elem: #242429; --elem-hover: #2E2E34;
-        --text: #f2f2f2; --muted: #9A9AA2; --line: rgba(255,255,255,.06); --line-eros: rgba(255,255,255,.13);
-        --accent: #E87A48; --accent-hover: #F08C5E; --accent-soft: rgba(232,122,72,.16); --on-accent: #1a0d03;
-        --warn-bg: rgba(255,122,26,.12); --warn: #ffa260;
-        --error: #ff6b6b; --error-bg: rgba(255,107,107,.13); --ok: #4ade80; --ok-bg: rgba(74,222,128,.12);
-        --pala: #2B3B55; --egkek: #1B2A3D; --egkek-szoveg: #BFDBFE; --menta-szoveg: #064E3B; --nav-bg: #232D3F;
-        --kek: #7DB3E8; --kek-halvany: rgba(125,179,232,.15); --kek-keret: rgba(125,179,232,.35); --kek-gomb-keret: rgba(125,179,232,.4); --kesz-zold: #74E3B0;
-        --kartya-keret: 1px solid transparent; --arnyek: none;
+    /* Sötét üveg (alap; Beállítások → Kinézet): lásd .claude/skills/ui-design-system. Csak képernyőn – a nyomtatás / PDF világos marad. */
+    @media screen {
+      :root.uveg {
+        --bg-main: #070A14; --bg-gradient: linear-gradient(135deg, #070A14 0%, #0C1222 100%);
+        --glass-card: rgba(16,23,42,.65); --glass-border: rgba(255,255,255,.08); --glass-glow: rgba(56,189,248,.12);
+        --text-primary: #FFFFFF; --text-muted: #94A3B8; --accent-blue: #2563EB; --accent-cyan: #38BDF8;
+        --accent-mint: #10B981; --accent-mint-soft: rgba(16,185,129,.15);
+        --accent-blue-gradient: linear-gradient(135deg, #1D4ED8 0%, #0284C7 100%); --radius-lg: 24px; --radius-md: 14px;
+        --bg: #080D1A; --card: rgba(16,23,42,.65); --elem: rgba(255,255,255,.06); --elem-hover: rgba(255,255,255,.1);
+        --text: #FFFFFF; --muted: #94A3B8; --line: rgba(255,255,255,.08); --line-eros: rgba(255,255,255,.16);
+        --accent: #38BDF8; --accent-hover: #7DD3FC; --accent-soft: rgba(56,189,248,.14); --on-accent: #04111F;
+        --warn-bg: rgba(251,191,36,.12); --warn: #FBBF24;
+        --error: #F87171; --error-bg: rgba(248,113,113,.13); --ok: #34D399; --ok-bg: rgba(16,185,129,.15);
+        --pala: #1D4ED8; --pala-2: #94A3B8; --egkek: rgba(56,189,248,.1); --egkek-szoveg: #7DD3FC; --menta: #34D399; --menta-szoveg: #052E16;
+        --nav-bg: rgba(11,17,33,.85); --nav-akt: #38BDF8; --nav-inakt: #94A3B8;
+        --kek: #38BDF8; --kek-halvany: rgba(56,189,248,.12); --kek-keret: rgba(56,189,248,.35); --kek-gomb-keret: rgba(56,189,248,.4); --kesz-zold: #34D399;
+        --kartya-keret: 1px solid rgba(255,255,255,.08); --arnyek: 0 8px 32px rgba(0,0,0,.37), inset 0 1px 1px rgba(255,255,255,.05);
+        --radius-nagy: 24px;
         color-scheme: dark;
       }
     }
@@ -1746,15 +1751,62 @@
     .csempe .csempe-db::after { content: ' db'; font-size: .78rem; font-weight: 600; color: var(--muted); }
     .csempe .csempe-fm { font-size: .8rem; }
     .csempe .csempe-fm input[type=number] { min-height: 40px; border-radius: 12px; }
-    :root[data-szin="sotet"] .csempe { border-color: var(--elem); }
-    :root[data-szin="sotet"] .csempe.van { border-color: var(--nav-akt); }
-    :root[data-szin="sotet"] .csempe.van .csempe-ikon, :root[data-szin="sotet"] .csempe[role=button].van::after { background: var(--accent); }
-    :root[data-szin="sotet"] .csempe .csempe-minusz { color: var(--text); }
-    @media (prefers-color-scheme: dark) {
-      :root[data-szin="auto"] .csempe { border-color: var(--elem); }
-      :root[data-szin="auto"] .csempe.van { border-color: var(--nav-akt); }
-      :root[data-szin="auto"] .csempe.van .csempe-ikon, :root[data-szin="auto"] .csempe[role=button].van::after { background: var(--accent); }
-      :root[data-szin="auto"] .csempe .csempe-minusz { color: var(--text); }
+    /* ---- Sötét üveg (Glassmorphism) összetevők: csak a html.uveg alatt, csak képernyőn ---- */
+    @media screen {
+      html.uveg { background: #080D1A; }
+      .uveg body { background: var(--bg-gradient) fixed #080D1A; min-height: 100vh; }
+      .uveg .kartya, .uveg .bento-csempe, .uveg .bento-hero, .uveg .parbeszed, .uveg .ajanlat-kartya, .uveg .profil-gomb,
+      .uveg .kezdo-kereso, .uveg .szuro {
+        background-color: var(--glass-card); border: 1px solid var(--glass-border); border-top-color: rgba(56,189,248,.15);
+        -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--arnyek); }
+      .uveg .kartya, .uveg .bento-csempe, .uveg .bento-hero { border-radius: var(--radius-lg); }
+      .uveg .kartya.belso { border: 1px dashed var(--line-eros); }
+      .uveg .parbeszed { background-color: rgba(13,19,35,.92); }
+      .uveg .parbeszed-hatter { background: rgba(3,6,14,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+      .uveg .felso { background: rgba(8,13,26,.72); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-bottom: 1px solid var(--glass-border); }
+      /* gombok: a fő gomb elektromoskék gradiens fénylő szegéllyel, a másodlagos áttetsző */
+      :where(.uveg) button, :where(.uveg) .button.fo-gomb { background: var(--accent-blue-gradient); color: #fff; border-color: rgba(56,189,248,.4); }
+      :where(.uveg) .button { background: var(--elem); color: var(--text); border-color: transparent; }
+      .uveg button.veszelyes { background: rgba(248,113,113,.16); color: var(--error); border-color: rgba(248,113,113,.4); }
+      .uveg input:not([type=checkbox]):not([type=radio]):not([type=range]), .uveg select, .uveg textarea { background: rgba(255,255,255,.05); color: var(--text); }
+      .uveg input:focus, .uveg select:focus, .uveg textarea:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px var(--glass-glow); }
+      .uveg .szuro.aktiv, .uveg .szuro[aria-pressed="true"] { background: var(--glass-glow); color: var(--accent-cyan); border-color: rgba(56,189,248,.4); }
+      .uveg .profil-gomb[aria-current="page"] { background: var(--accent-blue-gradient); }
+      /* lebegő üveg kapszula, aktív fül: jégkék ikon + neon pont */
+      .uveg .also-menu { background: var(--nav-bg); border: 1px solid var(--glass-border); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+        box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 1px rgba(255,255,255,.05); }
+      .uveg .also-menu button { background: none; border: 0; }
+      .uveg .also-menu button[aria-current="page"] .tab-ikon { background: none; }
+      .uveg .also-menu button[aria-current="page"]::after { content: ''; position: absolute; top: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px;
+        border-radius: 50%; background: var(--accent-cyan); box-shadow: 0 0 8px 2px rgba(56,189,248,.7); }
+      .uveg .also-osszeg { background: rgba(11,17,33,.82); border-top: 1px solid var(--glass-border); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+      /* Hero (következő munka): üveg, bal oldalt jégkék fénycsík, jobb oldalt áttetsző térkép-kontúr */
+      .uveg .bento-hero { border-left: 3px solid var(--accent-cyan); color: var(--text);
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120' fill='none' stroke='%2338BDF8' stroke-linecap='round'%3E%3Cg stroke-opacity='.10' stroke-width='1'%3E%3Cpath d='M0 30h160M0 62h160M0 94h160M28 0v120M70 0v120M112 0v120M150 0v120'/%3E%3Cpath d='M0 110 50 70l40 10 70-60'/%3E%3C/g%3E%3Cpath d='M38 98c18-6 20-26 40-30s28 8 46-6 10-30 22-36' stroke-opacity='.45' stroke-width='2' stroke-dasharray='4 5'/%3E%3Ccircle cx='38' cy='98' r='3.5' fill='%2338BDF8' fill-opacity='.5' stroke='none'/%3E%3Ccircle cx='146' cy='26' r='5' fill='%2338BDF8' fill-opacity='.8' stroke='none'/%3E%3C/svg%3E") right 0 bottom 0 / 190px auto no-repeat, var(--glass-card); }
+      .uveg .bh-terkep { background: rgba(56,189,248,.1); color: var(--accent-cyan); border: 1px solid rgba(56,189,248,.3); }
+      .uveg .bh-cimke { color: var(--accent-cyan); }
+      .uveg .bh-pakolas { background: var(--accent-mint-soft); color: #34D399; border: 1px solid rgba(52,211,153,.35); }
+      .uveg .bh-pakolas.ures { background: var(--elem); color: var(--text); border-color: var(--glass-border); }
+      /* Új ajánlat: elektromoskék gradiens; Naptár: finom jégkék */
+      .uveg .bc-uj { background: var(--accent-blue-gradient); border: 1px solid rgba(56,189,248,.4); color: #fff;
+        box-shadow: 0 8px 28px rgba(2,132,199,.35), inset 0 1px 1px rgba(255,255,255,.15); }
+      .uveg .bc-uj .bc-al { color: rgba(255,255,255,.85); }
+      .uveg .bc-naptar { background-color: rgba(56,189,248,.1); border-color: rgba(56,189,248,.3); color: var(--text); }
+      .uveg .bc-naptar .bc-ikon { background: rgba(56,189,248,.14); color: var(--accent-cyan); }
+      .uveg .bc-naptar .bc-al { color: var(--muted); opacity: 1; }
+      .uveg .bc-kor-ertek { stroke: #34D399; filter: drop-shadow(0 0 4px rgba(52,211,153,.5)); }
+      .uveg .bc-kor-palya { stroke: rgba(255,255,255,.08); }
+      /* tételválasztó: áttetsző üveg csempék; kijelölve 1.5px jégkék keret, belső ragyogás, − db + léptető */
+      .uveg .csempe { background: rgba(255,255,255,.04); border: 1.5px solid var(--glass-border); box-shadow: none; color: var(--text); }
+      .uveg .csempe .csempe-ikon { background: rgba(56,189,248,.1); color: var(--accent-cyan); stroke: var(--accent-cyan); }
+      .uveg .csempe.van { background: rgba(56,189,248,.06); border-color: var(--accent-cyan); box-shadow: inset 0 0 22px rgba(56,189,248,.16), 0 0 14px rgba(56,189,248,.12); }
+      .uveg .csempe.van .csempe-ikon { background: var(--accent-blue-gradient); color: #fff; stroke: #fff; }
+      .uveg .csempe .csempe-minusz { background: rgba(255,255,255,.08); color: var(--text); }
+      .uveg .csempe[role=button].van::after { background: var(--accent-blue-gradient); color: #fff; box-shadow: 0 0 12px rgba(56,189,248,.35); }
+      /* Munkává alakítás: fő gomb */
+      .uveg .munkava-gomb { background: var(--accent-blue-gradient); border: 1px solid rgba(56,189,248,.4); color: #fff; }
+      .uveg .munkava-nagy span { color: rgba(255,255,255,.8); }
+      .uveg .ajanlat-kartya.nincs-kezdes { background-color: rgba(56,189,248,.06); border-color: rgba(56,189,248,.25); }
     }
     @media print {
       :root { color-scheme: light; }
@@ -2411,31 +2463,32 @@
     </section>
     <section class="kartya szakasz" data-szakasz="kinezet">
       <h2 data-ikon="szikra">Kinézet</h2>
-      <p class="megj" style="margin:0 0 8px">A <strong>Világos</strong> (meleg homokszürke háttér, fehér kártyák) az alap, napon is jól olvasható. A <strong>Sötét</strong> a korábbi sötét téma; az <strong>Automatikus</strong> a telefon beállítását követi.</p>
+      <p class="megj" style="margin:0 0 8px">A <strong>Sötét üveg</strong> (mély éjkék háttér, áttetsző üvegkártyák) az alap. A <strong>Világos</strong> (homokszürke háttér, fehér kártyák) napon jobban olvasható; az <strong>Automatikus</strong> a telefon beállítását követi.</p>
       <div class="tema-valaszto szin-valaszto" role="group" aria-label="Világosság">
+        <button type="button" class="tema-gomb" data-szin-valaszt="sotet">Sötét üveg</button>
         <button type="button" class="tema-gomb" data-szin-valaszt="vilagos">Világos</button>
-        <button type="button" class="tema-gomb" data-szin-valaszt="sotet">Sötét</button>
         <button type="button" class="tema-gomb" data-szin-valaszt="auto">Automatikus</button>
       </div>
     </section>
     </div>
     <script>
       (() => {
-        // Világosság (Beállítások → Kinézet): világos (Bento, alap) / sötét / automatikus (a telefon beállítása szerint)
+        // Kinézet (Beállítások → Kinézet): sötét üveg (alap) / világos (Bento) / automatikus (a telefon beállítása szerint)
         const szinBeallit = (sz) => {
-          if (sz === 'vilagos') delete document.documentElement.dataset.szin; else document.documentElement.dataset.szin = sz;
-          try { if (sz === 'vilagos') localStorage.removeItem('arajanlat.szin'); else localStorage.setItem('arajanlat.szin', sz); } catch {}
+          document.documentElement.dataset.szin = sz;
+          window.uvegFrissit?.();
+          try { if (sz === 'sotet') localStorage.removeItem('arajanlat.szin'); else localStorage.setItem('arajanlat.szin', sz); } catch {}
           const meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#F4F1EA';
+          if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#080D1A';
           document.querySelectorAll('[data-szin-valaszt]').forEach((g) => g.setAttribute('aria-pressed', String(g.dataset.szinValaszt === sz)));
         };
         document.querySelectorAll('[data-szin-valaszt]').forEach((g) => g.addEventListener('click', () => szinBeallit(g.dataset.szinValaszt)));
-        szinBeallit(document.documentElement.dataset.szin || 'vilagos');
+        szinBeallit(document.documentElement.dataset.szin || 'sotet');
       })();
     </script>
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=d2a0960880"></script>
+<script type="module" src="dist/app.js?v=0eda670611"></script>
 </body>
 </html>

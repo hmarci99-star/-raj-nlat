@@ -4630,7 +4630,7 @@ function szakaszOsszegzes() {
       const t = szamKulcs(MENTES_IDO_KULCS);
       szoveg = t ? `Utolsó: ${datumRovid(new Date(t).toISOString().slice(0, 10))}` : '';
     } else if (kod === 'kinezet') {
-      szoveg = { vilagos: 'Napfény (világos)', auto: 'Automatikus' }[document.documentElement.dataset.szin] ?? 'Sötét';
+      szoveg = { vilagos: 'Világos', auto: 'Automatikus' }[document.documentElement.dataset.szin] ?? 'Sötét üveg';
     } else if (kod === 'anyaglista') {
       const n = allapot.anyag?.sorok?.length ?? 0;
       const arazott = n ? allapot.anyag.sorok.filter(boltiArVan).length : 0;

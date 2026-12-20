@@ -96,7 +96,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Beszédes csempék:** a kitöltött csempe a lényeget mutatja (pl. „2 WC-tartály, 1 zuhanyzó, 1 bojler +1”), az üres csempe kisebb és háttér nélküli. Az üres Anyag oldal elmondja, honnan jön a lista, és egy gombbal a Projektre visz.
 
-**Kinézet:** Beállítások → Kinézet: **Világos** (alap, Bento), **Sötét** vagy **Automatikus** (a telefon beállítása szerint). A választás az eszközön megmarad; a korábbi „Napfény” beállítás a világosra vált.
+**Kinézet:** Beállítások → Kinézet: **Sötét üveg** (alap), **Világos** (Bento) vagy **Automatikus** (a telefon beállítása szerint). A választás az eszközön megmarad; a korábbi „Napfény” beállítás a világosra vált. Nyomtatáskor / PDF-nél mindig világos.
 
 **Kereső a Kezdőlapon:** a fejléc **nagyító** ikonjával megjelenő mező (üresen, máshova koppintva eltűnik) egyszerre keres az ajánlatokban és a saját feladatokban – ügyfélnév, cím, munka helye, e-mail, ajánlatszám, feladatnév, megjegyzés szerint, ékezet nélkül is; telefonszámnál csak a számjegyek számítanak (a „30 123” és a „06 30…” is megtalálja a „+36 30 123…”-at). A találatra koppintva megnyílik az ajánlat / a feladat; az ajánlatoknál hívás és útvonal gomb.
 
@@ -186,9 +186,19 @@ A weboldal statikus fájlokból áll. Közvetlenül fájlként (`file://`) megny
 - **Ajánlat (3. lépés):** felül az ügyfél és a munka kártyája (Adatok gomb), alatta a **Belső számok** (csak neked): munkadíj, anyagköltség (beszerzés), anyag árrés %, ügyfél fizet, nettó profit, a **Becsült munkanap** (alapból a kivitelezés idejéből, átírható) és belőle élőben a **profit / munkanap**. Az Ügyfélajánlat mindig nyitva, a tetején **Csomagáras / Tételes** váltó (a munkadíj és az anyaglista megjelenését állítja). Az Ajánlat adatai és a Belső összesítő alul, kompakt sorként nyílik.
 - **Ajánlatok lista:** legfelül a „Kezdés nélkül” és az **Utánkövetendő** (elküldött, döntésre vár) csoport. Egy kártyán csak három adat: bal felül az **ügyfél neve** (halványan mellette a munka rövid neve, céges ajánlatnál egy kis **B2B** jelvény), bal alul egy halvány sor (a kivitelezés kezdése, „N napja elküldve” vagy az ajánlat kelte · település · végösszeg; szűk kijelzőn a település rövidül), jobb oldalt középen zölden a **profit** (pl. „+ 224 727 Ft”). Minden más az ügyfél adatlapján látszik.
 
-## Bento felület
+## Sötét üveg felület (alap) és Bento elrendezés
 
-Arculat: `.claude/skills/ui-design-system/SKILL.md`, szerkezet: `.claude/skills/app-architektura/SKILL.md`. Színek (világos): háttér `#F4F1EA`, kártya fehér, szöveg `#182230`, akcentus narancs `#C85A28`, palakék `#26354D`, égkék `#E1EFFA`, menta `#74E3B0`; a kártyák 22 px-es kerekítésűek, finom árnyékkal. A korábbi Próba nézet megszűnt.
+Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphism), szerkezet: `.claude/skills/app-architektura/SKILL.md` (4 fül, Bento kezdőlap).
+
+- **Háttér:** mély éjkék gradiens (`#070A14 → #0C1222`); **üvegkártyák:** `rgba(16,23,42,.65)`, 20 px elmosás, hajszálvékony fehér szegély, felül finom jégkék élfény, 24 px-es lekerekítés.
+- **Szöveg:** fehér, a másodlagos jeges ezüstkék (`#94A3B8`); mikro-címek jégkékek (`#38BDF8`).
+- **Fő gomb / Új ajánlat:** elektromoskék gradiens (`#1D4ED8 → #0284C7`) fénylő szegéllyel; a másodlagos gombok áttetszők.
+- **Következő munka (Hero):** üvegkártya bal oldali jégkék fénycsíkkal és áttetsző térkép-kontúr / útvonal grafikával; a Pakolás jelvény neon menta.
+- **Naptár csempe:** finom jégkék; **Havi cél** gyűrű neon menta.
+- **Alsó menü:** lebegő, elmosott sötét üveg kapszula; az aktív fül jégkék, felette neon pont.
+- **Tételválasztó:** áttetsző üvegcsempék két oszlopban; kijelölve 1,5 px jégkék keret, belső ragyogás és − db + léptető.
+- A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
+- Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
 ## Pakolólista (elfogadott munkák)
 
@@ -196,7 +206,7 @@ Elfogadott (elfogadva, kivitelezés, kész) ajánlatnál az anyaglista kipipálh
 
 ## Kinézet
 
-Lásd fent: **Bento felület**. Jelentéshez kötött színek: zöld csak a profit, a bevétel és az elfogadott / kész; piros csak a kiadás, a lejárt és a hiányzó adat. Kivitelezés kék, felmérés barna, feladat szürke a naptárban és a Teendőkben.
+Lásd fent: **Sötét üveg felület**. Jelentéshez kötött színek: zöld csak a profit, a bevétel és az elfogadott / kész; piros csak a kiadás, a lejárt és a hiányzó adat. Kivitelezés kék, felmérés barna, feladat szürke a naptárban és a Teendőkben.
 
 ## Munkává alakítás
 
