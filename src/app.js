@@ -187,20 +187,19 @@ function betoltMentett(kulcs) {
 
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
-const NEZETEK = ['kezdolap', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'bevetel', 'tartozasok', 'szef', 'kozos', 'webshop', 'beallitasok'];
-// Az alsó menüsor öt fő füle (a csúsztatós lapozás is csak ezek között vált).
-const FO_FULEK = ['kezdolap', 'ajanlatok', 'penz', 'tobb'];
+const NEZETEK = ['kezdolap', 'naptar', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'bevetel', 'tartozasok', 'szef', 'kozos', 'webshop', 'beallitasok'];
+// A lebegő alsó menüsáv négy fő füle; a Beállítások (profil) a fejléc jobb felső ikonján.
+const FO_FULEK = ['kezdolap', 'ajanlatok', 'naptar', 'penz'];
 // Melyik fül alá tartozik a nézet (ha nincs itt, a nézet neve egyben a fül neve).
-const NEZET_FUL = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'tobb', webshop: 'tobb', adatlap: 'ajanlatok' };
+const NEZET_FUL = { bevetel: 'penz', tartozasok: 'penz', szef: 'penz', kozos: 'penz', beallitasok: 'profil', webshop: 'profil', adatlap: 'ajanlatok' };
 // A fül melyik nézetet nyitja: a Pénz a legutóbb nézett fülét, a Több a Beállításokat.
 // A fejléc címe nézetenként (a projekt / anyag / ajánlat lépésnél a szerkesztesCim felülírja).
-const OLDAL_CIMEK = { kezdolap: 'Kezdőlap', projekt: 'Projekt', anyag: 'Anyag és árak', ajanlat: 'Ajánlat', ajanlatok: 'Ajánlatok',
+const OLDAL_CIMEK = { kezdolap: 'Ma', naptar: 'Naptár', projekt: 'Projekt', anyag: 'Anyag és árak', ajanlat: 'Ajánlat', ajanlatok: 'Ajánlatok',
   bevetel: 'Bevétel', szef: 'Széf', kozos: 'Közös könyv', tartozasok: 'Tartozások', webshop: 'Webshop árak', beallitasok: 'Beállítások', adatlap: 'Ügyfél' };
-const fulNezete = (ful) => (ful === 'tobb' ? 'beallitasok' : ful === 'penz' ? allapot.penzFul ?? 'bevetel' : ful);
+const fulNezete = (ful) => (ful === 'profil' || ful === 'tobb' ? 'beallitasok' : ful === 'penz' ? allapot.penzFul ?? 'bevetel' : ful);
 
 function nezetValtas(nev, gorget = true) {
   if (nev === 'arak') nev = 'anyag'; // az Árak az Anyag oldalra került
-  if (nev === 'naptar') nev = 'kezdolap'; // a külön Naptár oldal megszűnt: a naptár a Kezdőlapon van
   if (!NEZETEK.includes(nev)) nev = 'projekt';
   if (document.body.classList.contains('tars-mod')) nev = 'kozos'; // a társ csak a közös könyvet látja
   for (const n of NEZETEK) $(`nezet-${n}`).hidden = n !== nev;
@@ -209,10 +208,12 @@ function nezetValtas(nev, gorget = true) {
   if (['projekt', 'anyag', 'ajanlat'].includes(nev)) szerkesztesCim();
   szakaszOsszegzes();
   if (nev === 'ajanlatok') naptarBetoltes();
-  if (nev === 'kezdolap') { megjelenitKezdolap(); naptarNezetFrissites(true); }
+  if (nev === 'kezdolap') megjelenitKezdolap();
+  if (nev === 'naptar') naptarNezetFrissites(true);
   if (nev === 'tartozasok') megjelenitTartozasok();
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
+  $('profil-gomb').hidden = ['projekt', 'anyag', 'ajanlat', 'adatlap'].includes(nev); // szerkesztés közben a bezárás (×) van ott
   // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
   const tab = NEZET_FUL[nev] ?? nev;
   if (nev === 'adatlap') megjelenitAdatlap();
@@ -541,6 +542,7 @@ function nezetek() {
     if (!t) return;
     nezetValtas(fulNezete(t.dataset.tab));
   });
+  $('profil-gomb').addEventListener('click', () => nezetValtas('beallitasok')); // jobb felső profil ikon: Beállítások
   for (const g of document.querySelectorAll('[data-penz]')) g.addEventListener('click', () => nezetValtas(g.dataset.penz));
   $('nezet-szef').addEventListener('click', (ev) => {
     if (!ev.target.closest('[data-szef-nyit]')) return;
@@ -570,7 +572,7 @@ function nezetek() {
     $('frissites-sav').hidden = false;
     $('frissites-most').onclick = () => frissites(uj);
   });
-  huzasLapozas();
+  naptarHuzas();
   gnaptarAutoUtemez(4000); // induláskor: ami elfogadott és még nincs fent (vagy változott), felkerül
   for (const b of document.querySelectorAll('[data-ugras]')) b.addEventListener('click', () => nezetValtas(b.dataset.ugras));
   // az app mindig a Kezdőlappal indul
@@ -579,25 +581,14 @@ function nezetek() {
 
 const kiir = (id, szoveg) => { const el = $(id); if (el) el.textContent = szoveg; };
 
-// ---- Lapozás csúsztatással: balra húzva a következő, jobbra húzva az előző fő fül (Kezdőlap · Ajánlatok · Naptár · Pénz · Több) ----
-// A belső oldalakon (az ajánlat szerkesztésének lépései, ügyfél-adatlap) nem lapoz; a Pénz és a Több aloldalairól a szomszéd fő fülre vált.
-// Nem lapoz, ha a húzás egy beviteli mezőn, oldalra görgethető elemen (szűrősáv, táblázat, előnézet), nyitott ablakban
-// vagy menüben indul, illetve a képernyő szélén (ott az iPhone saját vissza-mozdulata van).
-function huzasLapozas() {
+// ---- Naptár: a havi rácson oldalra húzva a következő / előző hónap ----
+// (A fő fülek közti csúsztatós lapozás megszűnt: a lebegő alsó menüsáv vált.)
+function naptarHuzas() {
   let kezd = null;
-  const tiltott = (el) => {
-    if (document.querySelector('.parbeszed-hatter')) return true;
-    if (el.closest('input, textarea, select, [contenteditable], .parbeszed-hatter, .szurok, .ny2-papir, .lenyilo-tartalom table')) return true;
-    for (let e = el; e && e !== document.body; e = e.parentElement) {
-      const st = getComputedStyle(e);
-      if (/(auto|scroll)/.test(st.overflowX) && e.scrollWidth > e.clientWidth + 4) return true;
-    }
-    return false;
-  };
   document.addEventListener('touchstart', (ev) => {
     const t = ev.touches[0];
-    kezd = ev.touches.length !== 1 || t.clientX < 24 || t.clientX > window.innerWidth - 24 || tiltott(ev.target)
-      ? null : { x: t.clientX, y: t.clientY, ido: Date.now(), naptar: Boolean(ev.target.closest('#naptar-nezet')) };
+    kezd = ev.touches.length === 1 && ev.target.closest('#naptar-nezet') && !document.querySelector('.parbeszed-hatter')
+      ? { x: t.clientX, y: t.clientY, ido: Date.now() } : null;
   }, { passive: true });
   document.addEventListener('touchend', (ev) => {
     if (!kezd) return;
@@ -605,22 +596,9 @@ function huzasLapozas() {
     const dx = t.clientX - kezd.x;
     const dy = t.clientY - kezd.y;
     const ido = Date.now() - kezd.ido;
-    const naptarRacs = kezd.naptar;
     kezd = null;
-    // határozott, főleg vízszintes húzás
     if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.5 || ido > 700) return;
-    // a Naptár rácsán a hónapot lapozza
-    if (naptarRacs) { document.querySelector(`#naptar-nezet [data-nn-lep="${dx < 0 ? 1 : -1}"]`)?.click(); return; }
-    const aktualis = NEZETEK.find((n) => !$(`nezet-${n}`).hidden) ?? 'kezdolap';
-    if (['projekt', 'anyag', 'ajanlat', 'adatlap'].includes(aktualis)) return;
-    const i = FO_FULEK.indexOf(NEZET_FUL[aktualis] ?? aktualis) + (dx < 0 ? 1 : -1);
-    if (i < 0 || i >= FO_FULEK.length) return;
-    const cel = fulNezete(FO_FULEK[i]);
-    nezetValtas(cel);
-    const nezet = $(`nezet-${cel}`);
-    nezet.classList.remove('be-jobbrol', 'be-balrol');
-    void nezet.offsetWidth; // az animáció újraindításához
-    nezet.classList.add(dx < 0 ? 'be-jobbrol' : 'be-balrol');
+    document.querySelector(`#naptar-nezet [data-nn-lep="${dx < 0 ? 1 : -1}"]`)?.click();
   }, { passive: true });
 }
 
@@ -5014,6 +4992,7 @@ function regiAjanlatSzerkeszto(r = null) {
 
 function megjelenitTeendok() {
   const kartya = $('teendok-kartya');
+  if (!kartya) return; // a duplázott Teendők kártya megszűnt (a teendők a Naptárnál / Kezdőlapon vannak)
   const lista = teendok(allapot.ajanlatok, maISO(), betoltMentett(TEENDO_REJTVE_KULCS) ?? {});
   kartya.hidden = !lista.length;
   if (!lista.length) { kartya.innerHTML = ''; return; }
@@ -6193,7 +6172,7 @@ function probaNezetAlkalmaz() {
   // az alsó menü első füle: Munkák (a Próba nézetben) / Kezdőlap
   const tab = document.querySelector('[data-tab="kezdolap"]');
   const szoveg = tab && [...tab.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
-  if (szoveg) szoveg.textContent = be ? 'Munkák' : 'Kezdőlap';
+  if (szoveg) szoveg.textContent = be ? 'Munkák' : 'Ma';
   if (document.body.dataset.nezet === 'kezdolap') kiir('oldal-cim', be ? 'Munkák' : OLDAL_CIMEK.kezdolap);
 }
 function munkakNezetFrissites(ma = maISO()) {
@@ -6372,14 +6351,11 @@ function szerszamAblak(id, utana) {
   document.body.append(hatter);
 }
 
-// „Naptárban”: a Kezdőlap naptárában kijelöli a napot, kinyitja a kártyát és odagörget.
+// „Naptárban”: a Naptár fülre vált, és ott kijelöli a napot.
 function kezdoNaptarNap(nap) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(nap)) return;
   naptarNezetAllapot = { ev: +nap.slice(0, 4), ho: +nap.slice(5, 7), valasztott: nap };
-  csukAllit('kezdo-naptar', false);
-  naptarNezetFrissites(false);
-  const lassu = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $('kezdo-naptar').scrollIntoView({ behavior: lassu ? 'auto' : 'smooth', block: 'start' });
+  nezetValtas('naptar');
 }
 
 // Kereső a Kezdőlapon: ajánlatok és feladatok egyszerre.

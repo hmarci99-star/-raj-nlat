@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Árajánlat</title>
-  <meta name="theme-color" content="#111111">
+  <meta name="theme-color" content="#F4F1EA">
   <script>
-    // A választott világosság (sötét / napfény / automatikus) már a betöltéskor, villanás nélkül.
-    try { localStorage.removeItem('arajanlat.tema'); const sz = localStorage.getItem('arajanlat.szin'); if (sz) document.documentElement.dataset.szin = sz; } catch {}
+    // A választott világosság (világos – alap / sötét / automatikus) már a betöltéskor, villanás nélkül.
+    // (A régi „Napfény” = 'vilagos' most az alap, ezért nem kell külön jelölni.)
+    try { localStorage.removeItem('arajanlat.tema'); const sz = localStorage.getItem('arajanlat.szin'); if (sz === 'vilagos') localStorage.removeItem('arajanlat.szin'); else if (sz) document.documentElement.dataset.szin = sz; } catch {}
   </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -15,42 +16,49 @@
   <style>
     /* Elrendezés: fent az összegek sávja, középen egyszerre egy lépés (nézet),
        telefonon lent a négy lépés fülei, széles képernyőn a fülek fent. */
-    /* ---- Színrendszer ----
-       Egy márkaszín, a narancs: fő gomb, aktív menüpont, lépésjelző, fejléc alatti vonal, kiválasztott (>0) elem (az árajánlatkészítés).
-       Másodlagos kék (--kek): az aktív munkák és a naptár kiemelése (Időpontok csempe, Következő munka, kivitelezés jelei, mai nap).
-       --kesz-zold: a kész pakolás.
-       Zöld csak a profit / bevétel / elfogadva–kész, piros csak a kiadás / lejárt / hiányzó adat.
-       Keretek helyett rétegek: háttér (--bg) → kártya (--card) → kezelőelem: gomb, mező, lista-elem (--elem). */
+    /* ---- Színrendszer: Vizuális Bento (lásd .claude/skills/ui-design-system) ----
+       Minden színnek fix szerepe van:
+       háttér meleg homokszürke · fehér kártyák · terrakotta (--accent): új ajánlat / fő gomb · mély palakék (--pala, --kek):
+       aktív / következő munka, kivitelezés · lágy égkék (--egkek): naptár / időpontok · mentazöld (--menta): kész / pakolás ·
+       sötét pala kapszula (--nav-bg): lebegő alsó menüsáv. Zöld szöveg csak profit / bevétel / elfogadva, piros csak kiadás / lejárt / hiány.
+       Rétegek: háttér (--bg) → kártya (--card) → kezelőelem: gomb, mező, lista-elem (--elem). */
     :root {
-      --bg: #111113; --card: #1A1A1E; --elem: #242429; --elem-hover: #2E2E34;
-      --text: #f2f2f2; --muted: #9A9AA2; --line: rgba(255,255,255,.06); --line-eros: rgba(255,255,255,.13);
-      --accent: #ff7a1a; --accent-soft: rgba(255,122,26,.15); --on-accent: #1a0d03;
-      --warn-bg: rgba(255,122,26,.12); --warn: #ffa260;
-      --error: #ff6b6b; --error-bg: rgba(255,107,107,.13); --ok: #4ade80; --ok-bg: rgba(74,222,128,.12);
-      --felmeres-szin: color-mix(in srgb, var(--accent) 45%, var(--elem));
-      --kek: #38BDF8; --kek-halvany: rgba(56,189,248,.15); --kek-keret: rgba(56,189,248,.35); --kek-gomb-keret: rgba(56,189,248,.4); --kesz-zold: #22C55E;
-      --radius: 14px; --nav-h: 48px;
-      color-scheme: dark;
-    }
-    /* Napfény: világos, erős kontrasztú (kint, napon is olvasható) – ugyanazok a rétegek, sötétebb narancs */
-    :root[data-szin="vilagos"] {
-      --bg: #ececec; --card: #ffffff; --elem: #e6e6e6; --elem-hover: #dcdcdc;
-      --text: #111111; --muted: #474747; --line: rgba(0,0,0,.08); --line-eros: rgba(0,0,0,.2);
-      --accent: #d4560a; --accent-soft: rgba(212,86,10,.12); --on-accent: #ffffff;
-      --warn-bg: rgba(212,86,10,.1); --warn: #9a3d05;
-      --error: #c62828; --error-bg: #fbe6e6; --ok: #15803d; --ok-bg: #e2f2e6;
-      --kek: #0369A1; --kek-halvany: rgba(3,105,161,.1); --kek-keret: rgba(3,105,161,.4); --kek-gomb-keret: rgba(3,105,161,.45); --kesz-zold: #15803d;
+      --bg: #F4F1EA; --card: #FFFFFF; --elem: #F3F0EA; --elem-hover: #E9E5DC;
+      --text: #182230; --muted: #64748B; --line: rgba(24,34,48,.06); --line-eros: rgba(24,34,48,.14);
+      --accent: #C85A28; --accent-hover: #B34D20; --accent-soft: rgba(200,90,40,.12); --on-accent: #FFFFFF;
+      --warn-bg: rgba(200,90,40,.1); --warn: #9A3F14;
+      --error: #B42318; --error-bg: #FDECEA; --ok: #047857; --ok-bg: rgba(116,227,176,.28);
+      --pala: #26354D; --pala-2: #CBD5E1; --egkek: #E1EFFA; --egkek-szoveg: #1B3A5C; --menta: #74E3B0; --menta-szoveg: #064E3B;
+      --nav-bg: #232D3F; --nav-akt: #E87A48; --nav-inakt: #94A3B8;
+      --felmeres-szin: var(--accent);
+      --kek: #26354D; --kek-halvany: #E1EFFA; --kek-keret: rgba(38,53,77,.28); --kek-gomb-keret: rgba(38,53,77,.35); --kesz-zold: #74E3B0;
+      --kartya-keret: 1px solid rgba(24,34,48,.06); --arnyek: 0 6px 20px rgba(24,34,48,.05);
+      --radius: 14px; --radius-nagy: 22px; --nav-h: 48px;
       color-scheme: light;
     }
-    @media (prefers-color-scheme: light) {
+    /* Sötét (Beállítások → Kinézet): a korábbi sötét téma, ugyanazokkal a szerepekkel */
+    :root[data-szin="sotet"] {
+      --bg: #111113; --card: #1A1A1E; --elem: #242429; --elem-hover: #2E2E34;
+      --text: #f2f2f2; --muted: #9A9AA2; --line: rgba(255,255,255,.06); --line-eros: rgba(255,255,255,.13);
+      --accent: #E87A48; --accent-hover: #F08C5E; --accent-soft: rgba(232,122,72,.16); --on-accent: #1a0d03;
+      --warn-bg: rgba(255,122,26,.12); --warn: #ffa260;
+      --error: #ff6b6b; --error-bg: rgba(255,107,107,.13); --ok: #4ade80; --ok-bg: rgba(74,222,128,.12);
+      --pala: #2B3B55; --egkek: #1B2A3D; --egkek-szoveg: #BFDBFE; --menta-szoveg: #064E3B; --nav-bg: #232D3F;
+      --kek: #7DB3E8; --kek-halvany: rgba(125,179,232,.15); --kek-keret: rgba(125,179,232,.35); --kek-gomb-keret: rgba(125,179,232,.4); --kesz-zold: #74E3B0;
+      --kartya-keret: 1px solid transparent; --arnyek: none;
+      color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
       :root[data-szin="auto"] {
-        --bg: #ececec; --card: #ffffff; --elem: #e6e6e6; --elem-hover: #dcdcdc;
-        --text: #111111; --muted: #474747; --line: rgba(0,0,0,.08); --line-eros: rgba(0,0,0,.2);
-        --accent: #d4560a; --accent-soft: rgba(212,86,10,.12); --on-accent: #ffffff;
-        --warn-bg: rgba(212,86,10,.1); --warn: #9a3d05;
-        --error: #c62828; --error-bg: #fbe6e6; --ok: #15803d; --ok-bg: #e2f2e6;
-        --kek: #0369A1; --kek-halvany: rgba(3,105,161,.1); --kek-keret: rgba(3,105,161,.4); --kek-gomb-keret: rgba(3,105,161,.45); --kesz-zold: #15803d;
-        color-scheme: light;
+        --bg: #111113; --card: #1A1A1E; --elem: #242429; --elem-hover: #2E2E34;
+        --text: #f2f2f2; --muted: #9A9AA2; --line: rgba(255,255,255,.06); --line-eros: rgba(255,255,255,.13);
+        --accent: #E87A48; --accent-hover: #F08C5E; --accent-soft: rgba(232,122,72,.16); --on-accent: #1a0d03;
+        --warn-bg: rgba(255,122,26,.12); --warn: #ffa260;
+        --error: #ff6b6b; --error-bg: rgba(255,107,107,.13); --ok: #4ade80; --ok-bg: rgba(74,222,128,.12);
+        --pala: #2B3B55; --egkek: #1B2A3D; --egkek-szoveg: #BFDBFE; --menta-szoveg: #064E3B; --nav-bg: #232D3F;
+        --kek: #7DB3E8; --kek-halvany: rgba(125,179,232,.15); --kek-keret: rgba(125,179,232,.35); --kek-gomb-keret: rgba(125,179,232,.4); --kesz-zold: #74E3B0;
+        --kartya-keret: 1px solid transparent; --arnyek: none;
+        color-scheme: dark;
       }
     }
     /* minden szám egy oszlopban áll (összegek, darabszámok, dátumok) */
@@ -1706,6 +1714,25 @@
     .mda-ossz { padding-top: 10px; border-top: 1px solid var(--line); font-size: 1rem; }
     .mda-kezi .kezi-munka { margin-bottom: 6px; }
     .mda-uj { justify-self: start; }
+    /* ---- Vizuális Bento: kártyák, lebegő kapszula menüsáv, profil ikon (lásd .claude/skills/ui-design-system) ---- */
+    body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .kartya { border-radius: var(--radius-nagy); border: var(--kartya-keret); box-shadow: var(--arnyek); }
+    .kartya.belso { border: 1px dashed var(--line-eros); }
+    .felso { background: var(--bg); border-bottom: 1px solid var(--line); }
+    .felso h1 { font-weight: 700; }
+    .profil-gomb { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; background: var(--card); border: var(--kartya-keret); box-shadow: var(--arnyek); color: var(--text); }
+    .kereses-gomb:not([hidden]) ~ .profil-gomb, .kereses-gomb:not([hidden]) + .kereses-gomb ~ .profil-gomb { margin-left: 0; }
+    .profil-gomb[aria-current="page"] { background: var(--pala); color: #fff; }
+    /* lebegő sötét pala kapszula: 16 px-re a szélektől, 64 px magas */
+    .also-menu { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); height: 64px; padding: 6px;
+      border: 0; border-radius: 999px; background: var(--nav-bg); box-shadow: 0 10px 30px rgba(24,34,48,.25); }
+    body.osszegek-nelkul { --nav-h: 84px; } /* a tartalom alja: 64 px sáv + 16 px rés + tartalék → min. 100 px görgetési tér */
+    body.osszegek-nelkul main { padding-bottom: 24px; }
+    .also-menu button { height: 52px; border-radius: 999px; color: var(--nav-inakt); font-size: .7rem; }
+    .also-menu button[aria-current="page"], .also-menu button[aria-expanded="true"] { color: var(--nav-akt); }
+    .also-menu button[aria-current="page"] .tab-ikon { background: rgba(232,122,72,.16); }
+    .also-menu .tab-ikon { height: 26px; }
+    .also-menu .jelveny { top: 2px; }
     @media print {
       :root { color-scheme: light; }
       body { background: #fff; color: #000; font-size: 10pt; }
@@ -1758,6 +1785,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
     <button type="button" class="menu-gomb kereses-gomb" id="felvetel-gomb" data-regi-uj aria-label="Ajánlat felvétele (kész ajánlat PDF-ből vagy kézzel)" title="Ajánlat felvétele" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="menu-gomb profil-gomb" id="profil-gomb" data-tab="profil" aria-label="Profil és beállítások" title="Profil és beállítások">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></button>
     <button type="button" class="menu-gomb haz-gomb" id="haz-gomb" aria-label="Szerkesztés bezárása" title="Bezárás (a munka mentve marad)" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
@@ -1777,10 +1806,10 @@
   </dl>
 </div>
 <nav class="also-menu" id="also-menu" aria-label="Fő menü">
-  <button type="button" data-tab="kezdolap"><span class="tab-ikon" data-tab-ikon="haz"></span>Kezdőlap</button>
+  <button type="button" data-tab="kezdolap"><span class="tab-ikon" data-tab-ikon="haz"></span>Ma</button>
   <button type="button" data-tab="ajanlatok"><span class="tab-ikon" data-tab-ikon="aktataska"></span>Ajánlatok<span class="jelveny" data-jelveny-masol="jelveny-ajanlatok"></span></button>
+  <button type="button" data-tab="naptar"><span class="tab-ikon" data-tab-ikon="naptar"></span>Naptár</button>
   <button type="button" data-tab="penz"><span class="tab-ikon" data-tab-ikon="vegosszeg"></span>Pénz<span class="jelveny" data-jelveny-masol="jelveny-tartozasok"></span></button>
-  <button type="button" data-tab="tobb"><span class="tab-ikon tab-tobb" aria-hidden="true"><i></i><i></i><i></i></span>Több</button>
 </nav>
 
 <!-- a jelvények forrásai: az alsó menüsor és a Pénz fülek a data-jelveny-masol szerint ezeket másolják -->
@@ -1797,6 +1826,12 @@
       <button type="button" class="kicsi" id="mentes-drive-sav" hidden>Mentés Drive-ra</button>
       <button type="button" class="mentes-x" id="mentes-kesobb" aria-label="Később" title="Később">×</button></span>
   </div>
+  <!-- Naptár (fő fül): havi rács színkódolt jelekkel, alatta a kijelölt nap listája -->
+  <div class="nezet" id="nezet-naptar" hidden>
+    <h2 class="vh">Naptár</h2>
+    <section class="kartya naptar-nezet" id="naptar-nezet"></section>
+    <section class="kartya" id="naptar-nap"></section>
+  </div>
   <!-- Kezdőlap -->
   <div class="nezet" id="nezet-kezdolap" hidden>
     <div class="kezdo-kereses" id="kezdo-kereses-doboz" hidden>
@@ -1807,7 +1842,7 @@
     <!-- Próba nézet (Beállítások → Kinézet): Munkák / Naptár és teendők -->
     <div class="proba-valto" id="proba-valto" role="tablist" aria-label="Kezdőlap nézet" hidden>
       <button type="button" role="tab" data-proba-ful="munkak" aria-selected="true" aria-controls="munkak-nezet">Munkák</button>
-      <button type="button" role="tab" data-proba-ful="naptar" aria-selected="false">Naptár és teendők</button>
+      <button type="button" role="tab" data-proba-ful="naptar" aria-selected="false">Teendők</button>
     </div>
     <div id="munkak-nezet" hidden></div>
     <div class="kezdo-fej"><b id="kezdo-datum"></b><span class="muted" id="kezdo-het"></span></div>
@@ -1815,11 +1850,6 @@
     <div class="kezdo-racs kezdo-ket-csempe" id="kezdo-racs"></div>
     <div class="info-doboz gszinkron-sav" id="gszinkron-sav" hidden></div>
     <div id="kezdo-tartozas-fent"></div>
-    <section class="kartya kezdo-kartya kezdo-naptar" id="kezdo-naptar" data-csuk="kezdo-naptar" aria-label="Naptár">
-      <div class="kezdo-ma-fej csuk-fej"><h3>Naptár</h3></div>
-      <div id="kezdo-naptar-test"><section class="kartya naptar-nezet" id="naptar-nezet"></section>
-        <section class="kartya" id="naptar-nap"></section></div>
-    </section>
     <section class="kartya kezdo-kartya" id="kezdo-ma" data-csuk="kezdo-ma">
       <div class="kezdo-ma-fej"><h3>Teendők</h3><button type="button" class="plusz-gomb" id="gyors-nyit" aria-label="Új feladat" aria-expanded="false" aria-controls="gyors-feladat" data-ikon="plusz"></button></div>
       <form class="gyors-feladat" id="gyors-feladat" autocomplete="off" hidden>
@@ -2177,7 +2207,6 @@
   <!-- 5. Ajánlatok -->
   <div class="nezet" id="nezet-ajanlatok" hidden>
     <h2 class="vh">Ajánlatok</h2>
-    <section class="kartya teendok-kartya" id="teendok-kartya" hidden></section>
     <div class="szurok" id="ajanlat-szurok" role="group" aria-label="Szűrés állapot szerint"></div>
     <label class="ajanlat-kereses" id="ajanlat-kereses-sor" hidden><span class="vh">Keresés az ajánlatok között</span>
       <input type="search" id="ajanlat-kereses" placeholder="Keresés: név, cím, ajánlatszám" autocomplete="off"></label>
@@ -2372,10 +2401,10 @@
     </section>
     <section class="kartya szakasz" data-szakasz="kinezet">
       <h2 data-ikon="szikra">Kinézet</h2>
-      <p class="megj" style="margin:0 0 8px">Sötét az alap. Kint, napfényben a <strong>Napfény</strong> (világos, erős kontrasztú) a legjobban olvasható; az <strong>Automatikus</strong> a telefon beállítását követi.</p>
+      <p class="megj" style="margin:0 0 8px">A <strong>Világos</strong> (meleg homokszürke háttér, fehér kártyák) az alap, napon is jól olvasható. A <strong>Sötét</strong> a korábbi sötét téma; az <strong>Automatikus</strong> a telefon beállítását követi.</p>
       <div class="tema-valaszto szin-valaszto" role="group" aria-label="Világosság">
+        <button type="button" class="tema-gomb" data-szin-valaszt="vilagos">Világos</button>
         <button type="button" class="tema-gomb" data-szin-valaszt="sotet">Sötét</button>
-        <button type="button" class="tema-gomb" data-szin-valaszt="vilagos">Napfény (világos)</button>
         <button type="button" class="tema-gomb" data-szin-valaszt="auto">Automatikus</button>
       </div>
       <label class="check proba-kapcsolo" style="margin-top:14px"><input type="checkbox" id="proba-nezet-be"><span><b>Próba nézet: munkaközpontú Kezdőlap</b></span></label>
@@ -2384,19 +2413,21 @@
     </div>
     <script>
       (() => {
-        // Világosság (Beállítások → Kinézet): sötét (alap) / napfény (világos) / automatikus (a telefon beállítása szerint)
+        // Világosság (Beállítások → Kinézet): világos (Bento, alap) / sötét / automatikus (a telefon beállítása szerint)
         const szinBeallit = (sz) => {
-          if (sz === 'sotet') delete document.documentElement.dataset.szin; else document.documentElement.dataset.szin = sz;
-          try { if (sz === 'sotet') localStorage.removeItem('arajanlat.szin'); else localStorage.setItem('arajanlat.szin', sz); } catch {}
+          if (sz === 'vilagos') delete document.documentElement.dataset.szin; else document.documentElement.dataset.szin = sz;
+          try { if (sz === 'vilagos') localStorage.removeItem('arajanlat.szin'); else localStorage.setItem('arajanlat.szin', sz); } catch {}
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#F4F1EA';
           document.querySelectorAll('[data-szin-valaszt]').forEach((g) => g.setAttribute('aria-pressed', String(g.dataset.szinValaszt === sz)));
         };
         document.querySelectorAll('[data-szin-valaszt]').forEach((g) => g.addEventListener('click', () => szinBeallit(g.dataset.szinValaszt)));
-        szinBeallit(document.documentElement.dataset.szin || 'sotet');
+        szinBeallit(document.documentElement.dataset.szin || 'vilagos');
       })();
     </script>
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1fa0a0ec2a"></script>
+<script type="module" src="dist/app.js?v=1251086691"></script>
 </body>
 </html>
