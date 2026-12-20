@@ -326,13 +326,13 @@ export function megszolitas(nev, mod = 'magazo') {
   return n ? `Tisztelt ${n}!` : 'Tisztelt Megrendelő!';
 }
 
-const ALAP_GARANCIA = 'Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
+const ALAP_GARANCIA = 'Az elvégzett szerelési munkára 12 hónap (1 év) kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
 const ALAP_NEM_TARTALMAZ = 'A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás.';
 // B2B (céges) ajánlat alapértelmezett feltételei – ha a vállalkozó saját szöveget adott meg, az az erősebb
 // Csak munkadíjas ajánlat: a Feltételek között az anyagról.
 export const CSAK_MUNKADIJ = 'Az ajánlat kizárólag a munkadíjat tartalmazza; a beépítendő anyagot a megrendelő biztosítja.';
 export const B2B_FIZETES = 'Szerződött B2B partnerek részére 8–15 napos banki átutalás, tételes gépészeti munkalap és fényképes teljesítésigazolás alapján; eseti céges megbízás esetén átadáskor azonnali átutalás.';
-export const B2B_GARANCIA = 'Az elvégzett gépészeti szerelési munkára 12–24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
+export const B2B_GARANCIA = 'Az elvégzett gépészeti szerelési munkára 12 hónap (1 év) kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
 export const B2B_ANYAG = 'Kiterjedt nagykereskedelmi partnerkapcsolat révén kedvezményes épületgépészeti anyagbeszerzés (+10% kezelési költséggel), vagy a megbízó által biztosított anyagok beépítése.';
 const ALAP_ANYAG = 'A beépülő anyagot a nagykereskedelmi partneremtől biztosítom, a helyszínre szállítva.';
 

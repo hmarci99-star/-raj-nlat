@@ -148,7 +148,7 @@ test('lakossági PDF: nincs ügyfél-adószám és nincs B2B feltétel', () => {
     assert.ok(!h.includes(B2B_FIZETES));
     assert.ok(!h.includes(B2B_GARANCIA));
     assert.ok(!h.includes(B2B_ANYAG));
-    assert.match(h, /24 hónap kivitelezői garanciát/);
+    assert.match(h, /12 hónap \(1 év\) kivitelezői garanciát/);
   }
 });
 

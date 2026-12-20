@@ -1345,12 +1345,6 @@
     input.ar.becsult { color: var(--muted); font-style: italic; }
     .ar-forras { display: block; margin-top: 2px; font-size: .68rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; color: var(--muted); }
     .ar-forras.friss { color: var(--ok); }
-    .kuldes-ellenorzes { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 8px); z-index: 5; display: grid; gap: 6px;
-      padding: 10px 12px; border-radius: var(--radius); background: var(--elem); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
-    .ke-sor { display: flex; align-items: center; gap: 10px; font-size: .88rem; }
-    .ke-sor > span { flex: 1; min-width: 0; padding-left: 10px; border-left: 3px solid var(--accent); }
-    .ke-sor.sulyos > span { border-left-color: var(--error); }
-    .ke-sor button { flex: none; }
     /* ---- 3. fázis: Kezdőlap ---- */
     /* ---- Letisztult kétcsempés Kezdőlap ----
        Felül két csempe egymás mellett (Árajánlatkészítés · Időpontok és munkák), alattuk a Folytatás sáv
@@ -1443,7 +1437,6 @@
     .us-gombok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .ugyfel-tipus, .anyag-mod { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
     .parbeszed .anyag-mod { margin-bottom: 4px; }
-    .ao-mod .anyag-mod { margin-bottom: 4px; }
     /* Csak munkadíjas ajánlatnál az Anyag lépés kihagyható: halványan */
     .lepesjelzo [data-lepes].kihagyva:not([aria-current]) { opacity: .45; }
     .ugyfel-tipus button { min-height: 40px; font-weight: 700; }
@@ -1906,7 +1899,9 @@
     .bp-zona { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
     .bp-hit { fill: transparent; stroke: transparent; }
     .bp-rajz * { fill: none; stroke: color-mix(in srgb, var(--kek) 60%, var(--muted)); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .15s; }
-    .bp-zona:hover .bp-rajz *, .bp-zona:focus-visible .bp-rajz * { stroke: var(--kek); }
+    /* érintőképernyőn a :hover a koppintás után „beragad”: csak egérrel világítson ki (0 db-os tárgy ne maradjon kék) */
+    @media (hover: hover) { .bp-zona:hover .bp-rajz * { stroke: var(--kek); } }
+    .bp-zona:focus-visible .bp-rajz * { stroke: var(--kek); }
     .bp-zona:focus-visible .bp-hit { stroke: var(--kek); stroke-dasharray: 4 4; }
     .bp-zona.van .bp-rajz * { stroke: #38BDF8; stroke-width: 2.4; filter: drop-shadow(0 0 4px rgba(56,189,248,.75)); }
     .bp-zona.van .bp-hit { fill: rgba(56,189,248,.07); }
@@ -2131,6 +2126,80 @@
       .uveg .uv-valaszto-vonal::before, .uveg .uv-valaszto-vonal::after { background: rgba(255,255,255,.12); }
       .uveg .uv-link { color: #38BDF8; }
     }
+    /* ---- Új ajánlat (1–3. lépés): fejléc, rács, 3. lépés fülei ---- */
+    /* a fejlécben a cím balra, a × bezárás a jobb szélen */
+    .felso:is([data-nezet="projekt"], [data-nezet="anyag"], [data-nezet="ajanlat"]) .felso-belso { justify-content: space-between; }
+    .felso:is([data-nezet="projekt"], [data-nezet="anyag"], [data-nezet="ajanlat"]) .cim-blokk { flex: 1; }
+    /* a lépések fejléce tömör: alatta görgetve nem látszik át félbevágott szöveg */
+    .felso:is([data-nezet="projekt"], [data-nezet="anyag"], [data-nezet="ajanlat"]) { background: var(--bg); }
+    #nezet-anyag > .nezet-leiras { margin-top: 4px; }
+    /* páratlan csempe a 2 oszlopos rácsban: teljes szélesség, nem marad mellette üres hely */
+    .szakasz-racs .racs-arva { grid-column: 1 / -1; }
+    /* a Munkadíj kártyán belül a kézi munkadíj sorok */
+    .kezi-munkadij { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .kezi-munkadij h3 { margin: 0 0 6px; font-size: .95rem; text-transform: none; letter-spacing: 0; }
+    .kezi-munkadij h3 .muted { font-weight: 400; font-size: .85rem; }
+    .szakasz.csukva .kezi-munkadij { display: none; }
+    /* 3. lépés: PDF-központú nézet – felül 3 matt kapszula (Belső / Beállítás / Szöveg), középen a PDF */
+    .ao-gyors { display: flex; gap: 8px; }
+    .ao-gyors-gomb { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 8px; border-radius: 999px; background: var(--elem); color: var(--text);
+      border: 1px solid var(--line-eros); font: inherit; font-size: .86rem; font-weight: 700; white-space: nowrap; }
+    .ao-pdf { padding-bottom: 28px; min-width: 0; }
+    .ao-pdf .ny2-papir { margin: 0 auto; border-radius: 18px; padding: 20px 18px; box-shadow: 0 8px 32px rgba(0,0,0,.28); }
+    .ao-pdf .szerk-gombok { margin-top: 10px; }
+    .ao-pdf .szerk-gombok[hidden] { display: none; }
+    body[data-nezet="ajanlat"] .osszegek > div:first-child { display: none; } /* a munkadíj a Belső fiókban */
+    /* alulról felúszó fiókok (bottom sheet) */
+    .ao-fiok-hatter { position: fixed; inset: 0; z-index: 45; background: rgba(3,6,14,.55); }
+    .ao-fiok-hatter[hidden], .ao-fiok[hidden] { display: none; }
+    .ao-fiok { position: fixed; left: 0; right: 0; bottom: 0; z-index: 46; /* a párbeszédablakok (50) fölötte nyílnak */ display: flex; flex-direction: column; width: 100%; max-width: 760px; box-sizing: border-box;
+      max-height: 88vh; max-height: 88dvh; margin: 0 auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      border-radius: 24px 24px 0 0; background: var(--card); color: var(--text); box-shadow: 0 -10px 40px rgba(0,0,0,.35); animation: bp-fel .22s ease-out; }
+    @media (prefers-reduced-motion: reduce) { .ao-fiok { animation: none; } }
+    .ao-fiok-fogo { flex: none; width: 44px; height: 5px; margin: 0 auto 10px; border-radius: 999px; background: var(--line-eros); }
+    .ao-fiok-fej { flex: none; display: flex; align-items: flex-start; gap: 10px; }
+    .ao-fiok-fej > div { flex: 1; min-width: 0; }
+    .ao-fiok-fej h2 { margin: 0; font-size: 1.2rem; text-transform: none; letter-spacing: 0; color: var(--text); }
+    .ao-fiok-fej p { margin: 2px 0 0; font-size: .85rem; }
+    .ao-fiok-zar { flex: none; display: grid; place-items: center; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%;
+      background: var(--elem); color: var(--text); border: 1px solid var(--line-eros); font-size: 1.4rem; line-height: 1; }
+    .ao-fiok-tartalom { display: grid; gap: 12px; align-content: start; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 2px 4px; }
+    .ao-fiok .szakasz-racs { grid-template-columns: minmax(0, 1fr); }
+    .ao-fiok .ao-ugyfel, .ao-fiok .ao-szamok { margin: 0; }
+    body.fiok-nyitva { overflow: hidden; }
+    /* Belső: kiemelt nettó profit, alatta Ft / nap kapszula, 2×2 rács */
+    .ao-profit-kartya { display: grid; justify-items: start; gap: 4px; padding: 14px 16px; border-radius: 18px;
+      background: var(--accent-mint-soft, rgba(16,185,129,.12)); border: 1px solid rgba(16,185,129,.35); }
+    .ao-profit-cim { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    #ao-profit { font-size: 2rem; line-height: 1.1; color: #047857; font-variant-numeric: tabular-nums; }
+    .ao-pmn-kapszula { display: inline-flex; gap: 4px; align-items: baseline; padding: 3px 10px; border-radius: 999px; font-size: .82rem;
+      background: rgba(16,185,129,.16); color: #047857; font-weight: 600; }
+    .ao-pmn-kapszula b { font-size: .9rem; }
+    .ao-racs-dinamikus { display: contents; }
+    .ao-racs-dinamikus > div { background: var(--elem); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+    .ao-racs-dinamikus dt { font-size: .74rem; color: var(--muted); }
+    .ao-racs-dinamikus dd { margin: 0; font-weight: 800; font-size: 1.02rem; }
+    .ao-racs-dinamikus dd small { font-weight: 500; color: var(--muted); font-size: .78rem; }
+    .ao-racs-dinamikus > .ao-szerk { box-shadow: inset 0 0 0 1px var(--line-eros); }
+    .ao-racs .ao-nap-mezo span { font-size: .74rem; color: var(--muted); }
+    .ao-fiok .ao-ugyfel-fej { flex-wrap: wrap; }
+    .ao-fiok .ao-ugyfel-fej > div { flex: 1 1 100%; }
+    .ao-racs .ao-nap-mezo { background: var(--elem); border-radius: 10px; padding: 8px 10px; min-width: 0; box-shadow: inset 0 0 0 1px var(--line-eros); }
+    .ao-racs .ao-nap-mezo input { min-height: 0; padding: 2px 0; border: 0; background: transparent !important; font-weight: 800; font-size: 1.02rem; box-shadow: none !important; }
+    .ao-belso-reszlet .szakasz-racs { margin-top: 10px; }
+    .ao-modulok > summary .muted { font-weight: 400; }
+    .ao-szoveg textarea { min-height: 96px; }
+    @media screen {
+      .uveg .felso:is([data-nezet="projekt"], [data-nezet="anyag"], [data-nezet="ajanlat"]) { background: #080D1A; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      /* az alsó MUNKA / ÖSSZ. / PDF sáv tömör: a görgetett előnézet nem üt át alatta */
+      .uveg .also-osszeg { background: #0B1121; -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 30; }
+      .uveg .ao-gyors-gomb { background: rgba(255,255,255,.06); color: #E2E8F0; border: 1px solid var(--glass-border); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+      .uveg .ao-fiok-hatter { background: rgba(3,6,14,.6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+      .uveg .ao-fiok { background: rgba(13,19,35,.9); border: 1px solid rgba(255,255,255,.1); border-bottom: 0; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+      .uveg .ao-fiok-zar { background: rgba(255,255,255,.06); color: #E2E8F0; border-color: var(--glass-border); }
+      .uveg #ao-profit, .uveg .ao-pmn-kapszula { color: #34D399; }
+    }
+    .also-osszeg { z-index: 30; }
     /* Pénz áttekintés (mintaterv): 3 csempe, havi előrejelzés, elosztás */
     .lathatatlan { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .fej-ev { flex: none; margin-left: auto; }
@@ -2368,7 +2437,7 @@
       <div class="bp-rajz-hely"></div>
       <p class="megj bp-tipp">Koppints egy tárgyra: alulról felúszik a hozzá tartozó tételek listája.</p>
       <button type="button" class="bp-egyeb" data-bp-egyeb>+ Egyéb tétel / keresés</button>
-      <button type="button" class="link-gomb bp-lista-gomb" data-bp-lista aria-expanded="false">Teljes tétellista (minden tétel)</button>
+      <button type="button" class="link-gomb bp-lista-gomb" data-bp-lista aria-expanded="false">Teljes tétellista mutatása</button>
     </section>
     <div class="szakasz-racs">
     <form id="projekt" class="nezet">
@@ -2444,16 +2513,16 @@
         <p class="megj">Céges ajánlatnál az óradíjak, az SLA kiszállás és a karbantartási csomagok. A +10% az anyag bolti összegére jön rá.</p>
       </section>
     </form>
-    <section class="kartya szakasz" data-szakasz="kezi" id="kezi-munkadij">
-      <h2 data-ikon="cimke">Kézi munkadíj <span class="muted">ennél az ajánlatnál</span></h2>
-      <p class="megj" style="margin-top:0">Ha egy munkát nem csempékkel, hanem egy összeggel adsz meg (pl. egy korábban elfogadott ajánlatból).</p>
-      <div id="kezi-munkadij-sorok"></div>
-      <div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="kezi-munka-uj" data-ikon="plusz">Munkadíj sor</button></div>
-    </section>
-
     <section class="kartya szakasz" data-szakasz="munkadij">
       <h2 data-ikon="kalapacs">Munkadíj</h2>
       <div id="eredmeny"><p class="muted">Betöltés…</p></div>
+      <!-- kézi munkadíj sorok: egy összeggel megadott munka (korábban külön kártya volt) -->
+      <div class="kezi-munkadij" id="kezi-munkadij">
+        <h3>Kézi munkadíj <span class="muted">ennél az ajánlatnál</span></h3>
+        <p class="megj" style="margin-top:0">Ha egy munkát nem csempékkel, hanem egy összeggel adsz meg (pl. egy korábban elfogadott ajánlatból).</p>
+        <div id="kezi-munkadij-sorok"></div>
+        <div class="actions kicsi-gombok"><button type="button" class="kicsi button" id="kezi-munka-uj" data-ikon="plusz">Munkadíj sor</button></div>
+      </div>
     </section>
     </div>
   </div>
@@ -2463,8 +2532,8 @@
     <h2 class="nezet-cim">Anyag és árak</h2>
     <p class="nezet-leiras">Az anyaglistát elküldöd a boltnak, a válaszát (PDF) lent töltöd fel – az árak a listához kerülnek.</p>
     <div class="info-doboz ures-utmutato" id="anyag-ures" hidden>
-      <p><strong>Az anyaglista még üres.</strong> Magától elkészül a Projekt alapján: add meg a kiállásokat, szerelvényeket, fűtést. Ha csak egy-két tétel kell, vedd fel plusz tételként, vagy töltsd fel lent a bolt PDF-jét: a tételei plusz tételként kerülnek be.</p>
-      <button type="button" class="kicsi" data-ugras="projekt">Projekt megadása ›</button>
+      <p><strong>Az anyaglista még üres.</strong> A Projekt tételeiből magától elkészül, vagy tölts fel lent egy bolti PDF-et.</p>
+      <button type="button" class="kicsi" data-ugras="projekt">Projekt megadása →</button>
     </div>
     <div class="szakasz-racs">
     <section class="kartya szakasz racs-szeles" data-szakasz="anyaglista">
@@ -2560,52 +2629,73 @@
   <!-- 4. Ajánlat -->
   <div class="nezet" id="nezet-ajanlat" hidden>
     <h2 class="nezet-cim">Ajánlat</h2>
-    <div class="ajanlat-allapot-sor" id="ajanlat-allapot" hidden></div>
-    <section class="kartya ao-ugyfel" id="ao-ugyfel" aria-label="Ügyfél és munka"></section>
-    <section class="kartya ao-szamok" id="ao-szamok" aria-labelledby="ao-szamok-cim">
-      <div class="ao-fej"><h3 id="ao-szamok-cim" data-ikon="lakat">Belső számok</h3><span class="muted">csak neked</span></div>
-      <dl class="ao-racs" id="ao-szamok-lista"></dl>
-      <div class="ao-nap">
-        <label class="ao-nap-mezo"><span>Becsült munkanap</span><input form="adatok" name="ajanlat.becsultNap" inputmode="decimal" autocomplete="off" placeholder="pl. 3"></label>
-        <div class="ao-pmn"><span>Profit / munkanap</span><b id="ao-pmn">–</b></div>
-      </div>
-      <p class="megj megj-marad ao-nap-tipp" id="ao-nap-tipp"></p>
-      <button type="button" class="link-gomb ao-tovabb" data-ao-nyit="belso">Belső összesítő, anyag tételesen ›</button>
+    <!-- 3. lépés: PDF-központú nézet. Felül 3 gyorsgomb, középen a PDF előnézet; a többi alulról felúszó fiókokban. -->
+    <div class="ao-gyors" role="group" aria-label="Az ajánlat további részei">
+      <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="belso" aria-haspopup="dialog">Belső 🔒</button>
+      <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="beallitas" aria-haspopup="dialog">Beállítás ⚙️</button>
+      <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="szoveg" aria-haspopup="dialog">Szöveg ✎</button>
+    </div>
+    <div class="ao-pdf" id="ugyfel-elonezet"></div>
+    <button type="button" id="ajanlat-kesz" data-ikon="level" hidden>Kész: PDF és küldés</button>
+
+    <div class="ao-fiok-hatter" id="ao-fiok-hatter" hidden></div>
+    <!-- Belső 🔒: profit, árrés, munkanap – csak neked -->
+    <section class="ao-fiok" id="ao-fiok-belso" data-ao-fiok="belso" role="dialog" aria-modal="true" aria-labelledby="ao-fiok-belso-cim" hidden>
+      <div class="ao-fiok-fogo" aria-hidden="true"></div>
+      <div class="ao-fiok-fej"><div><h2 id="ao-fiok-belso-cim">Belső kalkuláció</h2><p class="muted">Csak neked látható · Az ügyfél nem látja</p></div>
+        <button type="button" class="ao-fiok-zar" data-ao-fiok-zar aria-label="Bezárás">×</button></div>
+      <div class="ao-fiok-tartalom">
+        <section class="ao-szamok" id="ao-szamok" aria-label="Belső számok">
+          <div class="ao-profit-kartya"><span class="ao-profit-cim">Nettó profit</span><b id="ao-profit">–</b><span class="ao-pmn-kapszula"><b id="ao-pmn">–</b> / nap</span></div>
+          <div class="ao-racs"><div class="ao-racs-dinamikus" id="ao-szamok-lista"></div>
+            <label class="ao-nap-mezo"><span>Munkanap</span><input form="adatok" name="ajanlat.becsultNap" inputmode="decimal" autocomplete="off" placeholder="pl. 3"></label></div>
+          <p class="megj megj-marad ao-nap-tipp" id="ao-nap-tipp"></p>
+        </section>
+        <details class="reszlet doboz-reszlet ao-belso-reszlet" id="ao-belso-reszlet">
+          <summary>Anyaglista tételes elszámolás ›</summary>
+          <div class="szakasz-racs">
+    <section class="kartya belso szakasz racs-szeles" data-szakasz="belso" data-mindig-nyitva>
+      <h2 data-ikon="lakat">Belső összesítő <span class="muted">csak neked</span></h2>
+      <div id="belso"></div>
+      <div class="actions"><button type="button" id="pdf-belso" class="button" data-ikon="letolt">Belső összesítő PDF</button></div>
     </section>
-    <div class="szakasz-racs">
-    <section class="kartya szakasz racs-szeles" data-szakasz="ugyfelajanlat" data-mindig-nyitva>
-      <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
-      <div class="ao-mod">
-        <div class="szegmens anyag-mod" role="group" aria-label="Mit tartalmaz az ajánlat"><button type="button" data-anyag-mod="anyaggal" aria-pressed="true">Anyaggal együtt</button><button type="button" data-anyag-mod="munkadij" aria-pressed="false">Csak munkadíj</button></div>
-        <div class="szegmens" role="group" aria-label="Az ajánlat formája"><button type="button" data-ao-mod="csomag" aria-pressed="false">Csomagáras</button><button type="button" data-ao-mod="teteles" aria-pressed="false">Tételes</button></div>
-        <p class="megj megj-marad" id="ao-mod-leiras"></p>
+          </div>
+        </details>
       </div>
-      <input type="hidden" form="adatok" name="ajanlat.munkaLeiras">
-      <input type="hidden" form="adatok" name="ajanlat.modulok">
-      <input type="hidden" form="adatok" name="ajanlat.menetBurkolas">
-      <div id="modul-valaszto"></div>
-      <div id="munka-javaslat"></div>
-      <div id="ugyfel"></div>
-      <details class="reszlet doboz-reszlet kinezet-reszlet" id="kinezet-reszlet">
-        <summary>Kinézet és felépítés <span class="muted" id="kinezet-osszegzes"></span></summary>
-        <div class="kinezet-valaszto">
-          <input type="hidden" form="adatok" name="vallalkozo.pdfSzin" id="pdf-szin">
-          <label class="mezo"><span>Felépítés</span><select form="adatok" name="vallalkozo.pdfFelepites" id="pdf-felepites"></select></label>
-          <div><span class="muted" style="font-size:.85rem">Szín</span><div class="szin-gombok" id="szin-gombok"></div></div>
-          <p class="megj" style="margin:0">Minden ajánlatra érvényes. Az előnézet és a PDF azonnal követi.</p>
-        </div>
-      </details>
-      <div id="ugyfel-elonezet"></div>
-      <button type="button" id="ajanlat-kesz" data-ikon="level" hidden>Kész: PDF és küldés</button>
-      <details class="reszlet doboz-reszlet tovabbi-lehetosegek">
-        <summary>További lehetőségek</summary>
-        <div class="actions">
-          <button type="button" class="button" id="pdf-ugyfel" data-ikon="letolt">Csak a PDF letöltése</button>
-          <a id="email-ugyfel" class="button" href="#" data-ikon="level">E-mail írása (PDF nélkül)</a>
-        </div>
-        <p class="megj" id="email-ugyfel-tipp">Az e-mailhez a PDF-et a levélben a csatolás (gemkapocs) gombbal add hozzá.</p>
-      </details>
     </section>
+    <!-- Beállítás ⚙️: állapot, csomagáras / tételes, modulok, ügyféladatok -->
+    <section class="ao-fiok" id="ao-fiok-beallitas" data-ao-fiok="beallitas" role="dialog" aria-modal="true" aria-labelledby="ao-fiok-beallitas-cim" hidden>
+      <div class="ao-fiok-fogo" aria-hidden="true"></div>
+      <div class="ao-fiok-fej"><div><h2 id="ao-fiok-beallitas-cim">Beállítás</h2><p class="muted">Az ajánlat formája, modulok, ügyféladatok</p></div>
+        <button type="button" class="ao-fiok-zar" data-ao-fiok-zar aria-label="Bezárás">×</button></div>
+      <div class="ao-fiok-tartalom">
+        <div class="ajanlat-allapot-sor" id="ajanlat-allapot" hidden></div>
+        <section class="kartya ao-ugyfel" id="ao-ugyfel" aria-label="Ügyfél és munka"></section>
+        <div class="szakasz-racs">
+        <section class="kartya szakasz racs-szeles" data-szakasz="ugyfelajanlat" data-mindig-nyitva>
+          <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
+          <div class="ao-mod">
+            <div class="szegmens" role="group" aria-label="Az ajánlat formája"><button type="button" data-ao-mod="csomag" aria-pressed="false">Csomagáras</button><button type="button" data-ao-mod="teteles" aria-pressed="false">Tételes</button></div>
+            <p class="megj megj-marad" id="ao-mod-leiras"></p>
+          </div>
+          <input type="hidden" form="adatok" name="ajanlat.munkaLeiras">
+          <input type="hidden" form="adatok" name="ajanlat.modulok">
+          <input type="hidden" form="adatok" name="ajanlat.menetBurkolas">
+          <details class="reszlet doboz-reszlet ao-modulok" id="ao-modulok">
+            <summary>+ Szöveges modulok <span class="muted" id="ao-modulok-db"></span></summary>
+            <div id="modul-valaszto"></div>
+            <div id="munka-javaslat"></div>
+          </details>
+          <div id="ugyfel"></div>
+          <details class="reszlet doboz-reszlet tovabbi-lehetosegek">
+            <summary>További lehetőségek</summary>
+            <div class="actions">
+              <button type="button" class="button" id="pdf-ugyfel" data-ikon="letolt">Csak a PDF letöltése</button>
+              <a id="email-ugyfel" class="button" href="#" data-ikon="level">E-mail írása (PDF nélkül)</a>
+            </div>
+            <p class="megj" id="email-ugyfel-tipp">Az e-mailhez a PDF-et a levélben a csatolás (gemkapocs) gombbal add hozzá.</p>
+          </details>
+        </section>
 
     <section class="kartya szakasz szakasz-sor" data-szakasz="adatok">
       <h2 data-ikon="szemely">Ajánlat adatai</h2>
@@ -2630,11 +2720,6 @@
           <label class="mezo"><span>Anyaglista az ajánlaton</span><select name="ajanlat.anyagTetelesen">
             <option value="igen">Részletes lista (tételek, mennyiség)</option><option value="nem">Nincs (csak a csoportok)</option><option value="arakkal">Tételes melléklet árakkal (külön oldal)</option></select></label>
         </div>
-        <label class="mezo"><span>Bevezető (üresen az alapszöveg megy)</span><textarea name="ajanlat.bevezeto" rows="2"
-          placeholder="Köszönöm a megkeresést. A helyszíni felmérés és a megbeszéltek alapján az alábbiakban küldöm az ajánlatot…"></textarea></label>
-        <label class="mezo"><span>A munka leírása, szakmai indoklás (a bevezető után)</span><textarea name="ajanlat.megjegyzes" rows="3"
-          placeholder="Pl. A korrodált acélcsövek teljes kiváltása indokolt; a munkát ötrétegű Rehau Rautitan csövekkel és PVC lefolyórendszerrel készítem el."></textarea></label>
-        <label class="mezo"><span>Kivitelezési idő (nem kötelező)</span><input name="ajanlat.kivitelezesiIdo" placeholder="Pl. 4–5 munkanap"></label>
         <label class="mezo"><span>A társ része a munkadíjból ennél a munkánál (%) – üresen az alapbeállítás</span>
           <input name="ajanlat.tarsArany" inputmode="numeric" placeholder="Pl. 0, ha egyedül csináltad"></label>
         <fieldset class="idopont">
@@ -2659,14 +2744,27 @@
       </form>
       <p class="megj megj-marad">Saját adataid és az ajánlat állandó szövegei: <button type="button" class="link-gomb" data-ugras="beallitasok">Beállítások</button></p>
     </section>
-
-    <section class="kartya belso szakasz szakasz-sor" data-szakasz="belso">
-      <h2 data-ikon="lakat">Belső összesítő <span class="muted">csak neked</span></h2>
-      <div id="belso"></div>
-      <div class="actions"><button type="button" id="pdf-belso" class="button" data-ikon="letolt">Belső összesítő PDF</button></div>
+        </div>
+      </div>
     </section>
-    </div>
-    <div class="kuldes-ellenorzes" id="kuldes-ellenorzes" role="status" aria-live="polite" hidden></div>
+    <!-- Szöveg ✎: a PDF szövegei (bevezető, leírás, kivitelezési idő), közvetlen átírás a PDF-en -->
+    <section class="ao-fiok" id="ao-fiok-szoveg" data-ao-fiok="szoveg" role="dialog" aria-modal="true" aria-labelledby="ao-fiok-szoveg-cim" hidden>
+      <div class="ao-fiok-fogo" aria-hidden="true"></div>
+      <div class="ao-fiok-fej"><div><h2 id="ao-fiok-szoveg-cim">Szöveg</h2><p class="muted">Az ajánlat szövegei. Üresen az alapszöveg megy.</p></div>
+        <button type="button" class="ao-fiok-zar" data-ao-fiok-zar aria-label="Bezárás">×</button></div>
+      <div class="ao-fiok-tartalom ao-szoveg" id="ao-szoveg">
+          <label class="mezo"><span>Bevezető (üresen az alapszöveg megy)</span><textarea form="adatok" name="ajanlat.bevezeto" rows="2"
+            placeholder="Köszönöm a megkeresést. A helyszíni felmérés és a megbeszéltek alapján az alábbiakban küldöm az ajánlatot…"></textarea></label>
+          <label class="mezo"><span>A munka leírása, szakmai indoklás (a bevezető után)</span><textarea form="adatok" name="ajanlat.megjegyzes" rows="3"
+            placeholder="Pl. A korrodált acélcsövek teljes kiváltása indokolt; a munkát ötrétegű Rehau Rautitan csövekkel és PVC lefolyórendszerrel készítem el."></textarea></label>
+          <label class="mezo"><span>Kivitelezési idő (nem kötelező)</span><input form="adatok" name="ajanlat.kivitelezesiIdo" placeholder="Pl. 4–5 munkanap"></label>
+        <div class="actions kicsi-gombok">
+          <button type="button" class="kicsi button" data-ao-szerk="be" data-ikon="ceruza">Átírás közvetlenül a PDF-en</button>
+          <button type="button" class="kicsi button" data-ao-szerk="vissza" id="ao-szerk-vissza" hidden>Újrakezdés az eredetiből</button>
+        </div>
+        <p class="megj megj-marad">A feltételek (fizetés, garancia, mit nem tartalmaz) minden ajánlatra érvényesek: <button type="button" class="link-gomb" data-ugras="beallitasok">Beállítások → Az ajánlat állandó szövegei</button></p>
+      </div>
+    </section>
   </div>
 
   <!-- 5. Ajánlatok -->
@@ -2776,12 +2874,22 @@
         <label class="mezo"><span>Fizetési feltételek (üresen kimarad)</span><textarea form="adatok" name="vallalkozo.fizetes" rows="3"
           placeholder="Pl. Az anyag ára a beszerzéskor, a munkadíj ütemenként, az elvégzett munka átadásakor fizetendő."></textarea></label>
         <label class="mezo"><span>Garancia</span><textarea form="adatok" name="vallalkozo.garancia" rows="3"
-          placeholder="Az elvégzett szerelési munkára 24 hónap kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik."></textarea></label>
+          placeholder="Az elvégzett szerelési munkára 12 hónap (1 év) kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik."></textarea></label>
         <label class="mezo"><span>Nem tartalmazza</span><textarea form="adatok" name="vallalkozo.nemTartalmaz" rows="3"
           placeholder="A szaniterek és csaptelepek beszerzése (a felszerelésük igen), a burkolás, a kőműves helyreállítás (vésések javítása) és a sittszállítás."></textarea></label>
         <p class="megj">Ami üres, ott a halványan látható alapszöveg kerül az ajánlatra (a fizetési feltétel kivételével). Belekoppintva az alapszöveg beíródik, és átírhatod.</p>
         <p class="megj">Az ajánlat-modulok (Víz alapszerelés, Padlófűtés…) szövegét az Ajánlat oldalon, a modul melletti ceruzával írhatod át.</p>
         <div id="modul-rejtett"></div>
+    </section>
+    <section class="kartya szakasz beallitas-mezok" data-szakasz="pdfkinezet">
+      <h2 data-ikon="dokumentum">Az ajánlat PDF kinézete</h2>
+      <div class="kinezet-valaszto" id="kinezet-reszlet">
+        <input type="hidden" form="adatok" name="vallalkozo.pdfSzin" id="pdf-szin">
+        <label class="mezo"><span>Felépítés</span><select form="adatok" name="vallalkozo.pdfFelepites" id="pdf-felepites"></select></label>
+        <div><span class="muted" style="font-size:.85rem">Szín</span><div class="szin-gombok" id="szin-gombok"></div></div>
+        <p class="megj" style="margin:0">Minden ajánlatra érvényes; az előnézet és a PDF azonnal követi.</p>
+      </div>
+      <span id="kinezet-osszegzes" hidden></span>
     </section>
     <section class="kartya szakasz beallitas-mezok" id="gnaptar-beallitas" data-szakasz="gnaptar">
       <h2 data-ikon="naptar">Google Naptár</h2>
@@ -2868,6 +2976,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=66edb5ac96"></script>
+<script type="module" src="dist/app.js?v=362fc1e0e0"></script>
 </body>
 </html>
