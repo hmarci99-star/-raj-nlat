@@ -422,8 +422,6 @@
     .fej-gombok > button, .fej-gombok > .button { flex: 1 1 0; min-width: 0; justify-content: center; text-align: center;
       padding: 7px 6px; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     @media (max-width: 380px) { .fej-gombok > button svg, .fej-gombok > .button svg { display: none; } }
-    .foglalas-gombok { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .foglalas-gombok > * { justify-content: center; text-align: center; }
     .nezet-fej .nezet-leiras { margin: 0 2px; overflow-wrap: anywhere; }
     .nezet-fej .nezet-leiras:empty { display: none; }
     .nezet-fej > button { flex: none; }
@@ -2768,9 +2766,6 @@
         <label class="mezo"><span>Adószám</span><input form="adatok" name="vallalkozo.adoszam" autocomplete="off"></label>
         <label class="mezo"><span>Telefon</span><input form="adatok" name="vallalkozo.telefon" type="tel" autocomplete="tel"></label>
         <label class="mezo"><span>E-mail</span><input form="adatok" name="vallalkozo.email" type="email" autocomplete="email"></label>
-        <label class="mezo"><span>Időpontfoglalási link (Google Naptár)</span><input form="adatok" name="vallalkozo.foglalas" type="url" inputmode="url"
-          autocomplete="off" placeholder="https://calendar.app.google/…"></label>
-        <p class="megj" id="foglalas-tipp">Ha megadod, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, és az ügyfél maga foglalhat időpontot.</p>
     </section>
     <section class="kartya szakasz beallitas-mezok" data-szakasz="szovegek">
       <h2 data-ikon="dokumentum">Az ajánlat állandó szövegei</h2>
@@ -2820,7 +2815,6 @@
       <h2 data-ikon="csavarkulcs">Sablonok és kapcsolatok</h2>
       <div class="beallitas-lista">
         <button type="button" class="beallitas-sor" data-sablonok><strong>Munkasablonok</strong><span class="muted">Gyakori munkák mentett kiállásai, egy koppintással betölthetők</span></button>
-        <button type="button" class="beallitas-sor" data-foglalas-kuldes><strong>Foglalási link és üzenet</strong><span class="muted">Az ügyfélnek küldött időpontfoglaló üzenet szövege</span></button>
         <button type="button" class="beallitas-sor" data-tars-beallitas><strong>Társ / profitmegosztás</strong><span class="muted">Nevek és a társ része a munkadíjból</span></button>
         <button type="button" class="beallitas-sor" data-kozos-beallit><strong>Közös könyv a társsal</strong><span class="muted">Közös szerver: a társ is látja a közös munkákat, és beírhat bevételt, kiadást</span></button>
       </div>
@@ -2874,6 +2868,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=0f56532462"></script>
+<script type="module" src="dist/app.js?v=66edb5ac96"></script>
 </body>
 </html>

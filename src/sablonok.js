@@ -533,7 +533,6 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
 
     <section class="ny2-zaras">
       <p>${escape(zaras)}</p>
-      ${foglalas(v) ? `<p>Időpontfoglalás: <a href="${escape(foglalas(v))}">${escape(foglalas(v))}</a></p>` : ''}
       <div class="ny2-alairas"><span>${tegez ? 'Üdv' : 'Üdvözlettel'}:</span><strong>${escape(v.nev)}</strong>${v.titulus ? `<span>${escape(v.titulus)}</span>` : ''}${v.telefon ? `<span>${escape(v.telefon)}</span>` : ''}</div>
     </section>
 
@@ -598,12 +597,6 @@ export function fajlnev(tipus, adatok) {
 
 // E-mail az ügyfélnek: tárgy és szöveg (a PDF-et a felhasználó csatolja).
 // a: az ajanlat() eredménye, adatok: { vallalkozo, ugyfel, ajanlat }
-// A vállalkozó nyilvános időpontfoglalási linkje (csak http(s), és nem a naptár szerkesztőoldala).
-const foglalas = (v) => {
-  const link = (v?.foglalas ?? '').trim();
-  return /^https?:\/\//.test(link) && !/calendar\.google\.com\/calendar\/(u\/\d+\/)?r\b/.test(link) ? link : '';
-};
-
 export function ugyfelLevel(a, adatok) {
   const { vallalkozo: v = {}, ugyfel: u = {}, ajanlat: aj = {} } = adatok;
   const f = (x) => `${ft.format(Math.round(x ?? 0)).replace(/ /g, ' ')} Ft`;
@@ -623,7 +616,6 @@ export function ugyfelLevel(a, adatok) {
     `Köszönöm a megkeresést, mellékelten küldöm az árajánlatot${hely ? ` (${hely})` : ''}.`,
     '',
     `${osszegMondat} Alanyi adómentes vagyok, az árak ÁFA-t nem tartalmaznak.${ervenyes ? ` Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.` : ''}`,
-    ...(foglalas(v) ? ['', `${tegez ? 'Időpontot itt tudsz foglalni' : 'Időpontot itt foglalhat'} (felmérés, egyeztetés): ${foglalas(v)}`] : []),
     '',
     tegez ? 'Ha bármi kérdésed van, keress nyugodtan.' : 'Ha bármilyen kérdése van, keressen bizalommal.',
     '',
@@ -725,38 +717,3 @@ export function naptarEsemeny(adatok, vegosszeg = 0, ajanlatId = '') {
     ...(ajanlatId ? { extendedProperties: { private: { arajanlatId: String(ajanlatId) } } } : {}),
   };
 }
-
-// Rövid üzenet az ügyfélnek a foglalási linkkel (SMS, Viber, e-mail).
-export function foglalasUzenet(vallalkozo = {}, ugyfelNev = '') {
-  const v = vallalkozo;
-  return [
-    ugyfelNev ? `Tisztelt ${ugyfelNev}!` : 'Jó napot kívánok!',
-    '',
-    `Az alábbi linken kiválaszthatja az Önnek megfelelő időpontot a helyszíni felméréshez: ${(v.foglalas ?? '').trim()}`,
-    'A foglalásról e-mailben visszaigazolást kap.',
-    '',
-    'Üdvözlettel:',
-    ...[v.nev, v.telefon].filter(Boolean),
-  ].join('\n');
-}
-
-// Saját (átírt) foglalási üzenet: a sablonban {link} és {nev} helyettesítő áll.
-// Név nélkül a {nev}-et tartalmazó rövid megszólítás helyett "Jó napot kívánok!".
-export function foglalasSablonbol(sablon, link, ugyfelNev = '') {
-  return sablon.split('\n').map((sor) => {
-    if (!sor.includes('{nev}')) return sor;
-    if (ugyfelNev) return sor.replaceAll('{nev}', ugyfelNev);
-    return sor.length <= 40 ? 'Jó napot kívánok!' : sor.replaceAll('{nev}', '').replace(/\s{2,}/g, ' ');
-  }).join('\n').replaceAll('{link}', link);
-}
-
-// Az átírt üzenetből sablon: a mostani link és ügyfélnév helyére helyettesítő kerül.
-export function foglalasSablonba(szoveg, link, ugyfelNev = '') {
-  let s = link ? szoveg.split(link).join('{link}') : szoveg;
-  if (ugyfelNev) s = s.split(ugyfelNev).join('{nev}');
-  else s = s.replace(/^Jó napot kívánok!$/m, 'Tisztelt {nev}!');
-  return s;
-}
-
-// A Google Naptár szerkesztőoldalának címe (nem nyilvános foglalási link)?
-export const foglalasiLinkHibas = (link) => /calendar\.google\.com\/calendar\/(u\/\d+\/)?r\b/.test(link ?? '');

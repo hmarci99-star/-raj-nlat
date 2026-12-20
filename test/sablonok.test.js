@@ -86,7 +86,7 @@ test('e-mail az ügyfélnek: címzett, tárgy, összesítés, érvényesség, al
 });
 
 test('Google Naptár link: felmérés időpontra, kivitelezés egész napos', async () => {
-  const { naptarLink, foglalasiLinkHibas } = await import('../src/sablonok.js');
+  const { naptarLink } = await import('../src/sablonok.js');
   const adatok = { ugyfel: { nev: 'Kiss Anna', cim: 'Szeged, Fő u. 1.' }, ajanlat: { idopontTipus: 'felmeres', idopont: '2026-12-03T16:30', idotartam: 1.5, szam: 'A-12' } };
   const u = new URL(naptarLink(adatok, 1250000));
   assert.equal(u.searchParams.get('text'), 'Felmérés – Kiss Anna');
@@ -98,42 +98,13 @@ test('Google Naptár link: felmérés időpontra, kivitelezés egész napos', as
   assert.equal(k.searchParams.get('dates'), '20261230/20270102');
   assert.equal(k.searchParams.get('ctz'), null);
   assert.equal(naptarLink({ ajanlat: {} }), null);
-  assert.ok(foglalasiLinkHibas('https://calendar.google.com/calendar/u/0/r/appointment?hl=hu&pli=1'));
-  assert.ok(!foglalasiLinkHibas('https://calendar.app.google/AbC123'));
 });
 
-test('foglalási link az ügyfél levelében és PDF-jében, a hibás szerkesztőoldal-link nem', async () => {
-  const { ugyfelLevel, ugyfelAjanlatHtml } = await import('../src/sablonok.js');
-  const jo = { vallalkozo: { nev: 'Szerelő', foglalas: 'https://calendar.app.google/AbC123' }, ugyfel: {}, ajanlat: {} };
-  assert.match(ugyfelLevel(a, jo).szoveg, /Időpontot itt foglalhat.*calendar\.app\.google\/AbC123/);
-  const rossz = { ...jo, vallalkozo: { foglalas: 'https://calendar.google.com/calendar/u/0/r/appointment' } };
-  assert.doesNotMatch(ugyfelLevel(a, rossz).szoveg, /foglalhat/);
-  assert.match(ugyfelAjanlatHtml(a, jo), /Időpontfoglalás/);
-  // tegező levélben végig tegez
-  const tegez = ugyfelLevel(a, { ...jo, ajanlat: { megszolitas: 'tegezo' } }).szoveg;
-  assert.match(tegez, /Időpontot itt tudsz foglalni/);
-  assert.doesNotMatch(tegez, /foglalhat|kérdése van|keressen/);
-});
-
-test('foglalási üzenet az ügyfélnek', async () => {
-  const { foglalasUzenet } = await import('../src/sablonok.js');
-  const u = foglalasUzenet({ nev: 'Szerelő Sanyi', telefon: '+36 30 123 4567', foglalas: 'https://calendar.app.google/AbC' }, 'Kiss Anna');
-  assert.match(u, /^Tisztelt Kiss Anna!/);
-  assert.match(u, /időpontot a helyszíni felméréshez: https:\/\/calendar\.app\.google\/AbC/);
-  assert.match(u, /Szerelő Sanyi\n\+36 30 123 4567$/);
-  assert.match(foglalasUzenet({ foglalas: 'x' }), /^Jó napot kívánok!/);
-});
-
-test('saját foglalási üzenet: sablonná alakítás és visszatöltés más ügyfélre', async () => {
-  const { foglalasSablonba, foglalasSablonbol } = await import('../src/sablonok.js');
-  const link = 'https://calendar.app.google/AbC';
-  const atirt = `Tisztelt Kiss Anna!\n\nKérem, itt foglaljon időpontot: ${link}\nKöszönöm!`;
-  const sablon = foglalasSablonba(atirt, link, 'Kiss Anna');
-  assert.equal(sablon, 'Tisztelt {nev}!\n\nKérem, itt foglaljon időpontot: {link}\nKöszönöm!');
-  assert.equal(foglalasSablonbol(sablon, 'https://x.y/z', 'Nagy Béla'), 'Tisztelt Nagy Béla!\n\nKérem, itt foglaljon időpontot: https://x.y/z\nKöszönöm!');
-  assert.match(foglalasSablonbol(sablon, link, ''), /^Jó napot kívánok!/);
-  // név nélkül írt szöveg: a "Jó napot kívánok!" megszólítás névre cserélhető marad
-  assert.equal(foglalasSablonba(`Jó napot kívánok!\n${link}`, link, ''), 'Tisztelt {nev}!\n{link}');
+test('tegező levélben végig tegez', async () => {
+  const { ugyfelLevel } = await import('../src/sablonok.js');
+  const tegez = ugyfelLevel(a, { vallalkozo: { nev: 'Szerelő' }, ugyfel: {}, ajanlat: { megszolitas: 'tegezo' } }).szoveg;
+  assert.match(tegez, /Ha bármi kérdésed van/);
+  assert.doesNotMatch(tegez, /foglal|kérdése van|keressen/);
 });
 
 test('ügyfélajánlat: ütemek, márkák, megszólítás, feltételek', async () => {

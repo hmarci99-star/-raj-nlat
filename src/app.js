@@ -3,7 +3,7 @@ import { KIALLAS_TIPUSOK, SZERELVENY_KODOK, HOTERMELOK, szamolMunkadij, uresProj
 import { parseKonyvtar, gyujtAnyaglista, csoRendszerre, CSO_RENDSZEREK, anyaglistaSzoveg, gerincAlapAnyag, markaCsoportok } from './anyaglista.js';
 import { boltValaszBeolvasas, ajanlat, tetelKulcs, parseSzam, nemTetelNev, anyagListaBeolvasas, pdfOsszevetes } from './arak.js';
 import { bovitettKonyvtar, bennVanAzAlapban, konyvtarCsv, felulirtKonyvtar } from './konyvtar.js';
-import { ugyfelAjanlatHtml, ny2StilusCsere, PDF_FELEPITESEK, PDF_SZINEK, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok, foglalasiLinkHibas, foglalasUzenet, foglalasSablonbol, foglalasSablonba } from './sablonok.js';
+import { ugyfelAjanlatHtml, ny2StilusCsere, PDF_FELEPITESEK, PDF_SZINEK, munkaUtemek, belsoOsszesitoHtml, fajlnev, ugyfelLevel, mailtoLink, naptarLink, naptarEsemeny, munkaJavaslatok } from './sablonok.js';
 import { pdfSzoveg } from './pdfszoveg.js';
 import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
@@ -49,7 +49,6 @@ const KOZOS_FEL_KULCS = 'arajanlat.kozos-feltoltve'; // a legutóbb feltöltött
 const TARS_KULCS = 'arajanlat.tars'; // { sajatNev, tarsNev, munkaSzazalek, anyagSzazalek }
 const PROFIL_KULCS = 'arajanlat.profil'; // 'kozos' | 'en' | 'tars' // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
-const FOGLALAS_SABLON_KULCS = 'arajanlat.foglalas-sablon';
 const SZERSZAM_KULCS = 'arajanlat.szerszamok'; // a korábban felvett szerszámok nevei (javaslatnak), a legutóbbi elöl
 const FELADAT_KULCS = 'arajanlat.feladatok'; // saját feladatok: [{ id, nev, datum, ido?, megjegyzes?, kesz?, naptarEsemeny? }]
 const TARTOZAS_KULCS = 'arajanlat.tartozasok'; // [{ id, irany: 'en'|'nekem', kinek, osszeg, datum, hatarido, ajanlatId?, megjegyzes?, kifizetve?, kifizetveDatum?, pdf?: { id, nev, meret } } – a PDF maga az IndexedDB-ben]
@@ -3501,106 +3500,7 @@ function aiEsemenyek() {
   });
 }
 
-// ---- Foglalási link küldése az ügyfélnek (még ajánlat előtt, a felméréshez) ----
-
-function foglalasKuldes() {
-  const adatok = olvasAdatok();
-  const link = (adatok.vallalkozo.foglalas ?? '').trim();
-  const jo = /^https?:\/\//.test(link) && !foglalasiLinkHibas(link);
-  const hatter = document.createElement('div');
-  hatter.className = 'parbeszed-hatter';
-  const sablon = betoltMentett(FOGLALAS_SABLON_KULCS);
-  const ugyfelNev = adatok.ugyfel.nev ?? '';
-  const uzenet = !jo ? '' : typeof sablon === 'string' && sablon.includes('{link}')
-    ? foglalasSablonbol(sablon, link, ugyfelNev) : foglalasUzenet(adatok.vallalkozo, ugyfelNev);
-  hatter.innerHTML = `<form class="parbeszed munka-urlap" role="dialog" aria-modal="true" aria-labelledby="fk-cim">
-    <h2 id="fk-cim">Foglalási link küldése</h2>
-    ${jo ? `<p class="muted" style="margin:0">Az ügyfél a linken kiválaszt egy szabad időpontot, és az bekerül a naptáradba. Az üzenet átírható.</p>
-      <label class="mezo"><span>Üzenet</span><textarea name="uzenet" rows="8">${escape(uzenet)}</textarea></label>
-      <div class="foglalas-gombok">
-        ${navigator.share ? '<button type="button" data-fk="megoszt" data-ikon="level">Megosztás (Viber, Messenger…)</button>' : ''}
-        <a class="button" data-fk="sms" href="#" data-ikon="level">SMS</a>
-        <a class="button" data-fk="email" href="#" data-ikon="level">E-mail</a>
-        <button type="button" class="button" data-fk="masol" data-ikon="masol">Másolás</button>
-      </div>
-      <p class="muted fk-uzenet" aria-live="polite" style="margin:0">${typeof sablon === 'string' ? 'A saját szövegedet használja. ' : ''}A módosítás magától mentődik, legközelebb is ez lesz.</p>
-      ${typeof sablon === 'string' ? '<button type="button" class="link-gomb" data-fk="alap" style="margin:0;justify-self:start">Eredeti szöveg visszaállítása</button>' : ''}`
-    : `<p style="margin:0">${link ? '<strong>Ez a link a naptárad saját szerkesztőoldala</strong>, az ügyfél nem tudja megnyitni.' : 'Még nincs megadva a foglalási link.'}
-        A Google Naptárban a foglalási naptárnál a <strong>„Megosztás”</strong> alatt találod a nyilvános linket (pl. https://calendar.app.google/…). Másold ide:</p>
-      <label class="mezo"><span>Időpontfoglalási link</span><input name="link" type="url" inputmode="url" required placeholder="https://calendar.app.google/…"></label>`}
-    <div class="parbeszed-gombok">
-      ${jo ? '' : '<button type="submit">Mentés</button>'}
-      <button type="button" class="button mu-megse">${jo ? 'Bezárás' : 'Mégse'}</button>
-    </div>
-  </form>`;
-  const urlap = hatter.querySelector('form');
-  const zar = () => { hatter.remove(); document.removeEventListener('keydown', esc); };
-  const esc = (ev) => { if (ev.key === 'Escape') zar(); };
-  document.addEventListener('keydown', esc);
-  const szoveg = () => urlap.elements.uzenet?.value ?? '';
-  const linkek = () => {
-    const sms = urlap.querySelector('[data-fk="sms"]');
-    if (!sms) return;
-    sms.href = `sms:?&body=${encodeURIComponent(szoveg())}`;
-    urlap.querySelector('[data-fk="email"]').href = `mailto:${encodeURIComponent(adatok.ugyfel.email || '')}?subject=${encodeURIComponent('Időpontfoglalás – felmérés')}`
-      + `&body=${encodeURIComponent(szoveg().replace(/\r?\n/g, '\r\n'))}`;
-  };
-  linkek();
-  let mentesIdozito = null;
-  urlap.addEventListener('input', (ev) => {
-    linkek();
-    if (ev.target.name !== 'uzenet') return;
-    clearTimeout(mentesIdozito);
-    mentesIdozito = setTimeout(() => {
-      const uj = foglalasSablonba(szoveg(), link, ugyfelNev);
-      if (!uj.includes('{link}')) {
-        urlap.querySelector('.fk-uzenet').textContent = 'A link hiányzik a szövegből, ezért ezt nem mentem el sablonnak.';
-        return;
-      }
-      ment(FOGLALAS_SABLON_KULCS, uj);
-      urlap.querySelector('.fk-uzenet').textContent = 'Mentve: legközelebb is ez a szöveg lesz.';
-    }, 400);
-  });
-  hatter.addEventListener('click', async (ev) => {
-    if (ev.target === hatter || ev.target.closest('.mu-megse')) { zar(); return; }
-    const g = ev.target.closest('[data-fk]');
-    if (!g) return;
-    if (g.dataset.fk === 'alap') {
-      try { localStorage.removeItem(FOGLALAS_SABLON_KULCS); } catch { /* nem kötelező */ }
-      zar();
-      foglalasKuldes();
-      return;
-    }
-    if (g.dataset.fk === 'megoszt') {
-      try { await navigator.share({ text: szoveg() }); } catch { /* megszakítva */ }
-    } else if (g.dataset.fk === 'masol') {
-      try {
-        await navigator.clipboard.writeText(szoveg());
-        urlap.querySelector('.fk-uzenet').textContent = 'Vágólapra másolva.';
-      } catch { urlap.querySelector('.fk-uzenet').textContent = 'A másolás nem sikerült.'; }
-    }
-  });
-  urlap.addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const uj = urlap.elements.link.value.trim();
-    if (foglalasiLinkHibas(uj)) {
-      urlap.elements.link.setCustomValidity('Ez a naptár saját szerkesztőoldala. A foglalási naptár „Megosztás” gombja alatti linket másold be.');
-      urlap.elements.link.reportValidity();
-      urlap.elements.link.addEventListener('input', () => urlap.elements.link.setCustomValidity(''), { once: true });
-      return;
-    }
-    adatokForm.elements['vallalkozo.foglalas'].value = uj;
-    ment(ADATOK_KULCS, olvasAdatok());
-    ugyfelEmailFrissites();
-    zar();
-    foglalasKuldes();
-  });
-  document.body.append(hatter);
-  ikonozas();
-  urlap.querySelector('textarea, input')?.focus();
-}
-
-// "Google Naptárba" gomb és a foglalási link ellenőrzése.
+// "Google Naptárba" gomb.
 function naptarFrissites() {
   const adatok = olvasAdatok();
   const kivitelezes = adatok.ajanlat.idopontTipus === 'kivitelezes';
@@ -3636,12 +3536,6 @@ function naptarFrissites() {
     : be && esemenyId ? 'Benne van a Google Naptáradban. Ha elfogadják az ajánlatot, ezután magától frissül; addig a gombbal frissítheted.'
       : `${kivitelezes ? 'Egész napos esemény' : 'Időpont'}, címmel és az ajánlat adataival.`);
   if (be) utkozesUtemez(); else $('gnaptar-utkozes').hidden = true;
-  const hibas = foglalasiLinkHibas(adatok.vallalkozo.foglalas);
-  const tipp = $('foglalas-tipp');
-  tipp.classList.toggle('warn', hibas);
-  tipp.textContent = hibas
-    ? 'Ez a naptárad saját szerkesztőoldala, az ügyfél nem tudja megnyitni. A foglalási naptárnál a „Megosztás” (vagy „Foglalási oldal megnyitása”) alatti linket másold ide, pl. https://calendar.app.google/…'
-    : 'Ha megadod, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, és az ügyfél maga foglalhat időpontot.';
 }
 
 const aktualisElfogadott = () => { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); return Boolean(r && elfogadott(r.allapot)); };
@@ -4592,7 +4486,7 @@ function szakaszOsszegzes() {
     } else if (kod === 'gnaptar') {
       szoveg = vanToken() ? 'Csatlakozva' : gnaptarBe() ? 'Beállítva, nincs csatlakozva' : '';
     } else if (kod === 'kapcsolatok') {
-      szoveg = 'Munkasablonok, foglalás, társ';
+      szoveg = 'Munkasablonok, társ';
     } else if (kod === 'mentes') {
       const t = szamKulcs(MENTES_IDO_KULCS);
       szoveg = t ? `Utolsó: ${datumRovid(new Date(t).toISOString().slice(0, 10))}` : '';
@@ -7337,7 +7231,7 @@ function ajanlatEsemenyek() {
 function mentesTartalom() {
   if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
   return exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, foglalasSablon: betoltMentett(FOGLALAS_SABLON_KULCS), bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas() });
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas() });
 }
 
 // Biztonsági mentés visszatöltése (fájlból vagy a Google Drive-ról): az ajánlatok összefésülve, a beállítások
@@ -7382,7 +7276,6 @@ function mentesBetoltese(szoveg) {
   { const meglevo = tartozasok(); const uj = (r.beallitasok.tartozasok ?? []).filter((x) => x?.id && !meglevo.some((y) => y.id === x.id)); if (uj.length) ment(TARTOZAS_KULCS, [...meglevo, ...uj]); }
   { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
   ment(BEVETEL_KULCS, allapot.bevetelek);
-  if (typeof r.beallitasok.foglalasSablon === 'string' && !betoltMentett(FOGLALAS_SABLON_KULCS)) ment(FOGLALAS_SABLON_KULCS, r.beallitasok.foglalasSablon);
   ment(KIALLAS_AR_KULCS, allapot.kiallasArak);
   kiallasFelepit();
   cimkekFrissitese();
@@ -8079,7 +7972,6 @@ async function inditBelso() {
   csempekInit(form);
   nevJavaslatBekotes();
   aiEsemenyek();
-  document.addEventListener('click', (ev) => { if (ev.target.closest('[data-foglalas-kuldes]')) foglalasKuldes(); });
   document.addEventListener('click', (ev) => { const g = ev.target.closest('[data-anyag-pipa]'); if (g) { ev.stopPropagation(); anyagPipaValt(g.dataset.anyagPipa); } }, true);
   // munkadíj gyors szerkesztése: az Ajánlat oldal Munkadíj csempéje és az alsó sáv „Munka” összege
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-munkadij-szerk]')) munkadijAblak(); });

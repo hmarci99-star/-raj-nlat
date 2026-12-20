@@ -105,7 +105,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 A régi oldalsó (☰) menü megszűnt: a fő oldalak az alsó menüsoron vannak, a ritkábbak (Beállítások, Webshop árak) a fejléc **profil** ikonja alatt; fent az aktuális oldal neve látszik. Alul az aktuális ajánlat munkadíja, anyaga és végösszege csak az ajánlat készítése közben látszik (Projekt, Anyag, Árak, Ajánlat); a Kezdőlapon, az Ajánlatok, Naptár, Bevétel és Beállítások oldalon nem foglal helyet. A menüben hét pont van. Az első négy az aktuális ajánlat lépései: **Projekt**, **Anyag**, **Árak**, **Ajánlat**. A másik három:
 - **Ajánlatok:** napi teendők, az elmentett ajánlatok listája állapot szerinti szűréssel; a fejléc **+** gombja: „Ajánlat felvétele”.
 - **Bevétel:** bevétel és profit a teljesült munkákon, célok, társ / megosztás, havi bontás, az ajánlatok statisztikája, felül időszakválasztó.
-- **Beállítás:** ami minden ajánlatra érvényes: saját adatok (név, cím, adószám, foglalási link), az ajánlat állandó szövegei, munkasablonok, foglalási üzenet, AI beállítás, társ, biztonsági mentés, kinézet.
+- **Beállítás:** ami minden ajánlatra érvényes: saját adatok (név, cím, adószám), az ajánlat állandó szövegei, munkasablonok, AI beállítás, társ, biztonsági mentés, kinézet.
  A menüpontok mellett kis szám mutatja az anyaglista tételeinek számát, és hogy hány tételnek van már bolti ára.
 
 ## Kiállás-csomagok szerkesztése
@@ -296,13 +296,9 @@ A Beállítások → Biztonsági mentés kártyán: **Mentés a Drive-ra most**,
 
 Ha van mentett ajánlat, és 7 napja (vagy még soha) nem készült biztonsági mentés, az oldal tetején sárga sáv szól („Mentés most” / „Később” – 3 napra elhalasztja). Telefonon a mentés a megosztás menüt nyitja meg, így a fájl a Fájlokba, iCloudba, Google Drive-ba vagy e-mailbe menthető. Az alkalmazás tartós tárhelyet is kér a böngészőtől, hogy az adatokat ne törölje magától.
 
-## Naptár és időpontfoglalás
+## Naptár és időpont
 
 Az Ajánlat lépésben („Időpont a naptárba”) megadható a felmérés vagy a kivitelezés kezdete és hossza (felmérésnél óra, kivitelezésnél nap). A „Google Naptárba” gomb a Google Naptárban előre kitöltött eseményt nyit (ügyfél, cím, ajánlatszám, végösszeg, megjegyzés); csak menteni kell. Bejelentkezés és beállítás nem kell hozzá.
-
-A „Saját adataim” alatt megadható a Google Naptár időpontfoglalási oldalának nyilvános linkje (pl. https://calendar.app.google/…). Ha meg van adva, az ügyfélnek küldött levélbe és az ajánlat PDF-be bekerül, így az ügyfél maga foglalhat időpontot. Ha a naptár saját szerkesztőoldalának címét másolod be, az alkalmazás figyelmeztet, és nem teszi a levélbe.
-
-A Projekt lépés tetején a „Foglalási link” gombbal az ügyfélnek már az ajánlat előtt (a felméréshez) elküldhető a link: kész, átírható, magázó üzenet („Az alábbi linken kiválaszthatja az Önnek megfelelő időpontot a helyszíni felméréshez: …”), Megosztás (Viber, Messenger, WhatsApp…), SMS, E-mail vagy Másolás. Ha még nincs megadva a link, ott is beírható. Az üzenet átírása magától mentődik, és a következő alkalommal is az lesz (a link és az ügyfél neve mindig az aktuálisra cserélődik); az „Eredeti szöveg visszaállítása” visszahozza az alapszöveget.
 
 
 ### Google Naptár összekötés
