@@ -211,15 +211,15 @@ function tarhelyHibaJelzes() {
 // Egyszerre egy lépés látszik: Projekt, Anyag, Árak, Ajánlat. A fülek és a
 // "Tovább" gombok váltanak; az utoljára nyitott lépést megjegyzi.
 const NEZETEK = ['kezdolap', 'naptar', 'projekt', 'anyag', 'ajanlat', 'ajanlatok', 'adatlap', 'bevetel', 'tartozasok', 'kozos', 'webshop', 'beallitasok'];
-// A lebegő alsó menüsáv öt füle (a Több és a fejléc profil ikonja is a Beállításokat nyitja).
+// A lebegő alsó menüsáv fülei (a fejléc profil ikonja a Beállításokat nyitja).
 const FO_FULEK = ['kezdolap', 'ajanlatok', 'naptar', 'penz'];
 // Melyik fül alá tartozik a nézet (ha nincs itt, a nézet neve egyben a fül neve).
 const NEZET_FUL = { bevetel: 'penz', tartozasok: 'penz', kozos: 'penz', beallitasok: 'profil', webshop: 'profil', adatlap: 'ajanlatok' };
-// A fül melyik nézetet nyitja: a Pénz a legutóbb nézett fülét, a Több a Beállításokat.
+// A fül melyik nézetet nyitja: a Pénz a legutóbb nézett fülét, a profil a Beállításokat.
 // A fejléc címe nézetenként (a projekt / anyag / ajánlat lépésnél a szerkesztesCim felülírja).
 const OLDAL_CIMEK = { kezdolap: 'Kezdőlap', naptar: 'Naptár', projekt: 'Projekt', anyag: 'Anyag és árak', ajanlat: 'Ajánlat', ajanlatok: 'Ajánlatok',
   bevetel: 'Pénz', kozos: 'Közös könyv', tartozasok: 'Tartozások', webshop: 'Webshop árak', beallitasok: 'Beállítások', adatlap: 'Ügyfél' };
-const fulNezete = (ful) => (ful === 'profil' || ful === 'tobb' ? 'beallitasok' : ful === 'penz' ? allapot.penzFul ?? 'bevetel' : ful);
+const fulNezete = (ful) => (ful === 'profil' ? 'beallitasok' : ful === 'penz' ? allapot.penzFul ?? 'bevetel' : ful);
 
 function oldalAlcim(nev = document.body.dataset.nezet) {
   if (!$('oldal-al')) return;
@@ -281,7 +281,7 @@ function nezetValtas(nev, gorget = true) {
   // a fejlécben a házikó csak az ajánlat szerkesztése közben (ott nincs alsó menüsor): vissza a Kezdőlapra
   $('haz-gomb').hidden = !['projekt', 'anyag', 'ajanlat'].includes(nev);
   $('profil-gomb').hidden = ['projekt', 'anyag', 'ajanlat', 'beallitasok'].includes(nev); // szerkesztés közben a bezárás (×) van ott; a Beállításokon fölösleges
-  // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt, a Beállítások a Több alatt)
+  // az alsó menüsoron az aktuális fül (a Bevétel és a Tartozások a Pénz alatt)
   const tab = NEZET_FUL[nev] ?? nev;
   if (nev === 'adatlap') megjelenitAdatlap();
   for (const t of document.querySelectorAll('[data-tab]')) {
@@ -595,9 +595,9 @@ function kulonFeltoltesNyitas() {
   if (d && ['eredmeny-bolti', 'eredmeny-kedvezmenyes', 'beolvasas-eredmeny'].some((id) => $(id)?.textContent.trim())) d.open = true;
 }
 
-// A régi oldalsó (☰) menü megszűnt: a fő oldalak az alsó menüsoron vannak, a Több a Beállításokat nyitja.
+// A fő oldalak az alsó menüsoron vannak.
 function nezetek() {
-  // alsó menüsor: a fő oldalak egy koppintással; a Pénz a legutóbbi fülét (Bevétel / Tartozások) nyitja; a Több a menüt
+  // alsó menüsor: a fő oldalak egy koppintással; a Pénz a legutóbbi fülét (Bevétel / Tartozások) nyitja
   for (const el of document.querySelectorAll('[data-tab-ikon]')) el.innerHTML = ikon(el.dataset.tabIkon);
   $('also-menu').addEventListener('click', (ev) => {
     const t = ev.target.closest('[data-tab]');
@@ -4404,7 +4404,7 @@ function megjelenitAjanlatAllapot() {
 
 // ---- Projekt: a szakaszok nagy csempék, alapból csukva (rákoppintva nyílnak) ----
 // Megjegyzi, melyiket hogyan hagytad (nyitva / csukva), és a következő indításkor is úgy nyílik meg.
-try { localStorage.removeItem('arajanlat.nyitott-csempek'); } catch { /* a régi (csak indításig élő) változat kulcsa */ }
+try { for (const k of ['arajanlat.nyitott-csempek', 'arajanlat.alaprajz-ful']) localStorage.removeItem(k); } catch { /* régi, már nem használt kulcsok */ }
 const SZAKASZ_ALLAS_KULCS = 'arajanlat.szakaszok'; // { szakasz kódja: true = nyitva, false = csukva }
 let szakaszAllas = null;
 function szakaszAllit(sz, nyitva) {
@@ -5410,26 +5410,6 @@ const kezdoCel = () => {
   const c = celok().filter((x) => t || !['en', 'tars'].includes(x.mire))[0];
   return c ? { ...c, mire: c.mire === 'bevetel' ? 'profit' : c.mire } : null;
 };
-function honapKorHtml(h, honapNev) {
-  const t = tarsBeallitas();
-  const c = kezdoCel();
-  const a = c ? celAllas(c, allapot.ajanlatok, allapot.bevetelek, maISO(), t) : null;
-  const korlat = (x) => Math.max(0, Math.min(100, Math.round(x)));
-  const profitMost = a ? a.tenyleges : h.profit;
-  const profitVarhato = a ? a.varhato : h.varhatoProfit;
-  const kesz = a ? korlat(a.arany * 100) : (profitMost + profitVarhato > 0 ? korlat((profitMost / (profitMost + profitVarhato)) * 100) : 0);
-  const varhato = a ? korlat(a.varhatoArany * 100) : (profitMost + profitVarhato > 0 ? 100 : 0);
-  const utem = a && a.osszeg ? korlat((a.utemSzerint / a.osszeg) * 100) : null;
-  const kor = korHtml({ kesz, varhato, utem, szam: `${a ? Math.round(a.arany * 100) : kesz}%`, cimke: a ? 'a célból' : 'teljesült' });
-  const sor = (cim, ertek, nagy = false) => `<div class="honap-sor${nagy ? ' nagy' : ''}"><span>${cim}</span><b>${ertek}</b></div>`;
-  // gyorsgombok: kézi bevétel (+) és kiadás / levonás (−) beírása – a kártya többi része a Bevétel oldalt nyitja
-  const gyors = `<div class="honap-gyors"><button type="button" class="honap-gyors-gomb plusz" data-bevetel-uj="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>Bevétel</button><button type="button" class="honap-gyors-gomb minusz" data-bevetel-uj="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>Kiadás</button></div>`;
-  const szamok = `<div class="honap-szamok"><div class="honap-fej"><h3>${escape(honapNev)}</h3></div>
-    ${sor(a && c.mire !== 'profit' ? escape(`${c.mire === 'en' ? t?.sajatNev : t?.tarsNev} profitja`) : 'profit', penz(profitMost), true)}
-    <button type="button" class="honap-sor honap-varhato" data-varhato-reszlet aria-label="Miből áll a várható profit?"><span>várható még <span class="honap-info" aria-hidden="true">ⓘ</span></span><b>${penz(profitVarhato)}</b></button>
-    ${a ? '' : '<button type="button" class="kicsi button" data-cel-uj data-ikon="plusz">Cél beállítása</button>'}</div>`;
-  return kor + szamok + gyors;
-}
 
 function celAblak(id = null, alap = {}) {
   const c = celok().find((x) => x.id === id) ?? { osszeg: '', mire: 'profit', idoszak: 'ho', kezdet: maISO(), ...alap };
@@ -8064,7 +8044,8 @@ function frissit() {
 
 async function betolt(utvonal, nev) {
   // Mindig ellenőrzi, van-e frissebb változat (a táblázatok a webről jönnek, gyorsítótárazva).
-  const valasz = await fetch(utvonal, { cache: 'no-cache' });
+  let valasz;
+  try { valasz = await fetch(utvonal, { cache: 'no-cache' }); } catch { throw new Error(`A(z) ${nev} nem tölthető be (nincs internetkapcsolat?).`); }
   if (!valasz.ok) throw new Error(`A(z) ${nev} nem tölthető be (${valasz.status}).`);
   return valasz.text();
 }
@@ -8097,6 +8078,7 @@ async function indit() {
 }
 async function inditBelso() {
   cikkszamokTorlese();
+  try { navigator.storage?.persist?.().catch(() => {}); } catch { /* nem kötelező */ }
   // egyszeri: a célok a profitra (a munkáknál a tényleges profit számít, nem a végösszeg)
   try {
     if (!localStorage.getItem('arajanlat.cel-profit-v1')) {
@@ -8119,6 +8101,7 @@ async function inditBelso() {
   } catch (err) {
     $('eredmeny').innerHTML = `<p class="error">${escape(err.message)}</p>`;
     $('anyaglista').innerHTML = '';
+    uzenetToast(`${err.message} Töltsd újra az oldalt.`, 'hiba');
     return;
   }
   allapot.sajatKiallasok = (betoltMentett(SAJAT_KIALLAS_KULCS) ?? []).filter((k) => k?.kod && k?.nev);
@@ -8354,6 +8337,7 @@ async function inditBelso() {
       return fajl;
     } catch (err) {
       console.warn(err);
+      uzenetToast(`A PDF nem készült el (${err?.message || 'ismeretlen hiba'}). Megnyílik a nyomtatás.`, 'hiba');
       window.print();
       return null;
     } finally {

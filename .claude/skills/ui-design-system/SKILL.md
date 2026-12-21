@@ -50,3 +50,16 @@ description: Sötét üveg és Glassmorphism (Revolut Ultra ihletésű) arculati
   --radius-md: 14px;
 }
 ```
+
+## 4. Rétegek (z-index skála) és biztonságos sávok
+Számszerű `z-index` helyett mindig a `:root` változói (index.html):
+```css
+--z-base: 1;            /* kártyán belüli kiemelés */
+--z-sticky: 100;        /* fejléc, alsó menü / összegsáv (calc(var(--z-sticky) + n)) */
+--z-sheet-backdrop: 190;/* fiókok sötét háttere (#ao-fiok-hatter) */
+--z-sheet: 200;         /* alulról felúszó fiókok (.ao-fiok) */
+--z-modal: 300;         /* párbeszédablakok (dialog.parbeszed; csatolmány-néző +10) */
+--z-toast: 400;         /* rövid értesítés (#toast, uzenetToast()) */
+```
+- Fix alsó / felső sávok, fiókok és ablakok tömör (vagy erős blur-ös) háttérrel, és `env(safe-area-inset-*)` paddinggel (a `viewport-fit=cover` miatt).
+- Hibaüzenet: `uzenetToast(szoveg, 'hiba')` – rövid, magyar, nem blokkol.

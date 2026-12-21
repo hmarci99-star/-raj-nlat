@@ -47,3 +47,11 @@ A lebegő alsó menüsáv elemei:
 3. **Ajánlat életciklus:** `Piszkozat` → `Elküldve` → `Elfogadva` (vagy `Elutasítva`).
 4. **Munkává alakítás:** Elfogadott ajánlatnál dátum/időpont megadása → automatikusan létrejön a bejegyzés a **Naptárban**, és legenerálódik a kapcsolódó **Pakolólista** (`src/pakolas.js`).
 5. **Lezárás:** A munka befejezésekor egy gombnyomással rögzíthető a bevétel a **Pénz** fülön (`src/bevetel.js` / `src/kozos.js`).
+
+## 4. Adatbiztonság és tárolás
+- **Séma (`src/sema.js`):** minden mentett ajánlat `schemaVersion: 1`; induláskor `ajanlatokMigralas()` hozza fel a régi rekordokat (hiányzó mezők, `source: 'auto' | 'manual'` a tételeken, egész forint). Új mezőnél: alapérték a migrációban, `SEMA_VERZIO` emelése csak törő változásnál.
+- **Tételforrás:** `source: 'auto'` = varázslóból / bolti PDF-ből jött, `'manual'` = kézzel felvett; az automatikus újraszámolás a `manual` tételeket soha nem írja felül.
+- **Pénz:** minden tétel- és végösszeg egész forint (`egeszFt()` / `Math.round` tételszinten).
+- **JSON mentés / visszaállítás:** Beállítások → „Biztonsági mentés és visszaállítás”. Export: `exportAdat()` (`ajanlatok-mentes-ÉÉÉÉ-HH-NN.json`, `arajanlat.utolso-mentes` = lastBackupAt). Import: `mentesEllenorzes()` előbb validál (hibánál semmi nem íródik), megerősítés után `mentesVisszaallitas()` felülír és újratölt. Drive-ról visszatöltés: összefésülés.
+- **localStorage:** minden olvasás / írás `try/catch`-ben; hibánál `tarhelyHibaJelzes()` / `uzenetToast()`. Induláskor `navigator.storage.persist()`. Elavult kulcsok induláskor törlődnek (`arajanlat.nyitott-csempek`, `arajanlat.alaprajz-ful`).
+- **PWA:** `manifest.webmanifest` (`display: standalone`), iOS meta tagek (`apple-mobile-web-app-capable`, `status-bar-style`, `theme-color`). iOS-en a főképernyős app tárhelye külön van a Safaritól: váltás előtt JSON mentés Safariban, visszaállítás az appban.

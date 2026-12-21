@@ -147,6 +147,9 @@ Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal az ajánlat
 - **Tárhely-védelem:** minden `localStorage` hozzáférés `try/catch`-ben; privát módban vagy megtelt tárhelynél (`QuotaExceededError`) az app nem áll le, rövid magyar értesítés (toast) jelzi.
 - **Egész forint:** a munkadíj sorai tételszinten kerekítve, a mentett összegek (munkadíj, anyag, árrés, végösszeg) egész forintban; az elosztás már eddig is.
 - **Névtelen piszkozat:** ügyfélnév nélküli (Gyors kalkuláció) ajánlat mindenhol egységesen „Névtelen kalkuláció · dec. 21.” (Ajánlatok, adatlap, Kezdőlap, Naptár, Pénz, teendők).
+- **Hibakezelés:** a CSV-k betöltése, a PDF készítés és a JSON mentés / visszaállítás hibájánál rövid magyar értesítés (toast) jelenik meg (pl. „nincs internetkapcsolat?”), az app nem áll le.
+- **Telepíthető app (PWA):** a `manifest.webmanifest` önálló (standalone) módot kér, az iOS meta tagek miatt a főképernyőről teljes képernyős appként indul, és az app tartós tárhelyet kér, hogy a böngésző ne ürítse magától. **iPhone-on figyelem:** a főképernyőre tett app tárhelye külön van a Safaritól – áttérés előtt Safariban készíts „Mentés letöltése (JSON)” mentést, és az appban „Visszaállítás (JSON)”-nal töltsd vissza.
+- **Rétegek:** a lebegő elemek közös `z-index` skálát használnak (`--z-base` 1, `--z-sticky` 100, `--z-sheet-backdrop` 190, `--z-sheet` 200, `--z-modal` 300, `--z-toast` 400), így a fiókok, ablakok és értesítések nem takarják ki egymást.
 - A logika a `src/ajanlatok.js`-ben van.
 
 
