@@ -100,7 +100,7 @@ Telefonról is használható weboldal. A beírt adatokat és árakat a böngész
 
 **Kereső a Kezdőlapon:** a fejléc **nagyító** ikonjával megjelenő mező (üresen, máshova koppintva eltűnik) egyszerre keres az ajánlatokban és a saját feladatokban – ügyfélnév, cím, munka helye, e-mail, ajánlatszám, feladatnév, megjegyzés szerint, ékezet nélkül is; telefonszámnál csak a számjegyek számítanak (a „30 123” és a „06 30…” is megtalálja a „+36 30 123…”-at). A találatra koppintva megnyílik az ajánlat / a feladat; az ajánlatoknál hívás és útvonal gomb.
 
-**Új ajánlat:** az „Új ajánlat” a „Hogyan kezdjük?” választót nyitja (lásd *Új ajánlat választó és alaprajz*): **Gyors kalkuláció** (előbb a tételek, az ügyfél a végén) vagy **Felmérés rögzítése** (név, cím, telefon, időpont → azonnal az Ajánlatok közé kerül **Felmérés** állapotban, a Kezdőlapon és a Naptárban is látszik), illetve sablon vagy korábbi ajánlat másolása.
+**Új ajánlat:** az „Új ajánlat” a „Hogyan kezdjük?” választót nyitja (lásd *Új ajánlat választó és harmonika*): **Gyors kalkuláció** (előbb a tételek, az ügyfél a végén) vagy **Felmérés rögzítése** (név, cím, telefon, időpont → azonnal az Ajánlatok közé kerül **Felmérés** állapotban, a Kezdőlapon és a Naptárban is látszik), illetve sablon vagy korábbi ajánlat másolása.
 
 A régi oldalsó (☰) menü megszűnt: a fő oldalak az alsó menüsoron vannak, a ritkábbak (Beállítások, Webshop árak) a fejléc **profil** ikonja alatt; fent az aktuális oldal neve látszik. Alul az aktuális ajánlat munkadíja, anyaga és végösszege csak az ajánlat készítése közben látszik (Projekt, Anyag, Árak, Ajánlat); a Kezdőlapon, az Ajánlatok, Naptár, Bevétel és Beállítások oldalon nem foglal helyet. A menüben hét pont van. Az első négy az aktuális ajánlat lépései: **Projekt**, **Anyag**, **Árak**, **Ajánlat**. A másik három:
 - **Ajánlatok:** napi teendők, az elmentett ajánlatok listája állapot szerinti szűréssel; a fejléc **+** gombja: „Ajánlat felvétele”.
@@ -211,10 +211,10 @@ Az anyaglista az ajánlat mentésekor eltárolódik (`adat.anyagLista`), így a 
 
 Lásd fent: **Sötét üveg felület**. Jelentéshez kötött színek: zöld csak a profit, a bevétel és az elfogadott / kész; piros csak a kiadás, a lejárt és a hiányzó adat. Kivitelezés kék, felmérés barna, feladat szürke a naptárban és a Teendőkben.
 
-## Új ajánlat választó és alaprajz
+## Új ajánlat választó és harmonika
 
 **Választó – „Hogyan kezdjük?”:** minden „+ Új ajánlat” (Kezdőlap csempe, Ajánlatok fejléc +) ugyanazt az alulról felcsúszó üveg lapot nyitja. Fejléc: *Új ajánlat* és ×; alatta nagy cím és egy kapcsoló: **Anyaggal együtt** (alap) | **Csak munkadíj**. B2B kapcsoló itt nincs: minden új ajánlat lakossági (AAM); a B2B az ügyfélsávban állítható.
-- **Gyors kalkuláció** (jégkék, kiemelt kártya): „Előbb a tételek és az ár, ügyfél a végén” – egyből a tételekhez (alaprajz) visz a választott anyag-móddal, ügyfél nélkül. Az ügyfélsáv csukott „Ügyfél megadása” sor (rákoppintva kitölthető); ha a küldésig / PDF-ig sincs név, a **Kinek szól az ajánlat?** ablak kéri be (név, cím, telefon, e-mail), és utána megy tovább a PDF-hez.
+- **Gyors kalkuláció** (jégkék, kiemelt kártya): „Előbb a tételek és az ár, ügyfél a végén” – egyből a tételekhez (kérdés-felelet harmonika) visz a választott anyag-móddal, ügyfél nélkül. Az ügyfélsáv csukott „Ügyfél megadása” sor (rákoppintva kitölthető); ha a küldésig / PDF-ig sincs név, a **Kinek szól az ajánlat?** ablak kéri be (név, cím, telefon, e-mail), és utána megy tovább a PDF-hez.
 - **Felmérés rögzítése:** rövid űrlap – ügyfél neve, cím (*Pl. Szombathely, Fő u. 12.*), telefon (nem kötelező), felmérés időpontja. Mentéskor az ajánlat **Felmérés** állapotban az Ajánlatok közé kerül, az időpont a Naptárba, és az ügyfél adatlapja nyílik.
 - **Vagy másolás sablonból:** *Panel alap* (WC tartály, zuhanyzó, mosdó, mosógép kiállás), *Kádcsere* (kád, csaptelep, 2 sarokszelep), *Radiátorcsere* (radiátorcsere kötéstávval, szelep, termofej, nyomáspróba), utánuk a saját sablonok – egy koppintással betöltik a tételeket, és a szerkesztő nyílik.
 - **Korábbi ajánlat másolása →:** kereshető lista (név, munka, cím, ékezet nélkül is; összeg, tételszám, dátum).
@@ -222,13 +222,17 @@ Lásd fent: **Sötét üveg felület**. Jelentéshez kötött színek: zöld csa
 
 Másoláskor (itt és az adatlap „Másolás új ajánlatként” gombjával) a tételek és az anyagok mély másolatként kerülnek az új ajánlatba, a dátum mai, az ügyfél neve, címe, elérhetősége, az ajánlatszám és a felmérés időpontja üres; a munka neve, típusa (lakossági/B2B) és az anyag-mód megmarad. Az eredeti ajánlat nem változik. Az új ajánlat mentetlen piszkozatként nyílik; mentéskor **Felmérés** (Folyamatban) állapotba kerül.
 
-**Interaktív alaprajz (Projekt lépés):** a tételek fölött fülek: **Fürdőszoba | Konyha | Kazánház | Kert** (a fülön jelvény, ha van benne kiválasztott tétel), alattuk vékony kék vonalas alaprajz koppintható zónákkal:
-- Fürdő: Kád, Zuhanyzó, Mosdó, WC, Mosógép, Törölközőszárító;
-- Konyha: Mosogató, Mosogatógép;
-- Kazánház: Kazán / hőszivattyú, Bojler, Osztó-gyűjtő, Főelzáró / szelepek;
-- Kert: Kerti csap, Locsoló / kiállás.
+**Projekt lépés – kérdés-felelet harmonika:** az alaprajz, a helyiség-fülek és a hosszú kategória-rács helyett négy összecsukódó kérdés; egyszerre egy van nyitva (jégkék #38BDF8 felső szegély), a megválaszolt egy sorra csukódik („✓ Munka jellege: Felújítás ›”), rákoppintva újra nyílik.
+1. **Munka jellege:** Felújítás, Csere / javítás vagy Új építés – választásra bezárul, és a 2. kérdés nyílik (a jelleg szerint előre kijelölt fázisokkal).
+2. **Mely fázisok kellenek?** Bontás, Alapszerelés, Szerelvényezés, Kiszállás (több is) + Tovább.
+3. **Szerelvények:** Kád, Zuhanyzó, Mosdó, Beépített WC, Álló WC, Mosógép, Törölközőszárító, Mosogató / konyha – pipa és **− db +** (0-nál „+ Hozzáad”) + Tovább.
+4. **Fűtés és kazánház (opcionális):** Radiátor csere, Radiátor bekötés, Padlófűtés, Kazán csere / bekötés, HMV tároló; amíg a 3. nincs kész, halvány, de bármikor kitölthető vagy kihagyható.
 
-A kiválasztott zóna kék (#38BDF8) fénylő keretet és darabszám-jelvényt kap. Zónára koppintva üveg lap nyílik a zóna 3–5 tételével (munkadíj-táblából, saját árakkal): **+**, majd **− db +** (folyóméternél szám, hőtermelőnél választó); a **Mentés az alaprajzra** ugyanúgy állítja be a mezőket, mint a csempék, a Mégse / háttér / Esc nem változtat. Az **+ Egyéb tétel / keresés** az összes tételben keres (üresen a kiválasztottakat és az általános tételeket mutatja), és innen vehető fel egyedi munka is. A **Teljes tétellista mutatása** gombbal a régi csempés lista is kinyitható (alapból csukva, az app megjegyzi); csukva is látszik az Egyéb munkák és B2B módban a B2B szakasz. Az alsó sáv a Projekt lépésen **Összesen (AAM): X Ft** és **Előnézet →** (egyből az Ajánlat lépésre visz; az Anyag és árak a lépésjelzőn érhető el). A számítás és a mentés formátuma nem változott.
+A válaszokból a tételek a munkadíj-táblázat (`data/munkadij.csv`) meglévő kódjaival állnak össze (`src/varazslo.js`): Alapszerelésnél szerelvényenként kiállás (pl. 2 mosdó → 2 víz/lefolyó kiállás és alapszerelés), Szerelvényezésnél a felszerelés (mosdó, kád + csaptelep, zuhanytálca, WC-csésze…), Bontásnál szerelvényenként 1 óra általános óradíj, Kiszállásnál a helyi kiszállási díj; a fűtés kérdései közvetlenül a radiátor-, padlófűtés-, kazán- és HMV-tételek. A varázsló megjegyzi a saját részét (*auto*): ha egy korábbi választ módosítasz, csak azt cseréli, a kézzel vagy a keresőből hozzáadott (*manual*) mennyiség megmarad.
+
+**Egyedi vagy extra tétel keresése:** alulról felúszó fiók élő keresővel („Tétel keresése... pl. csaptelep, szűrő”) és szűrő chipekkel (Összes / Alapszerelés / Szerelvény / Fűtés / Egyéb); a teljes munkadíj-árlista **+ Hozzáad** / **− db +** gombbal, azonnal az ajánlatba kerül. Alul **Kézi tétel hozzáadása** (név, mennyiség, egységár): az ajánlat kézi munkadíj sora lesz.
+
+**Alsó sáv a Projekt lépésen:** balra a **„X tétel · Y Ft ▴”** kapszula (Y a munkadíj), koppintva fiókban a tételek: mennyiség módosítása, törlés (×), a kézi tételek is, és a figyelmeztetések; jobbra **Tovább: Anyag →**. A régi, kategóriás tétellista (saját kiállás, új munka, gerinc, hőtermelő…) a **Részletes tétellista (haladó)** linkkel nyitható ki (alapból csukva). A számítás és a mentés formátuma nem változott; a válaszok a projekt `varazslo` mezőjében mentődnek, a régi ajánlatok változatlanul nyílnak (üres varázslóval, a tételeik megmaradnak).
 
 ## Pénz áttekintés
 

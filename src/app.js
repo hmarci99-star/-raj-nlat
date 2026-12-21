@@ -24,6 +24,7 @@ import { munkaNeve, varosResz, elkuldveNapja, napokSzovegbol, belsoSzamok } from
 import { anyagPillanat, pakolasElerheto } from './pakolas.js';
 import { becsultKitoltes, becslesTorles, arForras, becsultDb, ujBecsles } from './arforras.js';
 import { kuldesElottiHianyok } from './ellenorzes.js';
+import { JELLEGEK, FAZISOK, SZERELVENYEK, FUTES, valaszokBeolvas, varazsloTetelek, autoAlkalmaz, osszegzes } from './varazslo.js';
 import { tetelekBeolvasasa, afaValtas, bruttoKezi, kuldhetoTetelek, reszletek, eredmenyOsszesites, biztonsagosLink, ujId as ujWsId } from './webshoparak.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
 import { fajlMentes, fajlBetoltes, fajlTorles } from './fajltar.js';
@@ -86,6 +87,7 @@ const NEZET_KULCS = 'arajanlat.nezet';
 const ft = new Intl.NumberFormat('hu-HU', { useGrouping: 'always' });
 const $ = (id) => document.getElementById(id);
 const form = $('projekt');
+const VZ = { nyitott: null, utolso: '' }; // a harmonika: melyik kérdés nyitott (null: az első megválaszolatlan, 0: egyik sem)
 
 const allapot = {
   keziMunkadij: [],
@@ -160,6 +162,17 @@ document.addEventListener('input', (ev) => {
   while (i < uj.length && db < szamjegyElotte) { if (/[\d,.]/.test(uj[i])) db += 1; i += 1; }
   el.setSelectionRange?.(i, i);
 }, true);
+// Rövid értesítés alul (toast); tipus: 'info' | 'hiba'
+let toastIdozito = 0;
+function uzenetToast(szoveg, tipus = 'info') {
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = szoveg;
+  t.dataset.tipus = tipus;
+  t.hidden = false;
+  clearTimeout(toastIdozito);
+  toastIdozito = setTimeout(() => { t.hidden = true; }, tipus === 'hiba' ? 5000 : 2600);
+}
 const figyelmeztetesHtml = (lista) => lista.map((f) => `<p class="warn">${escape(f)}</p>`).join('');
 
 function ment(kulcs, ertek) {
@@ -208,6 +221,7 @@ function oldalAlcim(nev = document.body.dataset.nezet) {
 function alsoTovabbFrissites(nev = document.body.dataset.nezet) {
   const kov = { projekt: csakMunkadijMod() ? ['ajanlat', 'Tovább: Ajánlat →'] : ['anyag', 'Tovább: Anyag →'], anyag: ['ajanlat', 'Tovább: Ajánlat →'] }[nev];
   $('also-tovabb').hidden = !kov;
+  $('also-tetelek').hidden = nev !== 'projekt';
   if (kov) { $('also-tovabb').dataset.cel = kov[0]; $('also-tovabb').textContent = kov[1]; }
 }
 // A 3. lépés alulról felúszó fiókjai (bottom sheet): Belső 🔒 | Beállítás ⚙️ | Szöveg ✎. Egyszerre egy van nyitva.
@@ -276,7 +290,7 @@ function nezetValtas(nev, gorget = true) {
   // a többi lépésnél az alsó sávban a Tovább gomb (mindig a hüvelykujj alatt)
   kiir('sum-vegosszeg-cim', { projekt: 'Összesen (AAM)', ajanlat: 'Össz. (AAM)' }[nev] ?? 'Össz.');
   alsoTovabbFrissites(nev);
-  if (nev !== 'ajanlat') aoFiokZar(); // a 3. lépésről elmenve a fiók bezárul
+  aoFiokZar(); // nézetváltáskor a nyitott fiók bezárul
   lepesjelzoFrissites(nev);
   if (gorget) window.scrollTo({ top: 0 });
 }
@@ -4286,7 +4300,9 @@ function munkaBetoltesBelso(adat, id) {
     gerinc: { ...ures.gerinc, ...p.gerinc },
     egyeb: Object.fromEntries(allapot.sajatMunkak.map((m) => [m.kod, p.egyeb?.[m.kod] ?? 0])),
     extra: Object.fromEntries(extraKodok().map((kod) => [kod, p.extra?.[kod] ?? 0])),
+    varazslo: typeof p.varazslo === 'string' ? p.varazslo : '',
   });
+  VZ.nyitott = null;
   allapot.arak = klon(adat?.arak ?? {});
   // becsült árak: új ajánlatnál magától; a régi, mentett ajánlat árai nem változnak meg csendben
   allapot.arBecsles = adat?.arBecsles ? klon(adat.arBecsles) : (id ? null : ujBecsles());
@@ -7480,55 +7496,17 @@ function nyomtat(tipus) {
 
 // ---- Frissítés ----
 
-// ---- Interaktív alaprajz (Projekt lépés, 2. Tételek) ----
-// Négy helyiség inline SVG-vel; a tárgyakra koppintva alulról felúszó üveg panel a hozzá tartozó tételekkel.
-// Ugyanazokat a (Projekt űrlap) mezőket állítja, mint a csempék és a lista, így a számítás és a mentés változatlan.
-const BP_FUL_KULCS = 'arajanlat.alaprajz-ful';
-const BP_LISTA_KULCS = 'arajanlat.tetellista-nyitva';
-const BP_FM = new Set(['kulsoVizFm', 'kulsoSzennyvizFm']); // a folyóméteres mezők a panelen beírhatók
-// Zónák: x, y, w, h (koppintási terület), rajz (a zóna saját koordinátáiban), mezők (a Projekt űrlap mezőnevei)
-const ALAPRAJZ = {
-  furdo: { nev: 'Fürdőszoba', dekor: '<path class="bp-ajto" d="M300 230 A26 26 0 0 0 326 204"/><path class="bp-ajto-nyilas" d="M300 230h26"/>', zonak: [
-    { kod: 'kad', nev: 'Kád', x: 14, y: 16, w: 150, h: 72, rajz: '<rect x="0" y="0" width="150" height="72" rx="12"/><rect x="9" y="9" width="132" height="54" rx="24"/><circle cx="124" cy="36" r="4"/>',
-      mezok: ['kiallasok.kad', 'szerelvenyek.kad_hagyomanyos', 'szerelvenyek.kad_elolapos', 'szerelvenyek.csaptelep'] },
-    { kod: 'zuhany', nev: 'Zuhanyzó', x: 236, y: 16, w: 90, h: 82, rajz: '<rect x="0" y="0" width="90" height="82" rx="4"/><path d="M0 52A30 30 0 0 0 30 82"/><circle cx="52" cy="38" r="7"/><path d="M47 38h10M52 33v10"/>',
-      mezok: ['kiallasok.zuhanyzo', 'extra.zuhanytalca_beepites', 'szerelvenyek.zuhanycsaptelep_sullyesztett', 'extra.zuhanyfolyoka_beepites', 'extra.zuhanykabin_walkin'] },
-    { kod: 'mosdo', nev: 'Mosdó', x: 14, y: 134, w: 70, h: 52, rajz: '<rect x="0" y="0" width="70" height="46" rx="9"/><ellipse cx="35" cy="26" rx="23" ry="13"/><circle cx="35" cy="8" r="3"/>',
-      mezok: ['kiallasok.mosdo', 'szerelvenyek.mosdo_sima', 'szerelvenyek.mosdo_butoros', 'szerelvenyek.mosdo_dupla', 'extra.sarokszelep_csere'] },
-    { kod: 'wc', nev: 'WC', x: 104, y: 134, w: 50, h: 66, rajz: '<rect x="5" y="0" width="40" height="16" rx="4"/><ellipse cx="25" cy="42" rx="18" ry="23"/><ellipse cx="25" cy="44" rx="10" ry="14"/>',
-      mezok: ['kiallasok.wc_tartaly', 'extra.wc_tartaly_falsik', 'extra.wc_fali_csesze', 'extra.wc_monoblokkos', 'szerelvenyek.wc'] },
-    { kod: 'mosogep', nev: 'Mosógép', x: 172, y: 134, w: 62, h: 62, rajz: '<rect x="0" y="0" width="62" height="62" rx="9"/><circle cx="31" cy="35" r="18"/><circle cx="31" cy="35" r="10"/><path d="M9 10h18"/><circle cx="50" cy="10" r="2.5"/>',
-      mezok: ['kiallasok.mosogep', 'szerelvenyek.mosogep_bekotes'] },
-    { kod: 'torolkozo', nev: 'Törölköző&shy;szárító', felirat: 'Törölközősz.', x: 256, y: 128, w: 46, h: 74, rajz: '<rect x="0" y="0" width="7" height="74" rx="3"/><rect x="39" y="0" width="7" height="74" rx="3"/><path d="M7 12h32M7 25h32M7 38h32M7 51h32M7 64h32"/>',
-      mezok: ['radiatorKiallas', 'radiatorFelszereles', 'extra.radiator_uj_csovezessel', 'extra.radiator_csere_kotestav'] },
-  ] },
-  konyha: { nev: 'Konyha', dekor: '<rect class="bp-pult" x="14" y="16" width="312" height="70" rx="6"/><g class="bp-dekor"><circle cx="276" cy="40" r="10"/><circle cx="302" cy="40" r="7"/><circle cx="276" cy="64" r="7"/><circle cx="302" cy="64" r="10"/></g><rect class="bp-dekor" x="120" y="150" width="110" height="62" rx="31"/>', zonak: [
-    { kod: 'mosogato', nev: 'Mosogató', x: 40, y: 22, w: 100, h: 58, rajz: '<rect x="0" y="6" width="46" height="46" rx="8"/><rect x="54" y="6" width="46" height="46" rx="8"/><circle cx="23" cy="29" r="3"/><circle cx="77" cy="29" r="3"/><path d="M50 0v12"/>',
-      mezok: ['kiallasok.konyha', 'extra.mosogato_talca', 'extra.viz_kiallas_hm', 'extra.lefolyo_kiallas'] },
-    { kod: 'mosogatogep', nev: 'Mosogatógép', x: 160, y: 20, w: 64, h: 62, rajz: '<rect x="0" y="0" width="64" height="62" rx="8"/><path d="M8 14h48"/><circle cx="14" cy="7" r="2"/><circle cx="22" cy="7" r="2"/><path d="M12 30h40M12 40h40M12 50h40"/>',
-      mezok: ['szerelvenyek.mosogep_bekotes'] },
-  ] },
-  kazan: { nev: 'Kazánház', dekor: '<path class="bp-dekor" d="M50 106v24M140 120v10M200 72h-14"/>', zonak: [
-    { kod: 'kazan', nev: 'Kazán / Hőszivattyú', felirat: 'Kazán / HSZ', x: 14, y: 16, w: 74, h: 90, rajz: '<rect x="0" y="0" width="74" height="90" rx="9"/><circle cx="37" cy="38" r="20"/><path d="M37 26c6 7 8 11 0 22-8-11-6-15 0-22z"/><path d="M14 76h46"/>',
-      mezok: ['hotermelo', 'kiallasok.hoszivattyu', 'extra.fali_kazan_hidraulika', 'extra.hoszivattyu_hydrobox', 'extra.keringeto_szivattyu'] },
-    { kod: 'bojler', nev: 'Bojler', x: 112, y: 16, w: 56, h: 104, rajz: '<rect x="0" y="0" width="56" height="104" rx="26"/><circle cx="28" cy="34" r="9"/><path d="M28 34l5-5"/><path d="M16 70h24"/>',
-      mezok: ['kiallasok.bojler', 'szerelvenyek.bojler_egyszeru', 'szerelvenyek.bojler_futesrol', 'extra.bojler_karbantartas'] },
-    { kod: 'oszto', nev: 'Osztó-gyűjtő', x: 196, y: 26, w: 130, h: 80, rajz: '<rect x="0" y="0" width="130" height="80" rx="8"/><path d="M12 24h106M12 56h106"/><g><circle cx="30" cy="24" r="5"/><circle cx="55" cy="24" r="5"/><circle cx="80" cy="24" r="5"/><circle cx="105" cy="24" r="5"/><circle cx="30" cy="56" r="5"/><circle cx="55" cy="56" r="5"/><circle cx="80" cy="56" r="5"/><circle cx="105" cy="56" r="5"/></g>',
-      mezok: ['extra.oszto_gyujto_bekotes', 'extra.osztoszekreny_beepites', 'padlofutesKor', 'extra.hidraulikai_beszab'] },
-    { kod: 'foelzaro', nev: 'Főelzáró / szelepek', x: 14, y: 150, w: 312, h: 50, rajz: '<path d="M0 25h120M192 25h120"/><path d="M120 10l36 30V10l36 30V10z"/><path d="M156 25v-20M146 5h20"/><circle cx="252" cy="25" r="15"/><path d="M252 25l7-6"/>',
-      mezok: ['extra.foelzaro_csere', 'extra.nyomascsokkento_beepit', 'extra.vizszuro_szereles', 'extra.mellekvizmero_csere', 'extra.vizlagyito_bekotes'] },
-  ] },
-  kert: { nev: 'Kert', dekor: '<rect class="bp-haz" x="14" y="14" width="312" height="44" rx="4"/><text class="bp-felirat bp-haz-felirat" x="170" y="42">Ház</text><g class="bp-dekor"><circle cx="40" cy="190" r="14"/><circle cx="66" cy="204" r="10"/><circle cx="300" cy="96" r="12"/></g>', zonak: [
-    { kod: 'kerticsap', nev: 'Kerti csap', x: 50, y: 58, w: 60, h: 58, rajz: '<path d="M30 0v18"/><rect x="18" y="18" width="24" height="14" rx="4"/><path d="M42 25h12v12"/><path d="M24 18v-6h12v6"/><path d="M54 44v6M50 50h8"/>',
-      mezok: ['kiallasok.kerti_csap', 'extra.fovizmero_kiepites'] },
-    { kod: 'locsolo', nev: 'Locsoló / kiállás', x: 150, y: 70, w: 170, h: 130, rajz: '<path d="M0 0v40h96v50"/><circle cx="96" cy="96" r="7"/><circle cx="96" cy="96" r="20"/><circle cx="96" cy="96" r="33"/><path d="M96 90v-6"/>',
-      mezok: ['extra.kulso_viz_kpe', 'kulsoVizFm', 'kulsoSzennyvizFm'] },
-  ] },
-};
+// ---- 1. lépés: kérdés-felelet harmonika, extra tétel kereső és tétellista (src/varazslo.js) ----
+// A varázsló, a kereső és a tétellista ugyanazokat a (rejtett) Projekt űrlap mezőket állítja, mint a
+// részletes tétellista, így a számítás és a mentés változatlan. A varázsló saját része a „varazslo”
+// mezőben (JSON, auto) van számon tartva: a válaszok módosítása a kézzel hozzáadott tételeket nem írja felül.
+const TETELLISTA_KULCS = 'arajanlat.tetellista-nyitva';
+const TETEL_FM = new Set(['kulsoVizFm', 'kulsoSzennyvizFm']); // a folyóméteres mezők beírhatók
+const normalSzoveg = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 // a mező címkéje (a lista szövege) és ikonja; null, ha ebben az ajánlatban nincs ilyen mező
-function bpMezo(nev) {
+function tetelMezo(nev) {
   const el = form.elements[nev];
-  if (!el) return null;
+  if (!el || !el.closest?.('.mezolista')) return null;
   const label = el.closest('label');
   const kartya = el.closest('.kartya');
   const ertek = el.tagName === 'SELECT' ? el.value : Number(String(el.value).replace(',', '.')) || 0;
@@ -7538,160 +7516,271 @@ function bpMezo(nev) {
   const nevEl = (label?.querySelector('.mezo-nev') ?? label?.querySelector('span:not(.mezo-ikon)'))?.cloneNode(true);
   nevEl?.querySelector('small')?.remove();
   return { nev, el, ertek, van, cimke: (nevEl?.textContent ?? nev).trim(), ikon: label?.querySelector('.mezo-ikon')?.innerHTML ?? '',
-    lepes: Number(el.step) || 1, egyseg: label?.dataset.egyseg || (BP_FM.has(nev) ? 'fm' : ''), select: el.tagName === 'SELECT' };
+    lepes: Number(el.step) || 1, egyseg: label?.dataset.egyseg || (TETEL_FM.has(nev) ? 'fm' : ''), select: el.tagName === 'SELECT' };
 }
 // egységár a munkadíj-táblázatból (a saját árakkal)
-function bpAr(nev) {
+function tetelAr(nev) {
   const [cs, kod] = nev.split('.');
   if (cs === 'kiallasok') return { ar: kiallasAr(kod), egyseg: 'kiállás' };
-  const map = { radiatorKiallas: 'radiator_kiallas', radiatorFelszereles: 'radiator_felszereles', padlofutesKor: 'padlofutes_kor', kulsoVizFm: 'kulso_viz', kulsoSzennyvizFm: 'kulso_szennyviz' };
-  const t = munkadijTabla().get(['extra', 'szerelvenyek', 'egyeb'].includes(cs) ? kod : map[nev]);
+  if (nev === 'hotermelo') { const t = munkadijTabla().get(HOTERMELOK[form.elements.hotermelo.value]); return t ? { ar: t.egysegar, egyseg: t.egyseg } : null; }
+  const t = munkadijTabla().get(['extra', 'szerelvenyek', 'egyeb'].includes(cs) ? kod : MEZO_KOD[nev]);
   return t ? { ar: t.egysegar, egyseg: t.egyseg } : null;
 }
-const bpDarab = (m) => (m.select ? (m.van ? 1 : 0) : m.lepes !== 1 || m.egyseg === 'fm' ? (m.van ? 1 : 0) : m.ertek);
-function bpRajz(ful) {
-  const h = ALAPRAJZ[ful];
-  return `<svg class="bp-svg" viewBox="0 0 340 240" role="group" aria-label="${escape(h.nev)} alaprajza">
-    <rect class="bp-fal" x="5" y="5" width="330" height="230" rx="10"/>${h.dekor ?? ''}
-    ${h.zonak.map((z) => {
-      const db = z.mezok.map(bpMezo).filter(Boolean).reduce((o, m) => o + bpDarab(m), 0);
-      return `<g class="bp-zona${db ? ' van' : ''}" data-bp-zona="${z.kod}" tabindex="0" role="button" aria-label="${escape(z.nev.replace('&shy;', ''))}${db ? `: ${db} kiválasztva` : ''}">
-        <rect class="bp-hit" x="${z.x - 6}" y="${z.y - 6}" width="${z.w + 12}" height="${z.h + 30}" rx="12"/>
-        <g class="bp-rajz" transform="translate(${z.x} ${z.y})">${z.rajz}</g>
-        <text class="bp-felirat" x="${z.x + z.w / 2}" y="${Math.min(z.y + z.h + 17, 230)}">${escape(z.felirat ?? z.nev.replace('&shy;', ''))}</text>
-        ${db ? `<g class="bp-jel" transform="translate(${z.x + z.w - 2} ${z.y + 2})"><circle r="11"/><text y="4">${String(db).replace('.', ',')}</text></g>` : ''}
-      </g>`;
-    }).join('')}</svg>`;
+// a mező beállítása (a kereső / a tétellista azonnal ír); ha a varázsló részénél kevesebb marad, a varázsló része is csökken
+function tetelBeallit(nev, ertek) {
+  const el = form.elements[nev];
+  if (!el) return;
+  if (el.tagName === 'SELECT') el.value = ertek;
+  else {
+    const uj = Math.max(0, Math.round((Number(String(ertek).replace(',', '.')) || 0) * 100) / 100);
+    el.value = uj ? String(uj) : '';
+    const v = vzAllapot();
+    if ((v.auto[nev] ?? 0) > uj) {
+      if (uj) v.auto[nev] = uj; else delete v.auto[nev];
+      form.elements.varazslo.value = JSON.stringify(v);
+    }
+  }
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
 }
-function alaprajzFrissit() {
-  const hol = $('alaprajz');
-  if (!hol) return;
-  let ful = betoltMentett(BP_FUL_KULCS);
-  if (!ALAPRAJZ[ful]) ful = 'furdo';
-  const fulDb = (k) => ALAPRAJZ[k].zonak.flatMap((z) => z.mezok).filter((n, i, t) => t.indexOf(n) === i).map(bpMezo).filter((m) => m?.van).length;
-  hol.querySelector('.bp-fulek').innerHTML = Object.entries(ALAPRAJZ).map(([k, h]) => {
-    const db = fulDb(k);
-    return `<button type="button" role="tab" data-bp-ful="${k}" aria-selected="${k === ful}">${escape(h.nev)}${db ? ` <span class="bp-ful-db">${db}</span>` : ''}</button>`;
-  }).join('');
-  hol.querySelector('.bp-rajz-hely').innerHTML = bpRajz(ful);
-  const nyitva = betoltMentett(BP_LISTA_KULCS) === true;
-  $('nezet-projekt').classList.toggle('bp-lista-rejtve', !nyitva);
-  const lg = hol.querySelector('[data-bp-lista]');
-  lg.setAttribute('aria-expanded', String(nyitva));
-  lg.textContent = nyitva ? 'Teljes tétellista elrejtése' : 'Teljes tétellista mutatása';
-  racsArvaJeloles();
+// egy tétel sora (kereső és tétellista): + Hozzáad, kiválasztva − db +; fm-nél beírható, a hőtermelő legördülő
+function tetelSorHtml(m, torles = false) {
+  const ar = tetelAr(m.nev);
+  const arSzoveg = ar ? `${penz(ar.ar)} / ${ar.egyseg}` : '';
+  let vezerlo;
+  if (m.select) {
+    vezerlo = `<select class="bp-valaszt" data-t-valaszt aria-label="${escape(m.cimke)}">${[...m.el.options].map((o) => `<option value="${escape(o.value)}"${o.value === m.el.value ? ' selected' : ''}>${escape(o.textContent)}</option>`).join('')}</select>`;
+  } else if (m.lepes !== 1 || m.egyseg === 'fm') {
+    vezerlo = `<label class="bp-fm"><input type="number" min="0" step="${m.lepes}" inputmode="decimal" data-t-ertek value="${m.ertek || ''}" placeholder="0" aria-label="${escape(m.cimke)}"> ${escape(m.egyseg || '')}</label>`;
+  } else if (m.ertek > 0) {
+    vezerlo = `<span class="bp-lepteto"><button type="button" data-t-lep="-1" aria-label="Egyet elvesz: ${escape(m.cimke)}">−</button><b>${m.ertek}</b><button type="button" data-t-lep="1" aria-label="Még egy: ${escape(m.cimke)}">+</button></span>`;
+  } else vezerlo = `<button type="button" class="vz-hozzaad" data-t-lep="1" aria-label="Hozzáadás: ${escape(m.cimke)}">+ Hozzáad</button>`;
+  const ikonHtml = m.ikon ? `<span class="bp-sor-ikon"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">${m.ikon.replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '')}</svg></span>` : '';
+  return `<li class="bp-sor${m.van ? ' van' : ''}" data-t-nev="${escape(m.nev)}">${ikonHtml}
+    <span class="bp-sor-nev"><b>${escape(m.cimke)}</b>${arSzoveg ? `<small>${escape(arSzoveg)}</small>` : ''}</span>${vezerlo}
+    ${torles ? `<button type="button" class="ft-torol" data-t-torol aria-label="Törlés: ${escape(m.cimke)}">×</button>` : ''}</li>`;
 }
-// Alulról felúszó üveg panel: a tételek „+” gombbal, kiválasztva „− db +” léptetővel; Mentés az alaprajzra.
-function alaprajzLap({ cim, al, nevek, kereso = false }) {
-  const puffer = new Map(); // mezőnév → új érték (a Mentésig nem változik az ajánlat)
-  const ertekOf = (m) => (puffer.has(m.nev) ? puffer.get(m.nev) : m.select ? m.el.value : m.ertek);
-  const hatter = document.createElement('div');
-  hatter.className = 'parbeszed-hatter bp-lap-hatter';
-  hatter.innerHTML = `<div class="bp-lap" role="dialog" aria-modal="true" aria-labelledby="bp-lap-cim">
-      <span class="bp-fogo" aria-hidden="true"></span>
-      <h2 id="bp-lap-cim">${escape(cim)}</h2>${al ? `<p class="muted bp-lap-al">${escape(al)}</p>` : ''}
-      ${kereso ? '<input type="search" class="bp-kereso" placeholder="Keresés a tételek között… (pl. kiszállás, óradíj, bontás)" aria-label="Tétel keresése">' : ''}
-      <ul class="bp-tetelek"></ul>
-      ${kereso ? '<button type="button" class="button bp-egyedi" data-ikon="plusz">Egyedi tétel (saját munka) felvétele</button>' : ''}
-      <div class="bp-lap-gombok"><button type="button" class="bp-ment">Mentés az alaprajzra</button><button type="button" class="button bp-megse">Mégse</button></div>
+const tetelMezoNevek = () => [...new Set([...form.querySelectorAll('.mezolista input[type=number][name], .mezolista select[name]')].map((el) => el.name))];
+const keziSorok = () => allapot.keziMunkadij.map((m, i) => ({ m, i })).filter(({ m }) => String(m.nev ?? '').trim() || Number(m.osszeg));
+
+// ---- a harmonika ----
+const vzAllapot = () => valaszokBeolvas(form.elements.varazslo?.value);
+const VZ_CIM = { 1: 'Munka jellege', 2: 'Mely fázisok kellenek?', 3: 'Válaszd ki a szerelvényeket', 4: 'Fűtés és kazánház' };
+const VZ_ROVID = { 1: 'Munka jellege', 2: 'Fázisok', 3: 'Szerelvények', 4: 'Fűtés' };
+const vzValaszolt = (v) => ({ 1: Boolean(v.jelleg), 2: Boolean(v.kesz[2]), 3: Boolean(v.kesz[3]), 4: Boolean(v.kesz[4]) });
+const vzElso = (v) => { const a = vzValaszolt(v); return [1, 2, 3, 4].find((n) => !a[n]) ?? 0; };
+function vzSorok(csop, tomb, forras) {
+  return `<ul class="vz-sorok">${tomb.map((x) => {
+    const n = Number(forras[x.kod]) || 0;
+    const k = `${csop}:${x.kod}`;
+    return `<li class="vz-sor${n ? ' van' : ''}">
+      <label class="vz-sor-nev"><input type="checkbox" data-vz-pipa="${k}"${n ? ' checked' : ''}><span class="bp-sor-ikon">${ikon(x.ikon)}</span><b>${escape(x.nev)}</b>${x.egyseg && x.egyseg !== 'db' ? `<small>${escape(x.egyseg)}</small>` : ''}</label>
+      ${n ? `<span class="bp-lepteto"><button type="button" data-vz-lep="${k}:-1" data-fokusz="${k}:-1" aria-label="Egyet elvesz: ${escape(x.nev)}">−</button><b>${n}</b><button type="button" data-vz-lep="${k}:1" data-fokusz="${k}:1" aria-label="Még egy: ${escape(x.nev)}">+</button></span>`
+        : `<button type="button" class="vz-hozzaad" data-vz-lep="${k}:1" data-fokusz="${k}:1" aria-label="Hozzáadás: ${escape(x.nev)}">+ Hozzáad</button>`}
+    </li>`;
+  }).join('')}</ul>`;
+}
+function vzTartalom(n, v) {
+  if (n === 1) return `<div class="vz-chipek" role="radiogroup" aria-label="Munka jellege">${JELLEGEK.map((j) => `<button type="button" role="radio" aria-checked="${v.jelleg === j.kod}" data-vz-jelleg="${j.kod}" data-fokusz="j:${j.kod}">${escape(j.nev)}</button>`).join('')}</div>`;
+  if (n === 2) return `<div class="vz-chipek" role="group" aria-label="Fázisok">${FAZISOK.map((f) => `<button type="button" aria-pressed="${v.fazisok.includes(f.kod)}" data-vz-fazis="${f.kod}" data-fokusz="f:${f.kod}">${escape(f.nev)}</button>`).join('')}</div>
+    <button type="button" class="vz-tovabb" data-vz-tovabb="2">Tovább</button>`;
+  if (n === 3) return `${vzSorok('szerelvenyek', SZERELVENYEK, v.szerelvenyek)}<button type="button" class="vz-tovabb" data-vz-tovabb="3">Tovább</button>`;
+  const ures = !Object.values(v.futes).some((x) => Number(x) > 0);
+  return `${vzSorok('futes', FUTES, v.futes)}<button type="button" class="vz-tovabb${ures ? ' button' : ''}" data-vz-tovabb="4">${ures ? 'Kihagyom' : 'Kész'}</button>`;
+}
+function varazsloRajzol(kenyszer = false) {
+  const hely = $('vz-kerdesek');
+  if (!hely || !form.elements.varazslo) return;
+  const v = vzAllapot();
+  const nyitott = VZ.nyitott ?? vzElso(v);
+  const kulcs = `${form.elements.varazslo.value}|${nyitott}`;
+  if (!kenyszer && kulcs === VZ.utolso) return;
+  VZ.utolso = kulcs;
+  const fokusz = document.activeElement?.closest?.('#vz-kerdesek [data-fokusz]')?.dataset.fokusz;
+  const a = vzValaszolt(v);
+  hely.innerHTML = [1, 2, 3, 4].map((n) => {
+    const ny = n === nyitott;
+    const kesz = a[n] && !ny;
+    const halvany = n === 4 && !a[3] && !ny;
+    const fej = kesz
+      ? `<span class="vz-pipa" aria-hidden="true">✓</span><span class="vz-fej-szoveg"><b>${VZ_ROVID[n]}:</b> ${escape(osszegzes(v, n))}</span>`
+      : `<span class="vz-szam" aria-hidden="true">${n}</span><span class="vz-fej-szoveg">${n}. ${VZ_CIM[n]}${n === 4 ? ' <small>(opcionális)</small>' : ''}</span>`;
+    return `<div class="vz-kerdes${ny ? ' nyitva' : ''}${kesz ? ' kesz' : ''}${halvany ? ' halvany' : ''}" data-vz="${n}">
+      <button type="button" class="vz-fej" data-vz-nyit="${n}" data-fokusz="fej${n}" aria-expanded="${ny}">${fej}<span class="vz-nyil" aria-hidden="true">›</span></button>
+      ${ny ? `<div class="vz-tartalom">${vzTartalom(n, v)}</div>` : ''}
     </div>`;
-  const ul = hatter.querySelector('.bp-tetelek');
-  const sorHtml = (m) => {
-    const v = ertekOf(m);
-    const ar = bpAr(m.nev);
-    const arSzoveg = ar ? `${penz(ar.ar)} / ${ar.egyseg}` : '';
-    let vezerlo;
-    if (m.select) {
-      vezerlo = `<select class="bp-valaszt" data-bp-valaszt aria-label="${escape(m.cimke)}">${[...m.el.options].map((o) => `<option value="${escape(o.value)}"${o.value === v ? ' selected' : ''}>${escape(o.textContent)}</option>`).join('')}</select>`;
-    } else if (m.lepes !== 1 || m.egyseg === 'fm') {
-      vezerlo = `<label class="bp-fm"><input type="number" min="0" step="${m.lepes}" inputmode="decimal" data-bp-ertek value="${v || ''}" placeholder="0" aria-label="${escape(m.cimke)}"> ${escape(m.egyseg || '')}</label>`;
-    } else if (Number(v) > 0) {
-      vezerlo = `<span class="bp-lepteto"><button type="button" data-bp-lep="-1" aria-label="Egyet elvesz: ${escape(m.cimke)}">−</button><b>${v}</b><button type="button" data-bp-lep="1" aria-label="Még egy: ${escape(m.cimke)}">+</button></span>`;
-    } else vezerlo = `<button type="button" class="bp-plusz" data-bp-lep="1" aria-label="Hozzáadás: ${escape(m.cimke)}">+</button>`;
-    const van = m.select ? v !== 'nincs' && v !== '' : Number(v) > 0;
-    return `<li class="bp-sor${van ? ' van' : ''}" data-bp-nev="${escape(m.nev)}">${m.ikon ? `<span class="bp-sor-ikon"><svg class="ikon" viewBox="0 0 24 24" aria-hidden="true">${m.ikon.replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '')}</svg></span>` : ''}
-      <span class="bp-sor-nev"><b>${escape(m.cimke)}</b>${arSzoveg ? `<small>${escape(arSzoveg)}</small>` : ''}</span>${vezerlo}</li>`;
-  };
-  let lista = [];
-  const rajzol = () => {
-    const q = kereso ? bpNormal(hatter.querySelector('.bp-kereso').value.trim()) : '';
-    lista = (typeof nevek === 'function' ? nevek(q) : nevek).map(bpMezo).filter(Boolean);
-    ul.innerHTML = lista.length ? lista.map(sorHtml).join('') : '<li class="muted bp-ures">Nincs ilyen tétel. Egyedi tételt lent vehetsz fel.</li>';
-  };
-  const sorFrissit = (nev) => { const m = lista.find((x) => x.nev === nev); const li = ul.querySelector(`[data-bp-nev="${CSS.escape(nev)}"]`); if (m && li) li.outerHTML = sorHtml(m); };
-  const zar = () => { hatter.remove(); document.removeEventListener('keydown', esc); };
-  const esc = (ev) => { if (ev.key === 'Escape') zar(); };
-  document.addEventListener('keydown', esc);
-  hatter.addEventListener('click', (ev) => {
-    if (ev.target === hatter || ev.target.closest('.bp-megse')) { zar(); return; }
-    if (ev.target.closest('.bp-egyedi')) { zar(); $('uj-munka')?.click(); return; }
-    if (ev.target.closest('.bp-ment')) {
-      for (const [nev, v] of puffer) {
-        const el = form.elements[nev];
-        if (!el) continue;
-        if (el.tagName === 'SELECT') { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); el.dispatchEvent(new Event('input', { bubbles: true })); continue; }
-        const uj = Math.max(0, Math.round((Number(String(v).replace(',', '.')) || 0) * 100) / 100);
-        el.value = uj ? String(uj) : '';
-        el.dispatchEvent(new Event('input', { bubbles: true }));
+  }).join('');
+  if (fokusz) hely.querySelector(`[data-fokusz="${CSS.escape(fokusz)}"]`)?.focus({ preventScroll: true });
+}
+// a válaszok mentése: a varázsló régi része helyére az új kerül, a kézi rész marad
+function vzMent(v) {
+  const uj = Object.fromEntries(Object.entries(varazsloTetelek(v)).filter(([m]) => form.elements[m]));
+  const most = {};
+  for (const m of new Set([...Object.keys(v.auto), ...Object.keys(uj)])) most[m] = Number(String(form.elements[m]?.value ?? '').replace(',', '.')) || 0;
+  for (const [m, x] of Object.entries(autoAlkalmaz(most, v.auto, uj))) { const el = form.elements[m]; if (el) el.value = x ? String(x) : ''; }
+  v.auto = uj;
+  form.elements.varazslo.value = JSON.stringify(v);
+  form.dispatchEvent(new Event('input'));
+  varazsloRajzol(true);
+}
+$('varazslo')?.addEventListener('click', (ev) => {
+  const v = vzAllapot();
+  const ny = ev.target.closest('[data-vz-nyit]');
+  if (ny) {
+    const n = Number(ny.dataset.vzNyit);
+    VZ.nyitott = (VZ.nyitott ?? vzElso(v)) === n ? 0 : n;
+    varazsloRajzol(true);
+    return;
+  }
+  const j = ev.target.closest('[data-vz-jelleg]');
+  if (j) {
+    v.jelleg = j.dataset.vzJelleg;
+    if (!v.kesz[2]) v.fazisok = [...(JELLEGEK.find((x) => x.kod === v.jelleg)?.fazisok ?? [])];
+    VZ.nyitott = 2;
+    vzMent(v);
+    $('vz-kerdesek').querySelector('[data-vz="2"] [data-vz-fazis]')?.focus({ preventScroll: true });
+    return;
+  }
+  const f = ev.target.closest('[data-vz-fazis]');
+  if (f) {
+    const k = f.dataset.vzFazis;
+    v.fazisok = v.fazisok.includes(k) ? v.fazisok.filter((x) => x !== k) : [...v.fazisok, k];
+    vzMent(v);
+    return;
+  }
+  const t = ev.target.closest('[data-vz-tovabb]');
+  if (t) {
+    const n = Number(t.dataset.vzTovabb);
+    v.kesz[n] = true;
+    VZ.nyitott = [n + 1, n + 2, n + 3].find((k) => k <= 4 && !vzValaszolt(v)[k]) ?? 0;
+    vzMent(v);
+    $('vz-kerdesek').querySelector('.vz-kerdes.nyitva .vz-fej, [data-vz="4"] .vz-fej')?.focus({ preventScroll: true });
+    return;
+  }
+  const l = ev.target.closest('[data-vz-lep]');
+  if (l) {
+    const [csop, kod, d] = l.dataset.vzLep.split(':');
+    v[csop][kod] = Math.max(0, (Number(v[csop][kod]) || 0) + Number(d));
+    if (!v[csop][kod]) delete v[csop][kod];
+    vzMent(v);
+  }
+});
+$('varazslo')?.addEventListener('change', (ev) => {
+  const p = ev.target.closest('[data-vz-pipa]');
+  if (!p) return;
+  const v = vzAllapot();
+  const [csop, kod] = p.dataset.vzPipa.split(':');
+  if (p.checked) v[csop][kod] = Math.max(1, Number(v[csop][kod]) || 0); else delete v[csop][kod];
+  vzMent(v);
+  $('vz-kerdesek').querySelector(`[data-vz-pipa="${CSS.escape(p.dataset.vzPipa)}"]`)?.focus({ preventScroll: true });
+});
+
+// ---- extra tétel kereső (fiók) ----
+const FK_KAT = { kiallasok: 'alap', 'viz-lista': 'alap', 'gerinc-lista': 'alap', szerelvenyek: 'szerelv', 'futes-lista': 'futes' };
+let fkKat = '';
+function keresoRajzol() {
+  const ul = $('fk-lista');
+  if (!ul) return;
+  const q = normalSzoveg($('fk-kereso').value.trim());
+  const lista = tetelMezoNevek()
+    .filter((n) => !fkKat || (FK_KAT[form.elements[n].closest('.mezolista')?.id] ?? 'egyeb') === fkKat)
+    .map(tetelMezo).filter(Boolean)
+    .filter((m) => !q || normalSzoveg(m.cimke).includes(q));
+  ul.innerHTML = lista.length ? lista.map((m) => tetelSorHtml(m)).join('') : '<li class="muted bp-ures">Nincs ilyen tétel. Lent kézi tételt is felvehetsz.</li>';
+}
+$('fk-kereso')?.addEventListener('input', keresoRajzol);
+$('ao-fiok-kereso')?.addEventListener('click', (ev) => {
+  const k = ev.target.closest('[data-fk-kat]');
+  if (!k) return;
+  fkKat = k.dataset.fkKat;
+  for (const b of document.querySelectorAll('[data-fk-kat]')) b.setAttribute('aria-pressed', String(b === k));
+  keresoRajzol();
+});
+$('fk-kezi-urlap')?.addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const f = ev.target.elements;
+  const nev = f.nev.value.trim().replace(/\s+/g, ' ');
+  const mennyiseg = Math.round((Number(String(f.mennyiseg.value).replace(',', '.')) || 0) * 100) / 100;
+  const egysegar = Math.round(Number(f.egysegar.value) || 0);
+  if (!nev || !(mennyiseg > 0)) return;
+  allapot.keziMunkadij.push({ nev, mennyiseg, egysegar, osszeg: Math.round(mennyiseg * egysegar), source: 'manual' });
+  ment(KEZI_MUNKA_KULCS, allapot.keziMunkadij);
+  megjelenitKeziMunkadij();
+  frissit();
+  ev.target.reset();
+  f.mennyiseg.value = '1';
+  uzenetToast(`Hozzáadva: ${nev}`);
+});
+
+// ---- az ajánlat tételei (alsó sáv kapszula + fiók) ----
+function tetelekRajzol() {
+  const ul = $('ft-lista');
+  if (!ul) return;
+  const mezok = tetelMezoNevek().map(tetelMezo).filter((m) => m?.van);
+  const kezi = keziSorok();
+  kiir('ft-al', `Munkadíj összesen: ${penz(allapot.munkadij?.osszesen ?? 0)}`);
+  $('ft-figy').innerHTML = figyelmeztetesHtml(allapot.munkadij?.figyelmeztetesek ?? []);
+  ul.innerHTML = mezok.map((m) => tetelSorHtml(m, true)).join('') + kezi.map(({ m, i }) => {
+    const q = Number(m.mennyiseg) || 0;
+    return `<li class="bp-sor van" data-kezi="${i}"><span class="bp-sor-ikon">${ikon('ceruza')}</span>
+      <span class="bp-sor-nev"><b>${escape(m.nev || 'Munkadíj')}</b><small>Kézi tétel · ${penz(Math.round(Number(m.osszeg) || 0))}</small></span>
+      ${q && Number(m.egysegar) >= 0 && m.egysegar !== undefined ? `<span class="bp-lepteto"><button type="button" data-kezi-lep="-1" aria-label="Egyet elvesz">−</button><b>${String(q).replace('.', ',')}</b><button type="button" data-kezi-lep="1" aria-label="Még egy">+</button></span>` : ''}
+      <button type="button" class="ft-torol" data-kezi-torol aria-label="Törlés: ${escape(m.nev || 'Munkadíj')}">×</button></li>`;
+  }).join('') || '<li class="muted bp-ures">Még nincs tétel. Válaszolj a kérdésekre, vagy keress egy tételt.</li>';
+}
+function tetelSavFrissit() {
+  const db = tetelMezoNevek().map(tetelMezo).filter((m) => m?.van).length + keziSorok().length;
+  kiir('also-tetelek-szoveg', `${db} tétel · ${penz(allapot.munkadij?.osszesen ?? 0)}`);
+  if (!$('ao-fiok-tetelek')?.hidden) tetelekRajzol();
+  if (!$('ao-fiok-kereso')?.hidden) keresoRajzol();
+}
+// a kereső és a tétellista sorai: azonnal írnak a Projekt mezőibe
+for (const id of ['fk-lista', 'ft-lista']) {
+  $(id)?.addEventListener('click', (ev) => {
+    const li = ev.target.closest('[data-t-nev]');
+    if (li) {
+      const nev = li.dataset.tNev;
+      const lep = ev.target.closest('[data-t-lep]');
+      if (lep) {
+        tetelBeallit(nev, (Number(String(form.elements[nev].value).replace(',', '.')) || 0) + Number(lep.dataset.tLep));
+        $(id).querySelector(`[data-t-nev="${CSS.escape(nev)}"] [data-t-lep="1"]`)?.focus({ preventScroll: true });
       }
-      zar();
-      alaprajzFrissit();
+      if (ev.target.closest('[data-t-torol]')) tetelBeallit(nev, form.elements[nev].tagName === 'SELECT' ? 'nincs' : 0);
       return;
     }
-    const lep = ev.target.closest('[data-bp-lep]');
-    if (lep) {
-      const nev = lep.closest('[data-bp-nev]').dataset.bpNev;
-      const m = lista.find((x) => x.nev === nev);
-      puffer.set(nev, Math.max(0, (Number(ertekOf(m)) || 0) + Number(lep.dataset.bpLep)));
-      sorFrissit(nev);
-      ul.querySelector(`[data-bp-nev="${CSS.escape(nev)}"] [data-bp-lep="1"]`)?.focus();
+    const k = ev.target.closest('[data-kezi]');
+    if (!k) return;
+    const m = allapot.keziMunkadij[Number(k.dataset.kezi)];
+    if (!m) return;
+    if (ev.target.closest('[data-kezi-torol]')) allapot.keziMunkadij.splice(Number(k.dataset.kezi), 1);
+    const kl = ev.target.closest('[data-kezi-lep]');
+    if (kl) {
+      const q = Math.max(0, (Number(m.mennyiseg) || 0) + Number(kl.dataset.keziLep));
+      if (q) { m.mennyiseg = q; m.osszeg = Math.round(q * (Number(m.egysegar) || 0)); } else allapot.keziMunkadij.splice(Number(k.dataset.kezi), 1);
     }
+    ment(KEZI_MUNKA_KULCS, allapot.keziMunkadij);
+    megjelenitKeziMunkadij();
+    frissit();
   });
-  hatter.addEventListener('input', (ev) => {
-    if (ev.target.matches('.bp-kereso')) { rajzol(); return; }
-    const li = ev.target.closest('[data-bp-nev]');
-    if (!li) return;
-    if (ev.target.matches('[data-bp-ertek]')) { puffer.set(li.dataset.bpNev, ev.target.value); li.classList.toggle('van', Number(String(ev.target.value).replace(',', '.')) > 0); }
+  $(id)?.addEventListener('change', (ev) => {
+    const li = ev.target.closest('[data-t-nev]');
+    if (li && ev.target.matches('[data-t-valaszt], [data-t-ertek]')) tetelBeallit(li.dataset.tNev, ev.target.value);
   });
-  hatter.addEventListener('change', (ev) => {
-    const li = ev.target.closest('[data-bp-nev]');
-    if (li && ev.target.matches('[data-bp-valaszt]')) { puffer.set(li.dataset.bpNev, ev.target.value); sorFrissit(li.dataset.bpNev); }
-  });
-  rajzol();
-  document.body.append(hatter);
-  ikonozas();
-  (hatter.querySelector('.bp-kereso') ?? hatter.querySelector('.bp-plusz, [data-bp-lep], .bp-ment'))?.focus({ preventScroll: true });
 }
-function alaprajzZonaLap(kod) {
-  for (const [ful, h] of Object.entries(ALAPRAJZ)) {
-    const z = h.zonak.find((x) => x.kod === kod);
-    if (z) { alaprajzLap({ cim: z.nev.replace('&shy;', ''), al: `${h.nev} · koppints a + gombra a tételhez`, nevek: z.mezok }); return; }
-  }
+document.addEventListener('click', (ev) => {
+  const ny = ev.target.closest('[data-ao-fiok-nyit="kereso"], [data-ao-fiok-nyit="tetelek"]');
+  if (!ny) return;
+  if (ny.dataset.aoFiokNyit === 'kereso') { keresoRajzol(); setTimeout(() => $('fk-kereso')?.focus({ preventScroll: true }), 0); } else tetelekRajzol();
+}, true);
+// „Részletes tétellista (haladó)”: a régi, kategóriás tétellista (saját kiállás, új munka, gerinc…) – alapból rejtve
+function tetellistaAllit() {
+  const nyitva = betoltMentett(TETELLISTA_KULCS) === true;
+  $('nezet-projekt').classList.toggle('bp-lista-rejtve', !nyitva);
+  const lg = document.querySelector('[data-bp-lista]');
+  if (lg) { lg.setAttribute('aria-expanded', String(nyitva)); lg.textContent = nyitva ? 'Részletes tétellista elrejtése' : 'Részletes tétellista (haladó)'; }
+  racsArvaJeloles();
 }
-// „+ Egyéb tétel / keresés”: minden tétel a listákból (kiszállás, óradíj, gerinc…); üres keresésnél a díjak és a kiválasztottak
-function alaprajzEgyebLap() {
-  const minden = () => [...form.querySelectorAll('.mezolista input[type=number][name], select[name="hotermelo"]')].map((el) => el.name).filter((n, i, t) => n && t.indexOf(n) === i);
-  alaprajzLap({ cim: 'Egyéb tétel / keresés', al: 'Kiszállás, óradíj, bontás, gerinc, fűtés… – minden, ami nincs az alaprajzon', kereso: true,
-    nevek: (q) => {
-      const lista = minden();
-      if (q) return lista.filter((n) => bpNormal(bpMezo(n)?.cimke ?? '').includes(q)).slice(0, 40);
-      const alap = [...form.querySelectorAll('#altalanos-lista input[name], #b2b-szakasz:not([hidden]) input[type=number][name]')].map((el) => el.name);
-      return [...new Set([...lista.filter((n) => bpMezo(n)?.van), ...alap])];
-    } });
-}
-const bpNormal = (x) => String(x ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-$('alaprajz')?.addEventListener('click', (ev) => {
-  const f = ev.target.closest('[data-bp-ful]');
-  if (f) { ment(BP_FUL_KULCS, f.dataset.bpFul); alaprajzFrissit(); return; }
-  const z = ev.target.closest('[data-bp-zona]');
-  if (z) { alaprajzZonaLap(z.dataset.bpZona); return; }
-  if (ev.target.closest('[data-bp-egyeb]')) { alaprajzEgyebLap(); return; }
-  if (ev.target.closest('[data-bp-lista]')) { ment(BP_LISTA_KULCS, betoltMentett(BP_LISTA_KULCS) !== true); alaprajzFrissit(); }
-});
-$('alaprajz')?.addEventListener('keydown', (ev) => {
-  const z = ev.target.closest?.('[data-bp-zona]');
-  if (z && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); alaprajzZonaLap(z.dataset.bpZona); }
-});
+document.querySelector('[data-bp-lista]')?.addEventListener('click', () => { ment(TETELLISTA_KULCS, betoltMentett(TETELLISTA_KULCS) !== true); tetellistaAllit(); });
 
 // ---- Új ajánlat: „Hogyan kezdjük?” (Gyors kalkuláció · Felmérés rögzítése · sablonok · korábbi ajánlat másolása) ----
 // A gyorssablonok néhány tipikus tételt töltenek be (a munkadíj-táblázat / kiállás-könyvtár meglévő kódjaival).
@@ -7762,8 +7851,8 @@ function ujAjanlat() {
   const rajzolLista = () => {
     const ker = hatter.querySelector('.uv-kereso');
     if (!ker) return;
-    const q = bpNormal(ker.value.trim());
-    const talalat = (q ? lista.filter((r) => bpNormal([r.ugyfel, r.cim, munkaNeve(r)].join(' ')).includes(q)) : lista).slice(0, q ? 30 : 12);
+    const q = normalSzoveg(ker.value.trim());
+    const talalat = (q ? lista.filter((r) => normalSzoveg([r.ugyfel, r.cim, munkaNeve(r)].join(' ')).includes(q)) : lista).slice(0, q ? 30 : 12);
     hatter.querySelector('.uv-lista').innerHTML = talalat.length ? talalat.map((r) => {
       const mn = munkaNeve(r);
       const varos = varosResz(r.cim) || r.cim || '';
@@ -7875,7 +7964,9 @@ function frissit() {
   modositottJeloles();
   rejtettAlkalmaz();
   csempekFrissit();
-  alaprajzFrissit();
+  varazsloRajzol();
+  tetelSavFrissit();
+  tetellistaAllit();
   try {
     allapot.anyag = gyujtAnyaglista(p, allapot.konyvtar, allapot.sajatMunkak, allapot.gerincAnyag, allapot.sajatKiallasok);
     // A munkadíj-tételekhez rendelt anyag (pl. WC felszerelés -> nyomólap), a mennyiséggel szorozva.
