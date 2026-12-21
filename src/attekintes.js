@@ -1,12 +1,13 @@
 // A Kezdőlap pénzügyi áttekintése: közelgő tételek és a legutóbbi mozgások egy listában.
 // Tiszta függvények (a "ma" kívülről jön); a számítás ugyanaz, mint a Bevétel oldalon.
 
+import { ajanlatCimke } from './sema.js';
 import { elfogadott, profit, valosOsszeg, kivitelezesIdo, munkaNeve } from './ajanlatok.js';
 import { teljesitesNapja, teljesult } from './bevetel.js';
 import { napHozzaad } from './tartozasok.js';
 
 const nap = (iso) => String(iso || '').slice(0, 10);
-const nev = (a) => a.ugyfel || 'Névtelen ajánlat';
+const nev = (a) => ajanlatCimke(a);
 
 // Közelgő: a következő `napok` nap munkái (kezdés szerint; a most zajlók is), a nyitott részletek és tartozások
 // határidővel (a lejártak is). Visszaad: [{ tipus: 'munka'|'reszlet'|'tartozas', id, ajanlatId?, nev, al, datum, osszeg, elojel: 1|-1|0, lejart, most }]

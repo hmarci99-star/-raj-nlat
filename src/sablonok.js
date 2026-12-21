@@ -326,7 +326,9 @@ export function megszolitas(nev, mod = 'magazo') {
   return n ? `Tisztelt ${n}!` : 'Tisztelt Megrendelő!';
 }
 
-const ALAP_GARANCIA = 'Az elvégzett szerelési munkára 12 hónap (1 év) kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
+// Alapértelmezések: az ajánlat 20 napig érvényes, a garancia 12 hónap.
+export const ALAP_ERVENYES_NAP = 20;
+export const ALAP_GARANCIA = 'Az elvégzett szerelési munkára 12 hónap (1 év) kivitelezői garanciát vállalok; a beépített anyagokra a gyártói garancia vonatkozik.';
 // A „Mit nem tartalmaz” alap pontjai (a Beállításokban / ajánlatonként soronként átírható).
 const ALAP_NEM_LISTA = ['Szaniterek és csaptelepek beszerzése (a felszerelésük igen)', 'Burkolás, kőműves helyreállítás (vésések javítása)', 'Sittszállítás'];
 // soronként megadott lista (üres sorok nélkül); üres szövegre null, hogy az alapértelmezés jöjjön

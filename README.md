@@ -142,7 +142,11 @@ Az Ajánlat lépésnél a „Mentés az ajánlatok közé” gombbal az ajánlat
 
 - Állapotok: Felmérés, Anyaglista elküldve, Árak megérkeztek, Ajánlat elküldve, Elfogadva, Kivitelezés, Kész, Elutasítva.
 - Az Ajánlatok lépés tetején évre szűrhetően: a **profit** az elfogadott (elfogadva, kivitelezés, kész) ajánlatokon (munkadíj + az anyagon maradó haszon), a bevétel, az elfogadott ajánlatok száma és aránya, és a döntésre váró ajánlatok értéke.
-- Biztonsági mentés: „Mentés fájlba” / „Betöltés fájlból” (JSON), az ajánlatokkal, a saját adatokkal és a könyvtár bővítéseivel; így másik eszközre is átvihető.
+- Biztonsági mentés: **Biztonsági mentés és visszaállítás** kártya: „Mentés letöltése (JSON)” (`ajanlatok-mentes-ÉÉÉÉ-HH-NN.json`) / „Visszaállítás (JSON)”, az ajánlatokkal, a saját adatokkal és a könyvtár bővítéseivel; így másik eszközre is átvihető.
+- **Adatbiztonság (`src/sema.js`):** a mentett ajánlatok `schemaVersion: 1`-et kapnak; a régi (verzió nélküli) adatok betöltéskor migrálódnak (hiányzó mezők alapértéke, a tételek `source: 'auto' | 'manual'` jelölése – bolti PDF-ből jött plusz tétel *auto*, kézi tétel *manual* –, egész forintos összegek). A **Visszaállítás** előbb ellenőrzi a fájlt (hibás / idegen / újabb verziós fájlnál magyar hibaüzenet, és semmi nem íródik felül), majd megerősítést kér („A jelenlegi adatok felülíródnak. Folytatod?”), felülírja az ajánlatokat és a mentésben lévő beállításokat, és újratölt. A kártyán (csukva is) „Utolsó mentés: 2026. dec. 21.”; ha még nem volt, vagy több mint 7 napja, borostyán színnel emlékeztet. A Google Drive-ról visszatöltés továbbra is összefésül.
+- **Tárhely-védelem:** minden `localStorage` hozzáférés `try/catch`-ben; privát módban vagy megtelt tárhelynél (`QuotaExceededError`) az app nem áll le, rövid magyar értesítés (toast) jelzi.
+- **Egész forint:** a munkadíj sorai tételszinten kerekítve, a mentett összegek (munkadíj, anyag, árrés, végösszeg) egész forintban; az elosztás már eddig is.
+- **Névtelen piszkozat:** ügyfélnév nélküli (Gyors kalkuláció) ajánlat mindenhol egységesen „Névtelen kalkuláció · dec. 21.” (Ajánlatok, adatlap, Kezdőlap, Naptár, Pénz, teendők).
 - A logika a `src/ajanlatok.js`-ben van.
 
 

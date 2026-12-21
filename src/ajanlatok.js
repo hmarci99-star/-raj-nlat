@@ -1,6 +1,8 @@
 // Mentett ajánlatok: állapotok, összesítés (elfogadott ajánlatok profitja), szűrés.
 // Tiszta logika, a tárolás és a felület az app.js-ben van.
 
+import { MENTES_TIPUS, SEMA_VERZIO, mentesEllenorzes } from './sema.js';
+
 // Az ajánlat útja a felméréstől a kész munkáig (az eredeti terv szerint).
 export const ALLAPOTOK = [
   { kod: 'felmeres', nev: 'Felmérés', csoport: 'folyamatban' },
@@ -195,14 +197,13 @@ export const javasoltAllapot = (vanBoltiAr) => (vanBoltiAr ? 'arak-megjottek' : 
 
 // Biztonsági mentés fájlba / visszatöltés.
 export function exportAdat(ajanlatok, beallitasok = {}) {
-  return JSON.stringify({ tipus: 'arajanlat-mentes', verzio: 1, keszult: new Date().toISOString(), ajanlatok, beallitasok }, null, 1);
+  return JSON.stringify({ tipus: MENTES_TIPUS, verzio: 1, schemaVersion: SEMA_VERZIO, keszult: new Date().toISOString(), ajanlatok, beallitasok }, null, 1);
 }
 
 // A betöltött fájl ajánlatai összefésülve a meglévőkkel (azonos azonosítónál a frissebb marad).
+// A fájl szerkezetét a mentesEllenorzes() ellenőrzi (hibás fájlnál magyar hibaüzenettel dob), a régi rekordok migrálódnak.
 export function importAdat(szoveg, meglevok) {
-  let adat;
-  try { adat = JSON.parse(szoveg); } catch { throw new Error('Ez nem az alkalmazás mentésfájlja.'); }
-  if (adat?.tipus !== 'arajanlat-mentes' || !Array.isArray(adat.ajanlatok)) throw new Error('Ez nem az alkalmazás mentésfájlja.');
+  const adat = mentesEllenorzes(szoveg);
   const terkep = new Map(meglevok.map((a) => [a.id, a]));
   let uj = 0;
   let frissitett = 0;

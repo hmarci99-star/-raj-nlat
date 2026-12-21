@@ -1,7 +1,8 @@
 // Napi teendők az ajánlatokból: mai/közeli időpontok, felhívandó ügyfelek, a bolt válaszára várók,
 // elakadt felmérések. Tiszta függvények (a "ma" kívülről jön, így tesztelhető).
 
-import { allapotAdat, munkanapok } from './ajanlatok.js';
+import { ajanlatCimke } from './sema.js';
+import { allapotAdat, munkanapok, munkaNeve } from './ajanlatok.js';
 
 const NAP = 86400000;
 const datumNap = (iso) => { const d = new Date(`${String(iso).slice(0, 10)}T12:00:00`); return Number.isNaN(d.getTime()) ? null : d; };
@@ -19,7 +20,7 @@ export function teendok(ajanlatok, ma, elrejtve = {}) {
     lista.push({ kulcs, id: r.id, tipus, prioritas, szoveg, al, mikor, nap: mikor.slice(0, 10) });
   };
   for (const r of ajanlatok) {
-    const nev = r.ugyfel || 'névtelen ajánlat';
+    const nev = ajanlatCimke(r);
     const aj = r.adat?.adatok?.ajanlat ?? {};
     const csoport = allapotAdat(r.allapot).csoport;
     // Időpontok (felmérés vagy kivitelezés)
@@ -63,6 +64,18 @@ export function munkaSablon(adat) {
   };
 }
 
+// Egy mentett ajánlat mély másolata új ajánlatnak: tételek, anyagok, kézi munkadíj megmarad; az ügyfél üres,
+// a dátum a mai nap, és nincs azonosítója / állapota – új (még mentetlen) piszkozatként nyílik, így az előző ügyfél adata nem maradhat benne.
+export function ajanlatKlon(r, ma) {
+  const forras = r?.adat ?? {};
+  const adat = JSON.parse(JSON.stringify(munkaSablon(forras)));
+  adat.keziMunkadij = JSON.parse(JSON.stringify(forras.keziMunkadij ?? []));
+  const aj = forras.adatok?.ajanlat ?? {};
+  adat.adatok = { ugyfel: {}, ajanlat: { ...adat.adatok.ajanlat, munkaNev: munkaNeve(r) || aj.munkaNev || '', ugyfelTipus: aj.ugyfelTipus === 'b2b' ? 'b2b' : 'lakossagi',
+    anyagMod: aj.anyagMod === 'munkadij' ? 'munkadij' : '', datum: ma } };
+  return adat;
+}
+
 // Lezárásra váró munkák: az elfogadott / kivitelezés alatti ajánlat, amelynek az utolsó munkanapja már elmúlt
 // (még nincs „Kész”-re állítva). Visszaad: [{ id, nev, vege }] a legrégebben véget érttel elöl.
 export function lezarandok(ajanlatok, ma) {
@@ -72,7 +85,7 @@ export function lezarandok(ajanlatok, ma) {
     const aj = r.adat?.adatok?.ajanlat ?? {};
     if (aj.idopontTipus !== 'kivitelezes' || !aj.idopont) continue;
     const vege = munkanapok(String(aj.idopont).slice(0, 10), aj.idotartam).at(-1);
-    if (vege < ma) lista.push({ id: r.id, nev: r.ugyfel || 'névtelen ajánlat', vege });
+    if (vege < ma) lista.push({ id: r.id, nev: ajanlatCimke(r), vege });
   }
   return lista.sort((a, b) => a.vege.localeCompare(b.vege));
 }

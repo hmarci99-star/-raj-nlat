@@ -1990,6 +1990,9 @@
     .bp-fm input { width: 76px; min-height: 44px; text-align: center; border-radius: 12px; }
     .bp-valaszt { flex: none; max-width: 48%; min-height: 44px; border-radius: 12px; }
     .bp-ures { padding: 12px 4px; }
+    .utolso-mentes { margin: 0 0 6px; font-size: .88rem; font-weight: 600; color: var(--muted); }
+    .utolso-mentes.mentes-regi, .szakasz.csukva > h2 .szakasz-osszegzes.mentes-regi { color: #B45309; }
+    .uveg .utolso-mentes.mentes-regi, .uveg .szakasz.csukva > h2 .szakasz-osszegzes.mentes-regi { color: #FBBF24; }
     #ft-lista .bp-sor { gap: 8px; padding: 8px; }
     #ft-lista .bp-sor-ikon { display: none; }
     #ft-lista .bp-lepteto { gap: 4px; }
@@ -3033,11 +3036,12 @@
       </div>
     </section>
     <section class="kartya szakasz" data-szakasz="mentes">
-      <h2 data-ikon="letolt">Biztonsági mentés</h2>
-      <p class="megj" style="margin-top:0">Az ajánlatok ezen az eszközön tárolódnak. Mentsd őket fájlba, hogy másik eszközre átvihesd, vagy ne vesszenek el.</p>
+      <h2 data-ikon="letolt">Biztonsági mentés és visszaállítás</h2>
+      <p class="utolso-mentes" id="utolso-mentes" role="status"></p>
+      <p class="megj" style="margin-top:0">Az adatok (ajánlatok, pénzügyek, beállítások) csak ezen az eszközön vannak. Mentsd őket rendszeresen fájlba.</p>
       <div class="actions">
-        <button type="button" class="kicsi" id="mentes-fajlba" data-ikon="letolt">Mentés fájlba</button>
-        <label class="button kicsi fajl-gomb-kicsi" for="betoltes-fajlbol" data-ikon="feltolt">Betöltés fájlból</label>
+        <button type="button" class="kicsi" id="mentes-fajlba" data-ikon="letolt">Mentés letöltése (JSON)</button>
+        <label class="button kicsi fajl-gomb-kicsi" for="betoltes-fajlbol" data-ikon="feltolt">Visszaállítás (JSON)</label>
         <input type="file" id="betoltes-fajlbol" accept="application/json,.json" class="rejtett-fajl">
       </div>
       <p class="muted" id="mentes-uzenet" aria-live="polite"></p>
@@ -3081,6 +3085,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=e42b7702e1"></script>
+<script type="module" src="dist/app.js?v=145be7432a"></script>
 </body>
 </html>

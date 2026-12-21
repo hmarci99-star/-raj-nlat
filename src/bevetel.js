@@ -3,6 +3,7 @@
 // Addig "várható". A kézi tételek (ajánlat nélküli munka, korrekció) a saját dátumukon számítanak.
 // Tiszta függvények (a "ma" kívülről jön).
 
+import { ajanlatCimke } from './sema.js';
 import { elfogadott, profit, szef, munkanapok, valosOsszeg } from './ajanlatok.js';
 
 const nap = (iso) => String(iso || '').slice(0, 10);
@@ -141,7 +142,7 @@ export function varhatoTetelek(ajanlatok, kezi, tol, ig, ma, { datumNelkul = fal
     const d = teljesitesNapja(a);
     if (d ? d < tol || d > ig : !datumNelkul) continue;
     const vo = valosOsszeg(a);
-    lista.push({ id: a.id, nev: a.ugyfel || 'Névtelen ajánlat', datum: d, vegosszeg: vo.vegosszeg || 0, profit: profit(vo), anyag: vo.anyagBolti ?? 0 });
+    lista.push({ id: a.id, nev: ajanlatCimke(a), datum: d, vegosszeg: vo.vegosszeg || 0, profit: profit(vo), anyag: vo.anyagBolti ?? 0 });
   }
   for (const k of kezi) {
     const d = nap(k.datum); const o = Number(k.osszeg) || 0;

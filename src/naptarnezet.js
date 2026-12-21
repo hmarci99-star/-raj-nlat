@@ -1,6 +1,7 @@
 // Az app saját naptárnézete: havi rács (hétfővel kezdve) és az ajánlatok időpontjai naptáreseményként
 // (Google nélkül is), összefésülve a Google Naptár eseményeivel. Tiszta függvények.
 
+import { ajanlatCimke } from './sema.js';
 import { allapotAdat, munkanapok, munkanapSzam } from './ajanlatok.js';
 
 const k = (n) => String(n).padStart(2, '0');
@@ -37,7 +38,7 @@ export function ajanlatEsemenyek(ajanlatok) {
       tipus: kivitelezes ? 'kivitelezes' : 'felmeres',
       arajanlatId: r.id,
       allapot: r.allapot,
-      summary: `${kivitelezes ? 'Kivitelezés' : 'Felmérés'} – ${r.ugyfel || 'ügyfél'}`,
+      summary: `${kivitelezes ? 'Kivitelezés' : 'Felmérés'} – ${ajanlatCimke(r)}`,
       location: aj.munkaHelye || r.adat?.adatok?.ugyfel?.munkaHelye || r.cim || '',
     };
     if (kivitelezes) {
