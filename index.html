@@ -1770,6 +1770,126 @@
       font-size: .9rem; font-weight: 600; text-align: center; animation: bp-fel .2s ease-out; }
     .toast[hidden] { display: none; }
     .toast[data-tipus="hiba"] { border-color: rgba(248,113,113,.6); color: #FECACA; }
+    /* ---- 2. lépés (Anyag): kompakt nézet, kategóriás lista, fiókok ---- */
+    #nezet-anyag { padding-bottom: 110px; }
+    #nezet-anyag:not(.an-reszletes) > .nezet-leiras, #nezet-anyag:not(.an-reszletes) > .szakasz-racs, #nezet-anyag:not(.an-reszletes) > #ar-ures,
+    #nezet-anyag:not(.an-reszletes) > .nezet-alcim, #nezet-anyag:not(.an-reszletes) > #ar-szakasz, #anyag-ures { display: none !important; }
+    #nezet-anyag.an-reszletes #an-lista, #nezet-anyag.an-reszletes #an-lista-fej, #nezet-anyag.an-reszletes #an-figy, #nezet-anyag.an-reszletes #an-ures { display: none !important; }
+    .an { display: grid; gap: 12px; margin-bottom: 12px; }
+    .an-pdf-gomb { border: 1.5px solid #38BDF8 !important; box-shadow: 0 0 14px rgba(56,189,248,.35); }
+    .an-csak-munka { padding: 12px 14px; border-radius: 16px; background: var(--kek-halvany); color: var(--text); display: grid; gap: 8px; }
+    .an-csak-munka[hidden] { display: none; }
+    .an-csak-munka p { margin: 0; font-size: .9rem; }
+    .an-csak-munka button { justify-self: start; }
+    .an-statusz { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 14px; text-align: left;
+      background: rgba(16,185,129,.12); color: var(--text); border: 1px solid rgba(16,185,129,.4); font-weight: 600; font-size: .9rem; }
+    .an-statusz[hidden] { display: none; }
+    .an-statusz-pipa { color: #10B981; font-weight: 800; }
+    .an-statusz.varakozik { background: rgba(56,189,248,.1); border-color: rgba(56,189,248,.4); }
+    .an-statusz.varakozik .an-statusz-pipa { color: #38BDF8; }
+    #an-statusz-szoveg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .an-nyil { font-size: 1.4rem; line-height: 1; color: var(--muted); }
+    .an-lista-fej { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+    .an-lista-fej[hidden] { display: none; }
+    #an-lista-cim { font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .an-bolt-kuldes { min-height: 40px; font-size: .88rem; }
+    .an-lista { display: grid; gap: 10px; }
+    .an-csoport { border-radius: 16px; background: var(--card); border: 1px solid var(--line); overflow: hidden; }
+    .an-csoport > summary { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 8px 14px; cursor: pointer; list-style: none; font-weight: 700; }
+    .an-csoport > summary::-webkit-details-marker { display: none; }
+    .an-csoport > summary::before { content: '›'; display: inline-block; width: 12px; font-size: 1.3rem; line-height: 1; color: var(--muted); transition: transform .15s; }
+    .an-csoport[open] > summary::before { transform: rotate(90deg); }
+    .an-csoport-nev { flex: 1; min-width: 0; }
+    .an-csoport-nev small { color: var(--muted); font-weight: 600; }
+    .an-csoport-osszeg { flex: none; font-size: .92rem; font-variant-numeric: tabular-nums; }
+    .an-sorok { list-style: none; margin: 0; padding: 0 6px 6px; display: grid; gap: 2px; }
+    .an .mezo, .an-szerk .mezo, #an-kezi-urlap .mezo, .an-arres-mezo, #fk-kezi-urlap .mezo { display: grid; gap: 4px; margin: 0; min-width: 0; }
+    .an-szerk .mezo > span, #an-kezi-urlap .mezo > span, .an-arres-mezo > span, #fk-kezi-urlap .mezo > span { font-size: .82rem; color: var(--muted); }
+    .an-szerk input, #an-kezi-urlap input, #an-kezi-urlap select, .an-arres-mezo input { width: 100%; box-sizing: border-box; min-height: 46px; }
+    .an-csoport > summary, .an-torolt summary, .fk-kezi summary { user-select: none; -webkit-user-select: none; }
+    .an-csoport > summary { color: var(--text); }
+    .an-sor > button { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 8px; border-radius: 12px; background: transparent; color: var(--text);
+      border: 0; text-align: left; font-weight: 400; }
+    .an-sor > button:hover, .an-sor.nyitva > button { background: var(--elem); }
+    .an-sor-nev { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+    .an-sor-nev b { font-size: .88rem; font-weight: 600; overflow-wrap: anywhere; }
+    .an-sor-nev small { color: var(--muted); font-size: .76rem; }
+    .an-sor-nev small.nincs-ar { color: #B45309; }
+    .an-sor-osszeg { flex: none; font-size: .88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .an-cimke { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: .68rem; font-weight: 700; background: var(--kek-halvany); color: var(--kek); vertical-align: 1px; }
+    .an-szerk { display: grid; gap: 10px; padding: 8px 8px 12px; min-width: 0; }
+    .an-szerk-ket { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .an-szerk-gombok { display: flex; gap: 8px; }
+    .an-szerk-gombok button { flex: 1; min-height: 44px; }
+    .an-torolt { font-size: .86rem; padding: 0 4px; }
+    .an-torolt summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+    .an-ures { padding: 22px 16px; border-radius: 18px; background: var(--card); border: 1px dashed var(--line-eros); text-align: center; display: grid; gap: 6px; }
+    .an-ures[hidden] { display: none; }
+    .an-ures p { margin: 0; }
+    .an-ures-gombok { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+    .an-reszletes-link { justify-self: center; min-height: 44px; font-size: .88rem; color: var(--muted); }
+    .an-feltolto { display: grid; justify-items: center; gap: 4px; padding: 20px 14px; border-radius: 18px; border: 2px dashed rgba(56,189,248,.55); text-align: center; cursor: pointer;
+      background: rgba(56,189,248,.06); }
+    .an-feltolto:focus-within, .an-feltolto:hover { background: rgba(56,189,248,.12); }
+    .an-feltolto-ikon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #38BDF8; color: #04111F; font-size: 1.3rem; font-weight: 800; }
+    .an-feltolto .muted { font-size: .8rem; }
+    .an-pdf-fajlok { display: grid; gap: 8px; }
+    .an-fajl { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 14px; background: var(--elem); }
+    .an-fajl-fo { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: .86rem; }
+    .an-fajl-fo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+    .an-fajl-ok { color: #10B981; font-weight: 700; }
+    .an-fajl-uj { color: #38BDF8; font-weight: 700; }
+    .an-fajl-torles { flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 12px; background: transparent; color: var(--muted); border: 1px solid var(--line-eros); }
+    .an-fajl-torles svg, .an-fajl-torles .ikon { width: 18px; height: 18px; margin: 0; stroke: currentColor; fill: none; }
+    .an-kapcsolo { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 6px 4px; cursor: pointer; }
+    .an-kapcsolo > span { display: grid; gap: 2px; }
+    .an-kapcsolo small { font-size: .78rem; }
+    .an-kapcsolo input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 30px; min-height: 0; margin: 0; padding: 0; border-radius: 999px;
+      background: var(--line-eros); border: 0; cursor: pointer; transition: background .15s; }
+    .an-kapcsolo input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .an-kapcsolo input:checked { background: #10B981; }
+    .an-kapcsolo input:checked::after { transform: translateX(20px); }
+    .an-alkalmaz-gomb { width: 100%; min-height: 52px; border-radius: 16px; font-weight: 800; background: var(--accent-blue-gradient, #2563EB); color: #fff; border: 0;
+      box-shadow: 0 0 22px rgba(56,189,248,.45); }
+    .an-alkalmaz-gomb:disabled { opacity: .45; box-shadow: none; }
+    .an-pdf-egyeb { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+    .an-pdf-egyeb .link-gomb { min-height: 44px; font-size: .86rem; }
+    .an-talalatok { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .an-talalat { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 8px 6px 12px; border-radius: 14px; background: var(--elem); border: 1.5px solid transparent; }
+    .an-talalat.van { border-color: #38BDF8; }
+    .an-kezi-harom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .an-kezi-harom label:last-child { grid-column: 1 / -1; }
+    .an-arres-mod { display: flex; }
+    .an-arres-mod button { flex: 1; }
+    .an-arres-mezo[hidden] { display: none; }
+    .an-arres-mezo input { font-size: 1.1rem; min-height: 48px; }
+    .an-arres-magyar { margin: 0; font-size: .82rem; }
+    .an-arres-osszeg { display: grid; gap: 0; margin: 0; border-radius: 16px; background: var(--elem); padding: 4px 14px; }
+    .an-arres-osszeg > div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .an-arres-osszeg > div:last-child { border-bottom: 0; }
+    .an-arres-osszeg dt { color: var(--muted); font-size: .88rem; }
+    .an-arres-osszeg dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .an-arres-osszeg .an-arres-fo dd { color: #10B981; }
+    .an-arres-osszeg .an-arres-ugyfel dd { font-size: 1.1rem; }
+    /* alsó sáv az Anyag lépésen: ANYAG: X Ft / Munka: Y Ft | Tovább: Ajánlat → */
+    body[data-nezet="anyag"] .osszegek > div:not(.also-anyag) { display: none; }
+    .also-anyag { flex: 1; min-width: 0; display: grid; line-height: 1.2; margin: 0; }
+    .also-anyag[hidden] { display: none !important; }
+    .also-anyag strong { font-size: 1.02rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .also-anyag strong span { text-transform: uppercase; letter-spacing: .02em; }
+    .also-anyag small { justify-self: start; color: var(--muted); font-size: .8rem; white-space: nowrap; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+    @media screen {
+      .uveg .an-csoport { background: rgba(16,23,42,.65); border-color: rgba(255,255,255,.08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+      .uveg .an-sor > button:hover, .uveg .an-sor.nyitva > button { background: rgba(255,255,255,.05); }
+      .uveg .an-sor-nev small.nincs-ar { color: #FBBF24; }
+      .uveg .an-csak-munka { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); }
+      .uveg .an-ures { background: rgba(16,23,42,.5); border-color: rgba(255,255,255,.16); }
+      .uveg .an-fajl, .uveg .an-talalat, .uveg .an-arres-osszeg { background: rgba(255,255,255,.05); }
+      .uveg .an-talalat.van { border-color: #38BDF8; }
+      .uveg .an-kapcsolo input { background: rgba(255,255,255,.16); }
+      .uveg .an-kapcsolo input:checked { background: #10B981; box-shadow: 0 0 12px rgba(16,185,129,.5); }
+      .uveg .an-cimke { background: rgba(56,189,248,.14); color: #7DD3FC; }
+    }
     /* Új ajánlat indítóképernyő */
     .uv-sablonok { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
     .uv-sablonok::-webkit-scrollbar { display: none; }
@@ -2161,6 +2281,7 @@
     <div title="Munkadíj – koppints a szerkesztéshez" class="ao-szerk" data-munkadij-szerk role="button" tabindex="0" aria-label="Munkadíj szerkesztése"><dt>Munka</dt><dd id="sum-munkadij">–</dd></div>
     <div title="Anyag"><dt>Anyag</dt><dd id="sum-anyag">–</dd></div>
     <div class="fo" title="Végösszeg"><dt id="sum-vegosszeg-cim">Össz.</dt><dd id="sum-vegosszeg">–</dd></div>
+    <div class="also-anyag" id="also-anyag" hidden><strong id="also-anyag-osszeg">Anyag: 0 Ft</strong><small id="also-anyag-munka" class="ao-szerk" data-munkadij-szerk role="button" tabindex="0" aria-label="Munkadíj szerkesztése">Munka: 0 Ft</small></div>
     <button type="button" class="also-tetelek" id="also-tetelek" data-ao-fiok-nyit="tetelek" aria-haspopup="dialog" hidden><span id="also-tetelek-szoveg">0 tétel · 0 Ft</span> <span aria-hidden="true">▴</span></button>
     <button type="button" class="kicsi also-kuldes" id="also-tovabb" hidden>Tovább</button>
     <button type="button" class="kicsi also-kuldes" id="also-kuldes" data-ikon="level" hidden>PDF és küldés</button>
@@ -2394,6 +2515,34 @@
   <!-- 2. Anyag -->
   <div class="nezet" id="nezet-anyag" hidden>
     <h2 class="nezet-cim">Anyag és árak</h2>
+    <!-- 2. lépés: kompakt nézet. Felül 3 gyorsgomb (fiókokat nyitnak), alatta a kategóriás anyaglista; a régi kártyák a „haladó” linkkel. -->
+    <div class="an" id="an">
+      <input type="hidden" form="adatok" name="ajanlat.anyagArresMod">
+      <input type="hidden" form="adatok" name="ajanlat.anyagArres">
+      <div class="ao-gyors an-gyors" role="group" aria-label="Anyag és árak">
+        <button type="button" class="ao-gyors-gomb an-pdf-gomb" data-ao-fiok-nyit="anpdf" aria-haspopup="dialog">Bolti PDF ↑</button>
+        <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="ananyag" aria-haspopup="dialog">+ Anyag</button>
+        <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="anarres" aria-haspopup="dialog">Árrés 🔒</button>
+      </div>
+      <div class="an-csak-munka" id="an-csak-munka" hidden>
+        <p><strong>Csak munkadíjas ajánlat.</strong> Az anyag nem kerül az árba, a lista csak tájékoztató – ez a lépés kihagyható.</p>
+        <button type="button" class="kicsi" data-ugras="ajanlat">Tovább az ajánlathoz →</button>
+      </div>
+      <button type="button" class="an-statusz" id="an-statusz" data-ao-fiok-nyit="anpdf" aria-haspopup="dialog" hidden><span class="an-statusz-pipa" aria-hidden="true">✓</span><span id="an-statusz-szoveg"></span><span class="an-nyil" aria-hidden="true">›</span></button>
+      <div id="an-figy"></div>
+      <div class="an-lista-fej" id="an-lista-fej" hidden><span id="an-lista-cim">Anyaglista</span>
+        <button type="button" class="link-gomb an-bolt-kuldes" id="an-bolt-kuldes" data-ikon="level">Küldés a boltnak</button></div>
+      <div id="an-lista" class="an-lista"></div>
+      <div class="an-ures" id="an-ures" hidden>
+        <p><strong>Az anyaglista még üres.</strong></p>
+        <p class="muted">A Projekt tételeiből magától elkészül, vagy töltsd fel a bolt árajánlatát.</p>
+        <div class="an-ures-gombok">
+          <button type="button" class="button" data-ugras="projekt">← Vissza a projekthez</button>
+          <button type="button" data-ao-fiok-nyit="anpdf" aria-haspopup="dialog">Bolti PDF feltöltése</button>
+        </div>
+      </div>
+      <button type="button" class="link-gomb an-reszletes-link" id="an-reszletes" aria-expanded="false">Részletes anyaglista és árak (haladó)</button>
+    </div>
     <p class="nezet-leiras">Az anyaglistát elküldöd a boltnak, a válaszát (PDF) lent töltöd fel – az árak a listához kerülnek.</p>
     <div class="info-doboz ures-utmutato" id="anyag-ures" hidden>
       <p><strong>Az anyaglista még üres.</strong> A Projekt tételeiből magától elkészül, vagy tölts fel lent egy bolti PDF-et.</p>
@@ -2488,6 +2637,68 @@
         <div class="actions"><button type="button" id="arak-torlese" class="button kicsi">Árak törlése</button></div>
       </section>
     </div>
+
+    <!-- Bolti PDF és árak fiók -->
+    <section class="ao-fiok" id="ao-fiok-anpdf" data-ao-fiok="anpdf" role="dialog" aria-modal="true" aria-labelledby="ao-fiok-anpdf-cim" hidden>
+      <div class="ao-fiok-fogo" aria-hidden="true"></div>
+      <div class="ao-fiok-fej"><div><h2 id="ao-fiok-anpdf-cim">Bolti PDF és árak</h2><p class="muted">Bruttó egységárak automatikus átvétele</p></div>
+        <button type="button" class="ao-fiok-zar" data-ao-fiok-zar aria-label="Bezárás">×</button></div>
+      <div class="ao-fiok-tartalom">
+        <label class="an-feltolto" for="an-pdf" id="an-feltolto">
+          <span class="an-feltolto-ikon" aria-hidden="true">↑</span>
+          <strong>Bolti PDF feltöltése</strong>
+          <span class="muted">pl. Akmé, Kozma árajánlat · egy vagy két PDF (bolti + kedvezményes)</span>
+        </label>
+        <input type="file" id="an-pdf" accept="application/pdf,.pdf" multiple class="rejtett-fajl">
+        <div id="an-pdf-fajlok" class="an-pdf-fajlok"></div>
+        <label class="an-kapcsolo"><span><strong>Árak alkalmazása a listára</strong><small class="muted">Kikapcsolva csak a hiányzó árakat tölti ki</small></span>
+          <input type="checkbox" id="an-alkalmaz" role="switch" checked></label>
+        <button type="button" class="an-alkalmaz-gomb" id="an-alkalmaz-gomb">Alkalmazás a listára ✓</button>
+        <div class="an-pdf-egyeb">
+          <button type="button" class="link-gomb" id="an-pdf-kuldes" data-ikon="level">Anyaglista küldése a boltnak</button>
+          <button type="button" class="link-gomb" data-ws-nyit data-ikon="kereses">Olcsóbb webshop-árak keresése</button>
+        </div>
+      </div>
+    </section>
+    <!-- + Anyag fiók: keresés az ismert tételek között, gyors kézi tétel -->
+    <section class="ao-fiok" id="ao-fiok-ananyag" data-ao-fiok="ananyag" role="dialog" aria-modal="true" aria-labelledby="ao-fiok-ananyag-cim" hidden>
+      <div class="ao-fiok-fogo" aria-hidden="true"></div>
+      <div class="ao-fiok-fej"><div><h2 id="ao-fiok-ananyag-cim">Anyag hozzáadása</h2><p class="muted">Ismert tételek · azonnal a listára kerül</p></div>
+        <button type="button" class="ao-fiok-zar" data-ao-fiok-zar aria-label="Bezárás">×</button></div>
+      <div class="ao-fiok-tartalom">
+        <input type="search" id="an-kereso" class="fk-kereso" placeholder="Anyag keresése... pl. sarokszelep, csőhéj" aria-label="Anyag keresése" autocomplete="off">
+        <ul class="an-talalatok" id="an-talalatok"></ul>
+        <details class="fk-kezi" id="an-kezi">
+          <summary>Kézi anyag felvétele</summary>
+          <form id="an-kezi-urlap" class="fk-kezi-urlap">
+            <label class="mezo"><span>Megnevezés</span><input name="cikk" required autocomplete="off" list="ismert-nevek" placeholder="Pl. Flexibilis bekötőcső 50 cm"></label>
+            <div class="an-kezi-harom">
+              <label class="mezo"><span>Mennyiség</span><input name="mennyiseg" type="number" min="0" step="any" inputmode="decimal" value="1" required></label>
+              <label class="mezo"><span>Egység</span><select name="egyseg"><option>db</option><option>m</option><option>fm</option><option>pár</option><option>csomag</option><option>szett</option><option>kg</option><option>tekercs</option></select></label>
+              <label class="mezo"><span>Bruttó egységár (Ft)</span><input name="ar" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            </div>
+            <button type="submit" data-ikon="plusz">Hozzáadás</button>
+          </form>
+        </details>
+      </div>
+    </section>
+    <!-- Árrés fiók: csak neked -->
+    <section class="ao-fiok" id="ao-fiok-anarres" data-ao-fiok="anarres" role="dialog" aria-modal="true" aria-labelledby="ao-fiok-anarres-cim" hidden>
+      <div class="ao-fiok-fogo" aria-hidden="true"></div>
+      <div class="ao-fiok-fej"><div><h2 id="ao-fiok-anarres-cim">Árrés 🔒</h2><p class="muted">Csak neked látható · Az ügyfél nem látja</p></div>
+        <button type="button" class="ao-fiok-zar" data-ao-fiok-zar aria-label="Bezárás">×</button></div>
+      <div class="ao-fiok-tartalom">
+        <div class="szegmens an-arres-mod" role="group" aria-label="Árrés módja">
+          <button type="button" data-an-arres-mod="" aria-pressed="true">Bolti listaár</button>
+          <button type="button" data-an-arres-mod="szazalek" aria-pressed="false">+ %</button>
+          <button type="button" data-an-arres-mod="ft" aria-pressed="false">+ fix Ft</button>
+        </div>
+        <label class="mezo an-arres-mezo" id="an-arres-mezo" hidden><span id="an-arres-cimke">Felár (%)</span>
+          <input type="number" id="an-arres-ertek" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        <p class="muted an-arres-magyar" id="an-arres-magyar"></p>
+        <dl class="an-arres-osszeg" id="an-arres-osszeg"></dl>
+      </div>
+    </section>
   </div>
 
   <!-- 4. Ajánlat -->
@@ -2846,6 +3057,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=06d5fcb6cf"></script>
+<script type="module" src="dist/app.js?v=2f6b2da50b"></script>
 </body>
 </html>

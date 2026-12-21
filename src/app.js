@@ -25,6 +25,7 @@ import { anyagPillanat, pakolasElerheto } from './pakolas.js';
 import { becsultKitoltes, becslesTorles, arForras, becsultDb, ujBecsles } from './arforras.js';
 import { kuldesElottiHianyok } from './ellenorzes.js';
 import { SEMA_VERZIO, ajanlatokMigralas, mentesEllenorzes, mentesFajlnev, utolsoMentesSzoveg, ajanlatCimke, egeszFt } from './sema.js';
+import { anyagCsoportok, arresSzazalek, szamolasArak, arresOsszegzes } from './anyagnezet.js';
 import { JELLEGEK, FAZISOK, SZERELVENYEK, FUTES, valaszokBeolvas, varazsloTetelek, autoAlkalmaz, osszegzes } from './varazslo.js';
 import { tetelekBeolvasasa, afaValtas, bruttoKezi, kuldhetoTetelek, reszletek, eredmenyOsszesites, biztonsagosLink, ujId as ujWsId } from './webshoparak.js';
 import { pdfAdatok, tartozasOsszesites, kozeliTartozasok, napokKulonbseg } from './tartozasok.js';
@@ -88,6 +89,10 @@ const NEZET_KULCS = 'arajanlat.nezet';
 const ft = new Intl.NumberFormat('hu-HU', { useGrouping: 'always' });
 const $ = (id) => document.getElementById(id);
 const form = $('projekt');
+// 2. lépés (Anyag): melyik sor szerkesztője nyitott, a kategóriák nyitva/csukva, a feltöltött, még nem alkalmazott PDF.
+const AN_RESZLETES_KULCS = 'arajanlat.anyag-reszletes';
+const AN = { nyitott: null, csoportok: {}, fuggo: null, csakHianyzo: false,
+  reszletes: (() => { try { return localStorage.getItem(AN_RESZLETES_KULCS) === '1'; } catch { return false; } })() };
 const VZ = { nyitott: null, utolso: '' }; // a harmonika: melyik kérdés nyitott (null: az első megválaszolatlan, 0: egyik sem)
 
 const allapot = {
@@ -234,6 +239,7 @@ function alsoTovabbFrissites(nev = document.body.dataset.nezet) {
   const kov = { projekt: csakMunkadijMod() ? ['ajanlat', 'Tovább: Ajánlat →'] : ['anyag', 'Tovább: Anyag →'], anyag: ['ajanlat', 'Tovább: Ajánlat →'] }[nev];
   $('also-tovabb').hidden = !kov;
   $('also-tetelek').hidden = nev !== 'projekt';
+  $('also-anyag').hidden = nev !== 'anyag';
   if (kov) { $('also-tovabb').dataset.cel = kov[0]; $('also-tovabb').textContent = kov[1]; }
 }
 // A 3. lépés alulról felúszó fiókjai (bottom sheet): Belső 🔒 | Beállítás ⚙️ | Szöveg ✎. Egyszerre egy van nyitva.
@@ -320,9 +326,23 @@ function munkaNevBeallitas(nev) { adatMezoIras('ajanlat.munkaNev', nev); }
 // ---- Lakossági / B2B (céges) ajánlat ----
 const b2bMod = () => adatokForm.elements['ajanlat.ugyfelTipus']?.value === 'b2b';
 // Az ajánlat() opciói: B2B módban, bekapcsolt nagykereskedelmi anyagbeszerzésnél +10% anyagkezelési költség.
+// A saját árrés (Anyag lépés → Árrés 🔒): % vagy fix Ft felár a bolti anyagösszegre, a tételárakba építve (az ügyfél nem látja külön).
 function ajanlatOpciok() {
   const aj = olvasAdatok().ajanlat;
-  return { anyagKezelesSzazalek: aj.ugyfelTipus === 'b2b' && aj.b2bAnyagKezeles === 'igen' ? 10 : 0, csakMunkadij: aj.anyagMod === 'munkadij' };
+  const b2b = aj.ugyfelTipus === 'b2b' && aj.b2bAnyagKezeles === 'igen' ? 10 : 0;
+  const csakMunkadij = aj.anyagMod === 'munkadij';
+  let sajat = 0;
+  if (!csakMunkadij && aj.anyagArresMod) {
+    const alap = aj.anyagArresMod === 'ft'
+      ? ajanlat({ osszesen: 0, sorok: [] }, ajanlatSorok(), szamolasArak(allapot.arak, true), { anyagKezelesSzazalek: b2b }).anyagBolti : 0;
+    sajat = arresSzazalek(aj.anyagArresMod, aj.anyagArres, alap);
+  }
+  return { anyagKezelesSzazalek: b2b + sajat, csakMunkadij, sajatArres: sajat };
+}
+// Az aktuális ajánlat számítása (munkadíj + anyag); saját árrésnél a kedvezményes ár nélküli tételek beszerzése a bolti ár.
+function aktAjanlat() {
+  const op = ajanlatOpciok();
+  return ajanlat(allapot.munkadij, ajanlatSorok(), szamolasArak(allapot.arak, op.sajatArres > 0), op);
 }
 // „Csak munkadíj”: az ajánlat nem tartalmazza az anyagot (az anyaglista megmarad, de nem számít bele).
 const csakMunkadijMod = () => adatokForm.elements['ajanlat.anyagMod']?.value === 'munkadij';
@@ -332,6 +352,7 @@ function anyagModFelulet() {
   // a lépésjelzőn az Anyag lépés halványan (kihagyható); a Projekt utáni Tovább egyből az Ajánlatra visz
   document.querySelector('#lepesjelzo [data-lepes="anyag"]')?.classList.toggle('kihagyva', csak);
   alsoTovabbFrissites();
+  anRajzol();
 }
 function anyagModAllit(mod) {
   if ((mod === 'munkadij') === csakMunkadijMod()) return;
@@ -1562,9 +1583,13 @@ function megjelenitAnyag() {
   if (e.sorok.length === 0) {
     $('anyaglista').innerHTML = figyelmeztetesHtml(e.figyelmeztetesek)
       + '<p class="muted">Adj meg kiállást vagy gerincet.</p>';
+    e.duplaDb = 0;
+    anRajzol();
     return;
   }
   const dupla = duplikaltak(e.sorok);
+  e.duplaDb = dupla.size;
+  anRajzol();
   // Ugyanúgy, mint a boltnak küldött levélben: márkánként (Rehau, Pipelife…) egy blokkban, ábécérendben.
   const csoportok = markaCsoportok(e.sorok).map((cs) => [cs.marka || 'Egyéb', cs.sorok]);
   const sorHtml = (s) => `
@@ -1802,6 +1827,8 @@ function arakAtvetele(szoveg, mezo, fajl = '') {
   // így mindkét PDF nyilvántartja a saját eltérő mennyiségeit.
   const listaSorok = allapot.anyag.sorok.map((s) => (s.listaMennyiseg !== undefined ? { ...s, mennyiseg: s.listaMennyiseg } : s));
   const { arak, mennyisegek, jeloltek, nemIllesztett } = boltValaszBeolvasas(szoveg, listaSorok, mezo);
+  // „Árak alkalmazása a listára” kikapcsolva: a meglévő árakat nem írja felül, csak a hiányzókat tölti ki.
+  if (AN.csakHianyzo) for (const k of [...arak.keys()]) if (Number.isFinite(allapot.arak[k]?.[mezo ?? 'bolti'])) arak.delete(k);
   allapot.feltoltesek[forras] = {
     fajl,
     mezok: mezo ? [mezo] : ['bolti', 'kedvezmenyes'],
@@ -1902,7 +1929,8 @@ function feltoltesAllapotHtml(forras) {
 function arBeiras(kulcs, ar) {
   const uj = { ...allapot.arak[kulcs] };
   const mezok = [];
-  for (const [m, v] of Object.entries(ar)) if (v !== null && v !== undefined) { uj[m] = v; mezok.push(m); }
+  // egész forintos bruttó egységár (a tört forintos bolti ár is kerekítve kerül a listára)
+  for (const [m, v] of Object.entries(ar)) if (v !== null && v !== undefined) { uj[m] = Number.isFinite(v) ? Math.round(v) : v; mezok.push(m); }
   allapot.arak[kulcs] = uj;
   becslesLevetel(kulcs, mezok); // a bolt PDF-jéből jött: friss ár
 }
@@ -2181,12 +2209,16 @@ async function pdfFeltoltes(mezo, fajl, kesz = null) {
     const szoveg = kesz ?? await pdfKiolvasas(fajl);
     if (!szoveg.trim()) {
       el.innerHTML = '<p class="warn">Ebben a PDF-ben nincs kiolvasható szöveg (valószínűleg szkennelt kép). Írd be az árakat kézzel.</p>';
-      return;
+      uzenetToast('A PDF-ben nincs kiolvasható szöveg (valószínűleg szkennelt kép).', 'hiba');
+      return false;
     }
     el.innerHTML = `<p class="muted fajlnev">${escape(fajl.name)}</p>${arakAtvetele(szoveg, mezo, fajl.name)}
       <details class="reszlet"><summary>Kiolvasott szöveg</summary><pre>${escape(szoveg)}</pre></details>`;
+    return true;
   } catch (err) {
     el.innerHTML = `<p class="error">A PDF nem olvasható be: ${escape(err.message)}</p>`;
+    uzenetToast(`A PDF nem olvasható be: ${err.message}`, 'hiba');
+    return false;
   }
 }
 
@@ -2361,6 +2393,390 @@ function pluszEsemenyek() {
     }
   });
 
+}
+
+// ---- 2. lépés (Anyag): kompakt nézet – kategóriás lista, sor-szerkesztő, Bolti PDF / + Anyag / Árrés fiókok ----
+// Csak megjelenítés és vezérlés: a számítás az ajanlat() (arak.js), az anyaglista a gyujtAnyaglista() dolga.
+
+// Anyag változott (mennyiség, tétel, ár): minden nézet frissül, a 3. lépés előnézete is.
+function anyagValtozott() {
+  frissit();
+  megjelenitPlusz();
+  megjelenitArTabla(true);
+  megjelenitKimenetek();
+}
+
+// Egy tétel mennyiségének beállítása (0 = törlés). A plusz tétel kézi lesz; a listatétel ennél az ajánlatnál módosul
+// (a csomag nem változik); ami még nincs a listán, plusz tételként (kézi) kerül be.
+function anyagMennyisegBeallit(kulcs, uj0) {
+  const uj = Math.max(0, Math.round((Number(uj0) || 0) * 1000) / 1000);
+  const plusz = allapot.plusz.find((t) => tetelKulcs(t) === kulcs);
+  const sor = allapot.anyag.sorok.find((s) => tetelKulcs(s) === kulcs)
+    ?? allapot.anyag.torolt?.find((s) => tetelKulcs(s) === kulcs);
+  if (plusz && (!sor || sor.plusz)) {
+    if (uj === 0) allapot.plusz = allapot.plusz.filter((t) => t !== plusz);
+    else { plusz.mennyiseg = uj; plusz.source = 'manual'; }
+    ment(PLUSZ_KULCS, allapot.plusz);
+  } else if (sor) {
+    if (sor.keziElotte !== undefined && uj === sor.keziElotte) delete allapot.anyagKezi[kulcs];
+    else allapot.anyagKezi[kulcs] = uj;
+    ment(ANYAG_KEZI_KULCS, allapot.anyagKezi);
+  } else if (uj > 0) {
+    const i = kulcs.lastIndexOf('|');
+    pluszHozzaad({ cikk: kulcs.slice(0, i), egyseg: kulcs.slice(i + 1), mennyiseg: uj });
+  }
+  anyagValtozott();
+}
+
+// Bruttó egységár kézzel (egész Ft); üresen hagyva törlődik.
+function anyagArBeallit(kulcs, ertek) {
+  const szoveg = String(ertek ?? '').trim();
+  const n = parseSzam(szoveg);
+  const ar = { ...allapot.arak[kulcs] };
+  if (szoveg === '' || Number.isNaN(n)) delete ar.bolti; else ar.bolti = Math.max(0, Math.round(n));
+  if (Object.keys(ar).length) allapot.arak[kulcs] = ar; else delete allapot.arak[kulcs];
+  becslesLevetel(kulcs, ['bolti']);
+  ment(ARAK_KULCS, allapot.arak);
+  if (Number.isFinite(ar.bolti)) armemoriaRogzites({ [kulcs]: ar });
+  const p = allapot.plusz.find((t) => tetelKulcs(t) === kulcs);
+  if (p) { p.source = 'manual'; ment(PLUSZ_KULCS, allapot.plusz); }
+  allapot.arTablaAlairas = '';
+  megjelenitArTabla(true);
+  megjelenitKimenetek();
+}
+
+const anSzam = (x) => ft.format(Math.round(Number(x) || 0));
+
+function anSorHtml(s) {
+  const k = tetelKulcs(s);
+  const nyitva = AN.nyitott === k;
+  const egys = escape(s.egyseg);
+  const ar = s.egysegar;
+  const becsult = ar !== null && arForras(k, 'bolti', allapot.arBecsles, allapot.feltoltesek) === 'becsult';
+  const cimke = s.plusz ? `<span class="an-cimke">${s.forras === 'pdf' ? 'bolt' : s.forras === 'ai' ? 'AI' : 'kézi'}</span>`
+    : s.keziElotte !== undefined ? '<span class="an-cimke">módosítva</span>' : '';
+  const reszlet = ar === null ? `${ft.format(s.mennyiseg)} ${egys} · nincs ár`
+    : `${ft.format(s.mennyiseg)} ${egys} · ${anSzam(ar)} Ft/${egys}${becsult ? ' (becsült)' : ''}`;
+  return `<li class="an-sor${nyitva ? ' nyitva' : ''}">
+    <button type="button" data-an-sor="${escape(k)}" aria-expanded="${nyitva}">
+      <span class="an-sor-nev"><b>${escape(s.cikk)}${cimke}</b><small${ar === null ? ' class="nincs-ar"' : ''}>${reszlet}</small></span>
+      <span class="an-sor-osszeg">${s.osszeg === null ? '–' : penz(s.osszeg)}</span>
+    </button>
+    ${nyitva ? `<form class="an-szerk" data-an-szerk="${escape(k)}">
+      <div class="an-szerk-ket">
+        <label class="mezo"><span>Mennyiség (${egys})</span><input name="mennyiseg" type="number" min="0" step="any" inputmode="decimal" value="${s.mennyiseg}"></label>
+        <label class="mezo"><span>Bruttó egységár (Ft)</span><input name="ar" type="text" inputmode="decimal" value="${ar ?? ''}" placeholder="nincs ár"></label>
+      </div>
+      <div class="an-szerk-gombok">
+        <button type="button" class="button" data-an-torles="${escape(k)}">Törlés</button>
+        <button type="submit">Kész</button>
+      </div>
+    </form>` : ''}
+  </li>`;
+}
+
+// A teljes Anyag nézet (lista, állapotsor, üres állapot, alsó sáv) és a nyitott fiókok frissítése.
+function anRajzol() {
+  if (!$('an')) return;
+  $('nezet-anyag').classList.toggle('an-reszletes', AN.reszletes);
+  $('an-reszletes').textContent = AN.reszletes ? 'Egyszerű nézet' : 'Részletes anyaglista és árak (haladó)';
+  $('an-reszletes').setAttribute('aria-expanded', String(AN.reszletes));
+  const csak = csakMunkadijMod();
+  $('an-csak-munka').hidden = !csak;
+  const sorok = allapot.anyag?.sorok ?? [];
+  const ures = sorok.length === 0;
+  $('an-ures').hidden = !ures;
+  $('an-lista-fej').hidden = ures;
+  kiir('an-lista-cim', `Anyaglista · ${sorok.length} tétel`);
+  // állapotsor a feltöltött bolti árajánlatról
+  const f = allapot.feltoltesek ?? {};
+  const fo = f.bolti ?? f.szoveg ?? f.kedvezmenyes;
+  // elküldve a boltnak, de még nincs válasz: várakozás jelzése (koppintva a PDF fiók nyílik)
+  const kuldve = !fo && !ures && olvasAdatok().ajanlat.anyagKuldve;
+  $('an-statusz').hidden = !fo && !kuldve;
+  $('an-statusz').classList.toggle('varakozik', Boolean(kuldve));
+  $('an-statusz').querySelector('.an-statusz-pipa').textContent = kuldve ? '✉' : '✓';
+  if (fo) kiir('an-statusz-szoveg', `${fo.fajl || 'Bemásolt árak'} · ${sorok.filter(boltiArVan).length}/${sorok.length} ár frissítve`);
+  else if (kuldve) {
+    const d = new Date(kuldve);
+    const mikor = Number.isNaN(d.getTime()) ? '' : ` ${d.toLocaleDateString('hu-HU', { month: 'short', day: 'numeric' })}`;
+    kiir('an-statusz-szoveg', `Elküldve a boltnak${mikor} · várjuk az árajánlatot`);
+  }
+  // alsó sáv: ANYAG: X Ft / Munka: Y Ft
+  const a = allapot.munkadij ? aktAjanlat() : null;
+  $('also-anyag-osszeg').innerHTML = `<span>Anyag:</span> ${penz(a?.anyagBolti ?? 0)}`;
+  kiir('also-anyag-munka', `Munka: ${penz(allapot.munkadij?.osszesen ?? 0)}`);
+  anArresRajzol(a);
+  anPdfRajzol();
+  // gépelés közben (sor-szerkesztő) a lista nem rajzolódik újra, hogy a fókusz ne vesszen el
+  if ($('an-lista').contains(document.activeElement) && document.activeElement.matches('input')) return;
+  const dupla = allapot.anyag?.duplaDb ?? 0;
+  $('an-figy').innerHTML = figyelmeztetesHtml(allapot.anyag?.figyelmeztetesek ?? [])
+    + (dupla ? `<p class="warn">${dupla} tétel valószínűleg két néven szerepel. <button type="button" class="link-gomb" data-an-reszletes-nyit>Összevonás a részletes nézetben</button></p>` : '');
+  const csoportok = anyagCsoportok(sorok, allapot.arak);
+  const torolt = allapot.anyag?.torolt ?? [];
+  $('an-lista').innerHTML = csoportok.map((cs) => {
+    const nyitva = AN.csoportok[cs.nev] ?? sorok.length <= 12;
+    return `<details class="an-csoport" data-an-csoport="${escape(cs.nev)}"${nyitva ? ' open' : ''}>
+      <summary><span class="an-csoport-nev">${escape(cs.nev)} <small>(${cs.sorok.length})</small></span>
+        <span class="an-csoport-osszeg">${cs.arazatlan === cs.sorok.length ? '<span class="muted">nincs ár</span>' : penz(cs.osszeg)}</span></summary>
+      <ul class="an-sorok">${cs.sorok.map(anSorHtml).join('')}</ul>
+    </details>`;
+  }).join('') + (torolt.length ? `<details class="an-torolt"><summary>Törölt tételek (${torolt.length})</summary>
+      <ul class="jeloltek">${torolt.map((s) => `<li><span>${escape(s.cikk)} <span class="muted">– lista: ${ft.format(s.keziElotte)} ${escape(s.egyseg)}</span></span>
+        <button type="button" class="kicsi button" data-anyag-vissza="${escape(tetelKulcs(s))}">Vissza</button></li>`).join('')}</ul></details>` : '');
+}
+
+// Bolti PDF fiók: a feltöltött (még nem alkalmazott) és az alkalmazott fájlok kártyái.
+function anPdfRajzol() {
+  const el = $('an-pdf-fajlok');
+  if (!el) return;
+  const kartyak = [];
+  const g = AN.fuggo;
+  if (g) {
+    kartyak.push(g.betolt ? `<div class="an-fajl"><div class="an-fajl-fo"><b>${escape(g.nev)}</b><span class="muted">Beolvasás…</span></div></div>`
+      : `<div class="an-fajl an-fajl-fuggo"><div class="an-fajl-fo"><b>${escape(g.nev)}</b>
+          <span class="an-fajl-ok">✓ ${g.frissul} tétel ára frissül</span>${g.uj ? `<span class="an-fajl-uj">+ ${g.uj} új tétel felismerve</span>` : ''}
+          <span class="muted">${g.fajlok.length === 2 ? 'Két PDF: az olcsóbb a beszerzési (kedvezményes) ár · ' : ''}még nincs alkalmazva</span></div>
+        <button type="button" class="an-fajl-torles" data-an-fuggo-torles aria-label="Feltöltés elvetése" title="Elvetés">${ikon('kuka')}</button></div>`);
+  }
+  const NEV = { bolti: 'bolti árak', kedvezmenyes: 'kedvezményes (beszerzési) árak', szoveg: 'bemásolt szöveg' };
+  for (const forras of ['bolti', 'kedvezmenyes', 'szoveg']) {
+    const f = allapot.feltoltesek?.[forras];
+    if (!f) continue;
+    const uj = f.pluszKulcsok?.length ?? 0;
+    kartyak.push(`<div class="an-fajl"><div class="an-fajl-fo"><b>${escape(f.fajl || FORRAS_NEV[forras])}</b>
+        <span class="an-fajl-ok">✓ ${Math.max(0, (f.tetelek ?? 0) - uj)} tétel ára frissült</span>${uj ? `<span class="an-fajl-uj">+ ${uj} új tétel felismerve</span>` : ''}
+        <span class="muted">${NEV[forras]}</span></div>
+      <button type="button" class="an-fajl-torles" data-an-pdf-torles="${forras}" aria-label="Eltávolítás: ${escape(f.fajl || FORRAS_NEV[forras])}" title="Eltávolítás">${ikon('kuka')}</button></div>`);
+  }
+  el.innerHTML = kartyak.join('');
+  $('an-alkalmaz-gomb').disabled = !(g && !g.betolt);
+}
+
+// PDF kiválasztása a fiókban: beolvasás és előnézet (hány ár frissül, hány új tétel), alkalmazás csak a gombra.
+async function anPdfValaszt(fajlok) {
+  const lista = [...fajlok].filter((f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+  if (!lista.length) { uzenetToast('Ez nem PDF fájl.', 'hiba'); return; }
+  if (lista.length > 2) { uzenetToast('Legfeljebb 2 PDF-et jelölj ki (bolti és kedvezményes).', 'hiba'); return; }
+  const nev = lista.map((f) => f.name).join(' + ');
+  AN.fuggo = { betolt: true, nev };
+  anPdfRajzol();
+  try {
+    const szovegek = await Promise.all(lista.map(pdfKiolvasas));
+    if (szovegek.some((x) => !x.trim())) throw new Error('nincs benne kiolvasható szöveg (valószínűleg szkennelt kép)');
+    const listaSorok = allapot.anyag.sorok.map((s) => (s.listaMennyiseg !== undefined ? { ...s, mennyiseg: s.listaMennyiseg } : s));
+    const boltiI = lista.length === 2 ? 1 - pdfOsszevetes(szovegek, listaSorok).olcsobb : 0;
+    const { arak, jeloltek } = boltValaszBeolvasas(szovegek[boltiI], listaSorok, 'bolti');
+    if (!arak.size && !jeloltek.length) uzenetToast('Ebben a PDF-ben egy tétel árát sem találtam.', 'hiba');
+    AN.fuggo = { nev, fajlok: lista, szovegek, boltiI, frissul: arak.size, uj: jeloltek.length };
+  } catch (err) {
+    AN.fuggo = null;
+    uzenetToast(`A PDF nem olvasható be: ${err.message}`, 'hiba');
+  }
+  anPdfRajzol();
+}
+
+async function anPdfAlkalmaz() {
+  const g = AN.fuggo;
+  if (!g || g.betolt) return;
+  $('an-alkalmaz-gomb').disabled = true;
+  AN.csakHianyzo = !$('an-alkalmaz').checked;
+  let ok = false;
+  try {
+    if (g.fajlok.length === 1) ok = await pdfFeltoltes('bolti', g.fajlok[0], g.szovegek[0]);
+    else {
+      const k = 1 - g.boltiI;
+      ok = await pdfFeltoltes('bolti', g.fajlok[g.boltiI], g.szovegek[g.boltiI]);
+      ok = (await pdfFeltoltes('kedvezmenyes', g.fajlok[k], g.szovegek[k])) && ok;
+    }
+  } catch (err) {
+    uzenetToast(`Az árak átvétele nem sikerült: ${err.message}`, 'hiba');
+  } finally {
+    AN.csakHianyzo = false;
+  }
+  AN.fuggo = null;
+  anRajzol();
+  if (ok) { uzenetToast('Árak alkalmazva a listára.'); aoFiokZar(); }
+}
+
+// Egy feltöltés (PDF vagy bemásolt szöveg) eltávolítása megerősítés után: az árai, mennyiségei és felvett tételei törlődnek.
+async function feltoltesTorles(forras) {
+  const nev = allapot.feltoltesek[forras]?.fajl || FORRAS_NEV[forras];
+  if (!(await megerosit('PDF eltávolítása', `Eltávolítod: ${nev}? Az általa beírt árak, mennyiségek és felvett tételek törlődnek.`, 'Eltávolítás'))) return;
+  visszavon(forras);
+  const el = $(forras === 'szoveg' ? 'beolvasas-eredmeny' : `eredmeny-${forras}`);
+  if (el) el.innerHTML = '<p class="muted">Eltávolítva.</p>';
+  anyagValtozott();
+}
+
+// + Anyag fiók: keresés az ismert tételnevek között (könyvtár, plusz tételek, ármemória…), − db + léptetővel.
+function anKeresoRajzol() {
+  const el = $('an-talalatok');
+  if (!el) return;
+  const q = normalSzoveg($('an-kereso').value.trim());
+  const most = new Map((allapot.anyag?.sorok ?? []).map((s) => [tetelKulcs(s), s.mennyiseg]));
+  let lista = [...ismertNevek()].map(([cikk, egyseg]) => ({ cikk, egyseg, k: tetelKulcs({ cikk, egyseg }) }));
+  if (q) {
+    const szavak = q.split(/\s+/);
+    lista = lista.filter((t) => { const n = normalSzoveg(t.cikk); return szavak.every((w) => n.includes(w)); });
+  } else lista = lista.filter((t) => most.has(t.k));
+  const rend = new Intl.Collator('hu', { numeric: true, sensitivity: 'base' });
+  lista.sort((a, b) => (most.has(b.k) - most.has(a.k)) || rend.compare(a.cikk, b.cikk));
+  const tobb = lista.length > 40;
+  lista = lista.slice(0, 40);
+  el.innerHTML = (q ? '' : `<li class="muted bp-ures">${lista.length ? 'Gépelj be egy anyagnevet, vagy állítsd a listán lévő tételeket:' : 'Gépelj be egy anyagnevet (pl. csőhéj, szifon, flexibilis).'}</li>`)
+    + lista.map((t) => {
+      const db = most.get(t.k) ?? 0;
+      const ar = allapot.arak[t.k]?.bolti ?? allapot.armemoria[t.k]?.bolti;
+      return `<li class="an-talalat${db ? ' van' : ''}">
+        <span class="bp-sor-nev"><b>${escape(t.cikk)}</b><small>${escape(t.egyseg)}${Number.isFinite(ar) ? ` · ${anSzam(ar)} Ft/${escape(t.egyseg)}` : ''}</small></span>
+        <span class="bp-lepteto"><button type="button" data-an-lep="${escape(t.k)}" data-d="-1" aria-label="Kevesebb: ${escape(t.cikk)}"${db ? '' : ' disabled'}>−</button>
+          <b aria-live="polite">${ft.format(db)}</b>
+          <button type="button" data-an-lep="${escape(t.k)}" data-d="1" aria-label="Több: ${escape(t.cikk)}">+</button></span>
+      </li>`;
+    }).join('')
+    + (q && !lista.length ? '<li class="muted bp-ures">Nincs ilyen ismert tétel – vedd fel lent kézzel.</li>' : '')
+    + (tobb ? '<li class="muted bp-ures">Több találat is van – pontosíts a keresésen.</li>' : '');
+}
+
+// Árrés fiók: mód (bolti listaár / + % / + fix Ft), érték és élő összesítő.
+function anArresRajzol(a = allapot.munkadij ? aktAjanlat() : null) {
+  if (!$('an-arres-osszeg')) return;
+  const mod = adatokForm.elements['ajanlat.anyagArresMod']?.value || '';
+  for (const g of document.querySelectorAll('[data-an-arres-mod]')) g.setAttribute('aria-pressed', String(g.dataset.anArresMod === mod));
+  $('an-arres-mezo').hidden = !mod;
+  kiir('an-arres-cimke', mod === 'ft' ? 'Felár az anyagra összesen (Ft)' : 'Felár a bolti árra (%)');
+  const inp = $('an-arres-ertek');
+  if (document.activeElement !== inp) inp.value = adatokForm.elements['ajanlat.anyagArres']?.value ?? '';
+  const o = arresOsszegzes(a);
+  kiir('an-arres-magyar', csakMunkadijMod() ? 'Csak munkadíjas ajánlat: az anyag nem kerül az árba.'
+    : mod ? 'A felár a tételek bruttó egységárába épül be – az ügyfél csak a végső egységárat látja.'
+      : 'Az ügyfél a bolti (lista) árat fizeti; az árrés a bolti és a kedvezményes (beszerzési) ár különbsége.');
+  $('an-arres-osszeg').innerHTML = `<div><dt>Beszerzési költség</dt><dd>${penz(o.beszerzes)}</dd></div>
+    <div class="an-arres-fo"><dt>Árrés${o.szazalek !== null ? ` (${String(o.szazalek).replace('.', ',')}%)` : ''}</dt><dd>${penz(o.arres)}</dd></div>
+    <div class="an-arres-ugyfel"><dt>Ügyfélnek számolt anyag</dt><dd>${penz(o.ugyfelnek)}</dd></div>`;
+}
+
+function anyagNezetBekotes() {
+  const nezet = $('nezet-anyag');
+  $('an-reszletes').addEventListener('click', () => {
+    AN.reszletes = !AN.reszletes;
+    try { localStorage.setItem(AN_RESZLETES_KULCS, AN.reszletes ? '1' : '0'); } catch { /* nem kötelező */ }
+    anRajzol();
+    if (AN.reszletes) megjelenitArTabla(true);
+  });
+  $('an-bolt-kuldes').addEventListener('click', () => boltKuldes());
+  $('an-pdf-kuldes').addEventListener('click', () => { aoFiokZar(); boltKuldes(); });
+  // a lista: sor koppintás → szerkesztő; kategória nyitás/csukás; törlés; duplikátum → részletes nézet
+  const lista = $('an-lista');
+  lista.addEventListener('toggle', (ev) => {
+    const d = ev.target.closest?.('[data-an-csoport]');
+    if (d) AN.csoportok[d.dataset.anCsoport] = d.open;
+  }, true);
+  nezet.addEventListener('click', async (ev) => {
+    if (ev.target.closest('[data-an-reszletes-nyit]')) {
+      AN.reszletes = true;
+      try { localStorage.setItem(AN_RESZLETES_KULCS, '1'); } catch { /* nem kötelező */ }
+      anRajzol();
+      megjelenitArTabla(true);
+      return;
+    }
+    const sor = ev.target.closest('[data-an-sor]');
+    if (sor) {
+      AN.nyitott = AN.nyitott === sor.dataset.anSor ? null : sor.dataset.anSor;
+      anRajzol();
+      lista.querySelector('.an-szerk input[name="mennyiseg"]')?.focus({ preventScroll: true });
+      return;
+    }
+    const torles = ev.target.closest('[data-an-torles]');
+    if (torles) {
+      const k = torles.dataset.anTorles;
+      const p = allapot.plusz.find((t) => tetelKulcs(t) === k);
+      const s = allapot.anyag.sorok.find((x) => tetelKulcs(x) === k);
+      // a plusz tétel végleg törlődik (megerősítéssel); a listatétel a „Törölt tételek” közül visszahozható
+      if (p && s?.plusz && !(await megerosit('Tétel törlése', `Törlöd az anyaglistáról: „${p.cikk}”?`))) return;
+      AN.nyitott = null;
+      anyagMennyisegBeallit(k, 0);
+    }
+  });
+  lista.addEventListener('submit', (ev) => {
+    const f = ev.target.closest('[data-an-szerk]');
+    if (!f) return;
+    ev.preventDefault();
+    const k = f.dataset.anSzerk;
+    const s = allapot.anyag.sorok.find((x) => tetelKulcs(x) === k);
+    const menny = Number(String(f.elements.mennyiseg.value).replace(',', '.'));
+    const arMost = allapot.arak[k]?.bolti;
+    const arUj = f.elements.ar.value.trim();
+    AN.nyitott = null;
+    document.activeElement?.blur?.();
+    if (arUj !== String(arMost ?? '')) anyagArBeallit(k, arUj);
+    if (s && Number.isFinite(menny) && menny !== s.mennyiseg) anyagMennyisegBeallit(k, menny);
+    else anRajzol();
+  });
+  // Bolti PDF fiók
+  $('an-pdf').addEventListener('change', (ev) => {
+    const fajlok = [...(ev.target.files ?? [])];
+    ev.target.value = '';
+    if (fajlok.length) anPdfValaszt(fajlok);
+  });
+  $('an-alkalmaz-gomb').addEventListener('click', anPdfAlkalmaz);
+  $('an-pdf-fajlok').addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-an-fuggo-torles]')) { AN.fuggo = null; anPdfRajzol(); return; }
+    const b = ev.target.closest('[data-an-pdf-torles]');
+    if (b) feltoltesTorles(b.dataset.anPdfTorles);
+  });
+  // + Anyag fiók
+  $('an-kereso').addEventListener('input', anKeresoRajzol);
+  document.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-ao-fiok-nyit="ananyag"]')) anKeresoRajzol();
+    if (ev.target.closest('[data-ao-fiok-nyit="anarres"]')) anArresRajzol();
+    if (ev.target.closest('[data-ao-fiok-nyit="anpdf"]')) anPdfRajzol();
+  });
+  $('an-talalatok').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-an-lep]');
+    if (!b) return;
+    const k = b.dataset.anLep;
+    const most = allapot.anyag.sorok.find((s) => tetelKulcs(s) === k)?.mennyiseg ?? 0;
+    anyagMennyisegBeallit(k, Math.max(0, most + Number(b.dataset.d)));
+    anKeresoRajzol();
+  });
+  $('an-kezi-urlap').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    const cikk = f.elements.cikk.value.trim().replace(/\s+/g, ' ');
+    if (!cikk) return;
+    const egyseg = f.elements.egyseg.value || 'db';
+    const menny = Math.max(0, Number(String(f.elements.mennyiseg.value).replace(',', '.')) || 1);
+    const k = tetelKulcs({ cikk, egyseg });
+    const meglevo = allapot.plusz.find((t) => tetelKulcs(t) === k);
+    if (meglevo) { meglevo.mennyiseg = Math.round((meglevo.mennyiseg + menny) * 1000) / 1000; meglevo.source = 'manual'; ment(PLUSZ_KULCS, allapot.plusz); }
+    else pluszHozzaad({ cikk, egyseg, mennyiseg: menny });
+    const ar = f.elements.ar.value.trim();
+    if (ar !== '' && !Number.isNaN(parseSzam(ar))) {
+      allapot.arak[k] = { ...allapot.arak[k], bolti: Math.max(0, Math.round(parseSzam(ar))) };
+      becslesLevetel(k, ['bolti']);
+      ment(ARAK_KULCS, allapot.arak);
+      armemoriaRogzites({ [k]: allapot.arak[k] });
+    }
+    f.reset();
+    anyagValtozott();
+    anKeresoRajzol();
+    uzenetToast(`Felvéve: ${cikk}`);
+  });
+  // Árrés fiók
+  $('ao-fiok-anarres').addEventListener('click', (ev) => {
+    const g = ev.target.closest('[data-an-arres-mod]');
+    if (!g) return;
+    adatMezoIras('ajanlat.anyagArresMod', g.dataset.anArresMod);
+    megjelenitKimenetek();
+    if (g.dataset.anArresMod) $('an-arres-ertek').focus({ preventScroll: true });
+  });
+  $('an-arres-ertek').addEventListener('input', (ev) => {
+    adatMezoIras('ajanlat.anyagArres', ev.target.value);
+    megjelenitKimenetek();
+  });
 }
 
 // ---- Kimenetek ----
@@ -3287,7 +3703,7 @@ async function gnaptarMentes() {
   }
   if (!allapot.aktualisId) ajanlatMentese(); // így az esemény az ajánlathoz kötődik, a naptárból megnyitható
   const adatok = olvasAdatok();
-  const osszeg = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok()).vegosszeg : 0;
+  const osszeg = allapot.munkadij ? aktAjanlat().vegosszeg : 0;
   const esemeny = naptarEsemeny(adatok, osszeg, allapot.aktualisId);
   if (!esemeny) return;
   const naptarId = gnaptarBeallitas().naptarId;
@@ -3572,7 +3988,7 @@ function naptarFrissites() {
     const n = (iso) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${iso}T12:00:00`));
     vege.textContent = ido.napok > 1 ? `${n(ido.kezd)} – ${n(ido.vege)} (${ido.napok} munkanap, hétvége nélkül)` : `${n(ido.kezd)} (1 munkanap)`;
   }
-  const osszeg = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok()).vegosszeg : 0;
+  const osszeg = allapot.munkadij ? aktAjanlat().vegosszeg : 0;
   const link = naptarLink(adatok, osszeg);
   const a = $('naptar-link');
   a.href = link ?? '#';
@@ -3599,7 +4015,7 @@ const aktualisElfogadott = () => { const r = allapot.ajanlatok.find((x) => x.id 
 function ugyfelEmailFrissites() {
   naptarFrissites();
   if (!allapot.munkadij) return;
-  const level = ugyfelLevel(ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok()), olvasAdatok());
+  const level = ugyfelLevel(aktAjanlat(), olvasAdatok());
   $('email-ugyfel').href = mailtoLink(level);
   $('email-ugyfel').title = level.cimzett ? `Címzett: ${level.cimzett}` : 'Az ügyfél e-mail címét az Ajánlat adatainál adhatod meg';
 }
@@ -3816,12 +4232,13 @@ function munkaJavaslatEsemeny() {
 }
 
 function megjelenitKimenetek() {
+  anRajzol();
   megjelenitBecsles();
   kuldesEllenorzes();
   megjelenitBoltok();
   $('anyag-ures').hidden = Boolean(allapot.anyag?.sorok?.length) || allapot.plusz.length > 0;
   if (!allapot.munkadij) return;
-  const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok());
+  const a = aktAjanlat();
   megjelenitAjanlatOsszefoglalo(a);
   megjelenitModulValaszto();
   megjelenitMunkaJavaslat(a);
@@ -4090,7 +4507,7 @@ function pillanatkep() {
 
 function ajanlatOsszeg() {
   if (!allapot.munkadij) return { munkadij: 0, anyagBolti: 0, anyagKedvezmenyes: 0, anyagHaszon: 0, vegosszeg: 0 };
-  const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok());
+  const a = aktAjanlat();
   return { munkadij: egeszFt(a.munkadij.osszesen), anyagBolti: egeszFt(a.anyagBolti), anyagKedvezmenyes: egeszFt(a.anyagKedvezmenyes), anyagHaszon: egeszFt(a.haszon), vegosszeg: egeszFt(a.vegosszeg) };
 }
 
@@ -4316,6 +4733,8 @@ function munkaBetoltesBelso(adat, id) {
     varazslo: typeof p.varazslo === 'string' ? p.varazslo : '',
   });
   VZ.nyitott = null;
+  AN.nyitott = null;
+  AN.fuggo = null;
   allapot.arak = klon(adat?.arak ?? {});
   // becsült árak: új ajánlatnál magától; a régi, mentett ajánlat árai nem változnak meg csendben
   allapot.arBecsles = adat?.arBecsles ? klon(adat.arBecsles) : (id ? null : ujBecsles());
@@ -4340,7 +4759,7 @@ function munkaBetoltesBelso(adat, id) {
   const vallalkozo = olvasAdatok().vallalkozo;
   const ugyfel = { nev: '', cim: '', munkaHelye: '', email: '', telefon: '', adoszam: '', ...adat?.adatok?.ugyfel };
   const ajanlatAdat = { szam: '', datum: maISO(), ervenyesNap: ALAP_ERVENYES_NAP, megjegyzes: '', idopontTipus: 'felmeres', idopont: '', idotartam: '',
-    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', munkaNev: '', jegyzet: '', fotok: '', anyagKuldve: '', becsultNap: '', ugyfelTipus: 'lakossagi', b2bAnyagKezeles: '', anyagMod: '', tartalmaz: '', nemTartalmaz: '', ...adat?.adatok?.ajanlat };
+    megszolitas: 'magazo', bevezeto: '', kivitelezesiIdo: '', munkadijTetelesen: 'nem', anyagTetelesen: 'igen', tarsArany: '', naptarEsemeny: '', munkaLeiras: '', modulok: '', menetBurkolas: '', kezdesIdo: '', munkaNev: '', jegyzet: '', fotok: '', anyagKuldve: '', becsultNap: '', ugyfelTipus: 'lakossagi', b2bAnyagKezeles: '', anyagMod: '', anyagArresMod: '', anyagArres: '', tartalmaz: '', nemTartalmaz: '', ...adat?.adatok?.ajanlat };
   gnaptarUzenet = '';
   kitoltAdatok({ vallalkozo, ugyfel, ajanlat: ajanlatAdat });
   ugyfelSavNyitas(false); // csukva: az ügyfél a végén (küldés előtt) vagy a sáv fejére koppintva adható meg
@@ -4515,7 +4934,7 @@ function szakaszOsszegzes() {
     const tetelek = allapot.anyag?.sorok ?? [];
     const kedvVan = (t) => Number.isFinite(allapot.arak[tetelKulcs(t)]?.kedvezmenyes);
     const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
-    const kalk = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok()) : null;
+    const kalk = allapot.munkadij ? aktAjanlat() : null;
     const v = kod.startsWith('sajat') || ['szovegek', 'gnaptar', 'kapcsolatok', 'mentes', 'kinezet', 'pdfkinezet', 'adatok'].includes(kod) ? olvasAdatok() : null;
     if (kod === 'bolt-pdf' || kod === 'egysegarak') {
       const b = tetelek.filter(boltiArVan).length;
@@ -5096,7 +5515,7 @@ function aoPmnFrissites(b) {
   const el = adatokForm.elements['ajanlat.becsultNap'];
   el.placeholder = alap ? String(alap).replace('.', ',') : 'pl. 3';
   if (!b) {
-    const kalk = allapot.munkadij ? ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok()) : null;
+    const kalk = allapot.munkadij ? aktAjanlat() : null;
     if (!kalk) return;
     b = belsoSzamok({ munkadij: kalk.munkadij.osszesen, anyagBolti: kalk.anyagBolti, anyagKedvezmenyes: kalk.anyagKedvezmenyes, anyagHaszon: kalk.haszon },
       Number(String(d.ajanlat.becsultNap).replace(',', '.')) || alap);
@@ -5160,9 +5579,10 @@ async function boltKuldes() {
   adatMezoIras('ajanlat.anyagKuldve', mostISO());
   boltVarakozasFrissites();
   szakaszOsszegzes();
-  // tovább: a bolt válaszának feltöltése
+  anRajzol();
+  // tovább: a bolt válaszának feltöltése (az egyszerű nézetben az állapotsor jelzi, a fiókban tölthető fel)
   const sz = document.querySelector('.szakasz[data-szakasz="bolt-pdf"]');
-  if (!sz) return;
+  if (!sz || !AN.reszletes) return;
   szakaszAllit(sz, true);
   sz.classList.add('kiemelt');
   setTimeout(() => sz.classList.remove('kiemelt'), 2600);
@@ -5182,6 +5602,15 @@ function boltVarakozasFrissites() {
 
 // A hiányzó adathoz ugrik: az ügyfél mezőjéhez (Ajánlat → Ajánlat adatai) vagy az árakhoz (Anyag és árak).
 function hianyUgras(ugras) {
+  if ((ugras === 'bolt-pdf' || ugras === 'egysegarak') && !AN.reszletes) {
+    nezetValtas('anyag');
+    if (ugras === 'bolt-pdf') { aoFiokNyit('anpdf'); return; }
+    // becsült / hiányzó árak: a kategóriák kinyitva, az első ilyen sorhoz görget
+    for (const cs of anyagCsoportok(allapot.anyag?.sorok ?? [], allapot.arak)) AN.csoportok[cs.nev] = true;
+    anRajzol();
+    $('an-lista').querySelector('.nincs-ar, .an-sor small')?.closest('.an-sor')?.scrollIntoView({ block: 'center' });
+    return;
+  }
   if (ugras === 'bolt-pdf' || ugras === 'egysegarak') {
     nezetValtas('anyag');
     const sz = document.querySelector(`.szakasz[data-szakasz="${ugras}"]`);
@@ -5286,7 +5715,7 @@ async function ajanlatKeszKuldes(pdf) {
     ],
   });
   if (v === 'megoszt') {
-    const level = ugyfelLevel(ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok()), olvasAdatok());
+    const level = ugyfelLevel(aktAjanlat(), olvasAdatok());
     // A Gmail app a megosztott szöveg sortöréseit eldobja; a vágólapról beillesztve tagolt marad.
     navigator.clipboard?.writeText(level.szoveg).catch(() => {});
     try { await navigator.share({ files: [fajl], title: level.targy, text: level.szoveg }); } catch { /* megszakítva */ }
@@ -7449,7 +7878,7 @@ function ugyfelAjanlatOpciok(p = allapot.projekt ?? olvas()) {
 
 // Az ügyfélnek kimenő ajánlat HTML-je most (a kézzel átírt változat, ha van).
 function ugyfelHtmlMost() {
-  const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok());
+  const a = aktAjanlat();
   const adatok = olvasAdatok();
   return allapot.ugyfelSzerkesztett ? ny2StilusCsere(allapot.ugyfelSzerkesztett.html, adatok.vallalkozo) : ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok());
 }
@@ -7519,7 +7948,7 @@ async function kuldottElonezet(id) {
 
 function nyomtat(tipus) {
   if (!allapot.munkadij) return;
-  const a = ajanlat(allapot.munkadij, ajanlatSorok(), allapot.arak, ajanlatOpciok());
+  const a = aktAjanlat();
   const adatok = olvasAdatok();
   $('nyomtat').innerHTML = tipus === 'belso' ? belsoOsszesitoHtml(a, adatok, tarsBeallitas()) : (allapot.ugyfelSzerkesztett ? ny2StilusCsere(allapot.ugyfelSzerkesztett.html, adatok.vallalkozo) : ugyfelAjanlatHtml(a, adatok, ugyfelAjanlatOpciok()));
   document.title = fajlnev(tipus === 'belso' ? 'Belso_osszesito' : 'Arajanlat', adatok);
@@ -8189,6 +8618,7 @@ async function inditBelso() {
   cimkekFrissitese(); // a mentett átnevezésekkel
   allapot.konyvtar = felulirtKonyvtar(bovitettKonyvtar(allapot.alapKonyvtar, allapot.bovitesek), allapot.konyvtarFelulirasok);
   pluszEsemenyek();
+  anyagNezetBekotes();
   // sémaverzió: a régi (verzió nélküli) ajánlatok kiegészülnek (schemaVersion, tételek source jelölése, egész forint)
   { const m = ajanlatokMigralas(betoltMentett(AJANLATOK_KULCS) ?? []); allapot.ajanlatok = m.ajanlatok; if (m.valtozott && allapot.ajanlatok.length) ment(AJANLATOK_KULCS, allapot.ajanlatok); }
   allapot.bevetelek = (betoltMentett(BEVETEL_KULCS) ?? []).filter((k) => k?.id && Number.isFinite(Number(k.osszeg)));
@@ -8265,18 +8695,9 @@ async function inditBelso() {
     try { localStorage.setItem(MENTES_HALASZT_KULCS, String(Date.now() + 3 * 86400000)); } catch { /* nem kötelező */ }
     mentesEmlekezteto();
   });
-  $('ar-szakasz').addEventListener('click', async (ev) => {
+  $('ar-szakasz').addEventListener('click', (ev) => {
     const b = ev.target.closest('.feltoltes-torles');
-    if (!b) return;
-    const forras = b.dataset.forras;
-    const nev = allapot.feltoltesek[forras]?.fajl || FORRAS_NEV[forras];
-    if (!(await megerosit('PDF eltávolítása', `Eltávolítod: ${nev}? Az általa beírt árak, mennyiségek és felvett tételek törlődnek.`, 'Eltávolítás'))) return;
-    visszavon(forras);
-    $(forras === 'szoveg' ? 'beolvasas-eredmeny' : `eredmeny-${forras}`).innerHTML = '<p class="muted">Eltávolítva.</p>';
-    frissit();
-    megjelenitPlusz();
-    megjelenitArTabla(true);
-    megjelenitKimenetek();
+    if (b) feltoltesTorles(b.dataset.forras);
   });
   $('arak-torlese').addEventListener('click', async () => {
     if (!(await megerosit('Árak törlése', 'Törlöd az összes beírt árat és a PDF szerinti mennyiségeket? A PDF-ből felvett plusz tételek megmaradnak, azokat a Plusz tételeknél törölheted.'))) return;

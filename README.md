@@ -210,6 +210,17 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Anyag lépés – kompakt, fiókos nézet
+
+A 2. lépés tetején három gomb: **Bolti PDF ↑**, **+ Anyag**, **Árrés 🔒** – mind alulról felúszó fiókot nyit. Alattuk az anyaglista kategóriánként csukható csoportokban („› Szerelvények (4) — 75 403 Ft”), soronként a név, „25 m · 1 180 Ft/m” és a sorösszeg; az ár nélküli tétel borostyán „nincs ár” jelzést kap. Egy sorra koppintva kompakt szerkesztő nyílik (mennyiség, bruttó egységár egész forintban, törlés); a módosított tétel kézi (`source: 'manual'`) lesz, a törölt listatétel a „Törölt tételek” közül visszahozható. A lista fejlécén **Küldés a boltnak**; ha elküldted, az állapotsor „Elküldve a boltnak · várjuk az árajánlatot”, a PDF feltöltése után „✓ fájlnév · X/Y ár frissítve” – koppintva a PDF fiók nyílik.
+
+- **Bolti PDF és árak:** szaggatott feltöltő (egy vagy két PDF – kettőnél az olcsóbb a beszerzési/kedvezményes ár), a fájl kártyáján „✓ X tétel ára frissül”, „+ Y új tétel felismerve”. Az **Árak alkalmazása a listára** kapcsolóval (alapból be) dönthető el, hogy a meglévő árakat is felülírja-e (kikapcsolva csak a hiányzókat tölti ki); az **Alkalmazás a listára ✓** gomb veszi át. Az alkalmazott PDF a kuka ikonnal eltávolítható (az árai, mennyiségei és felvett tételei törlődnek). A PDF-ből jött ár egész forintra kerekítve kerül a listára. Hibás / szkennelt PDF-nél magyar értesítés jelzi.
+- **+ Anyag:** élő keresés az ismert tételek között (könyvtár, korábbi plusz tételek, ármemória; ékezet nélkül is), `− db +` léptetővel; alatta gyors kézi anyag: megnevezés, mennyiség, egység, bruttó egységár.
+- **Árrés 🔒 (csak neked):** *Bolti listaár* (alap: az ügyfél a bolt listaárát fizeti, az árrés a bolti és a kedvezményes ár különbsége), *+ %* vagy *+ fix Ft* felár az anyagra. A felár a tételek egységárába épül be (fix Ft-nál arányosan elosztva), az ügyfél csak a végső egységárat látja; ahol nincs kedvezményes ár, a beszerzés a bolti ár. Élő összesítő: beszerzési költség, árrés (Ft, %), ügyfélnek számolt anyagösszeg. Az ajánlattal mentődik (`ajanlat.anyagArresMod`, `ajanlat.anyagArres`); a régi ajánlatok felár nélkül nyílnak.
+- **Alsó sáv:** „ANYAG: X Ft” és alatta kicsiben „Munka: Y Ft” (koppintva a munkadíj szerkeszthető), jobbra **Tovább: Ajánlat →**. Minden változás azonnal megjelenik a 3. lépés PDF-előnézetében és a Belső fiókban.
+- Üres listánál: „Az anyaglista még üres.” – **← Vissza a projekthez** / **Bolti PDF feltöltése**. Csak munkadíjas ajánlatnál rövid megjegyzés jelzi, hogy a lépés kihagyható.
+- A korábbi részletes kártyák (külön bolti / kedvezményes PDF, szöveg bemásolása, boltok összevetése, egységár-táblázat, csőrendszer, duplikátumok összevonása, könyvtárba mentés) a **Részletes anyaglista és árak (haladó)** linkkel érhetők el.
+
 ## Anyaglista elfogadott munkáknál
 
 Az anyaglista az ajánlat mentésekor eltárolódik (`adat.anyagLista`), így a boltnak küldhető lista és az utókalkuláció a szerkesztés megnyitása nélkül is megvan. A kipipálható pakolólista megszűnt; helyette munkánként az *Anyag beszerezve / nincs beszerezve* pipa van (lásd fent).
