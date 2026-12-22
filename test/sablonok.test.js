@@ -185,6 +185,21 @@ test('főbb tételek: berendezések, szaniterek és a drága tételek névvel, m
   assert.deepEqual(r.map((x) => `${x.marka} ${x.nev}`), ['Geberit Duofix AP116 WC-tartály', 'Hajdu Z80 ERP villanybojler 80 l', 'Grundfos Alpha2 25-60 keringető szivattyú', 'Alföldi Bázis fali WC-csésze']);
 });
 
+test('főbb gyártók: márkánként, a legnagyobb anyagértékű elöl, miből és a prémium kiemelés', async () => {
+  const { foGyartok } = await import('../src/sablonok.js');
+  const t = (cikk, bolti, mennyiseg = 1) => ({ cikk, mennyiseg, egyseg: 'db', bolti, boltiOsszeg: bolti * mennyiseg });
+  const r = foGyartok([
+    t('Rehau Rautitan Stabil cső 20x2,9 mm', 1500, 20), t('Rehau RX+ 16-os falikorong (1/2 col)', 2000, 4),
+    t('Pipelife KAEM lefolyócső 50/1 m', 900, 5), t('Pipelife KAB lefolyóív 50/45°', 400, 6),
+    t('Alföldi Bázis fali WC-csésze', 21000), t('Avabilincs 20', 50, 10),
+  ]);
+  assert.deepEqual(r.map((g) => g.marka), ['Rehau', 'Alföldi', 'Pipelife']);
+  assert.deepEqual(r[0].mit, ['vízvezeték']);
+  assert.match(r[0].kiemeles, /prémium/);
+  assert.deepEqual(r[2].mit, ['lefolyó']);
+  assert.deepEqual(r[1].mit, ['szaniterek, berendezések']);
+});
+
 test('munkaleírás az anyaglistából: javaslatok, választás, beillesztés az ütemekbe és a bevezetőbe', async () => {
   const { munkaJavaslatok, utemekJavaslattal } = await import('../src/sablonok.js');
   const t = (cikk, mennyiseg = 1) => ({ cikk, mennyiseg, egyseg: 'db', bolti: 1000, boltiOsszeg: 1000 * mennyiseg });

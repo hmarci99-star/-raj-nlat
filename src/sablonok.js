@@ -222,6 +222,28 @@ export function foTetelek(anyag, max = 8) {
     });
 }
 
+// A beépülő anyagok főbb gyártói az ügyfélnek (a minőség jelzése): márkánként, a legnagyobb anyagértékű elöl
+// (ár nélkül a tételszám dönt), mellette, hogy miből (pl. „REHAU – vízvezeték · német, prémium minőségű”).
+export function foGyartok(anyag, max = 8) {
+  const gyujto = new Map();
+  for (const c of markaCsoportok(anyag.filter((s) => s.mennyiseg > 0))) {
+    if (!c.marka || NEM_GYARTO.has(c.marka)) continue;
+    const kategoriak = new Map();
+    let ertek = 0;
+    for (const s of c.sorok) {
+      ertek += Number.isFinite(s.boltiOsszeg) ? s.boltiOsszeg : 0;
+      const cs = ANYAG_CSOPORTOK.find((x) => x.minta.test(kisbetu(s.cikk)));
+      const cim = cs && !cs.gyartoNelkul ? cs.cim : null;
+      if (cim) kategoriak.set(cim, (kategoriak.get(cim) ?? 0) + 1);
+    }
+    const mit = [...kategoriak].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([k]) => (k === 'WC' ? k : k.charAt(0).toLowerCase() + k.slice(1)).replace(/\s*\(.*\)$/, ''));
+    if (!mit.length && c.sorok.some((x) => FO_TETEL.test(kisbetu(x.cikk)))) mit.push('szaniterek, berendezések');
+    if (!mit.length) continue; // csak azonosítható szerepű gyártó (a kódszerű „márkák”, pl. RPP, kimaradnak)
+    gyujto.set(c.marka, { marka: c.marka, db: c.sorok.length, ertek, mit, kiemeles: MARKA_KIEMELES[kisbetu(c.marka)] ?? '' });
+  }
+  return [...gyujto.values()].sort((x, y) => y.ertek - x.ertek || y.db - x.db).slice(0, max);
+}
+
 // Részletes anyaglista az ajánlatba, kompaktan: márkánként, kis betűvel, két oszlopban, a márka a csoport fejében.
 function reszletesAnyaglista(anyag) {
   const osszes = markaCsoportok(anyag.filter((s) => s.mennyiseg > 0));
@@ -433,7 +455,7 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
   const reszletesAnyag = aj.anyagTetelesen === 'igen';
   const tetelesAnyag = aj.anyagTetelesen === 'arakkal';
   const rendszerek = anyagKozerthetoen(a.anyag);
-  const fok = foTetelek(a.anyag);
+  const gyartok = foGyartok(a.anyag);
   const kivitelezes = aj.idopontTipus === 'kivitelezes' && aj.idopont;
   const napok = kivitelezes ? Math.ceil(Number(aj.idotartam) || 0) : 0;
   const kezdesIdo = /^\d{2}:\d{2}$/.test(aj.kezdesIdo ?? '') ? aj.kezdesIdo : '';
@@ -560,7 +582,9 @@ export function ugyfelAjanlatHtml(a, adatok, opciok = {}) {
       ${rendszerek.length ? `<ul class="ny2-rendszerek">${rendszerek.map((r) =>
         // egységesen: a kategória kéken elöl, utána a gyártó(k) sötéten: "Vízvezeték · REHAU – …"
         `<li><strong class="ny2-rcim">${escape(r.cim)}</strong>${r.gyartok.length ? ` <span class="ny2-gyarto">·</span> <span class="ny2-marka">${escape(r.gyartok.join(', '))}</span>` : ''} – ${escape(r.leiras)}.</li>`).join('')}</ul>` : ''}
-      ${fok.length ? `<div class="ny2-fotetelek"><h3>Főbb berendezések és termékek</h3><ul>${fok.map((t) => `<li>${t.marka ? `<span class="ny2-marka">${escape(t.marka)}</span> ` : ''}${escape(t.nev)}${t.mennyiseg > 1 || t.egyseg !== 'db' ? ` <span class="ny2-gyarto">(${escape(menny(t.mennyiseg, t.egyseg))})</span>` : ''}</li>`).join('')}</ul></div>` : ''}
+      ${gyartok.length ? `<div class="ny2-fotetelek ny2-gyartok"><h3>A beépülő anyagok főbb gyártói</h3>
+        <p class="ny2-gyartok-al">Ismert gyártók minőségi termékeit építjük be.</p>
+        <ul>${gyartok.map((g) => `<li><span class="ny2-marka">${escape(g.marka)}</span>${g.mit.length || g.kiemeles ? ` <span class="ny2-gyarto">– ${escape([g.mit.join(', '), g.kiemeles].filter(Boolean).join(' · '))}</span>` : ''}</li>`).join('')}</ul></div>` : ''}
       ${reszletesAnyag ? reszletesAnyaglista(a.anyag) : ''}
           <div class="ny2-ar">Anyagköltség összesen: <span class="ny2-osszeg" data-ossz="anyag">${penz(a.anyagBolti)}</span></div>
         </div>
