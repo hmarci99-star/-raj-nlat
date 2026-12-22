@@ -1568,6 +1568,7 @@ function csoRendszerGombok() {
   const v = form.elements.csoRendszer?.value || 'rehau';
   for (const g of document.querySelectorAll('[data-cso-rendszer]')) g.setAttribute('aria-pressed', String(g.dataset.csoRendszer === v));
   kiir('cso-rendszer-leiras', CSO_RENDSZEREK.find((r) => r.kod === v)?.leiras ?? '');
+  kiir('an-cso-leiras', CSO_RENDSZEREK.find((r) => r.kod === v)?.leiras ?? '');
 }
 
 function megjelenitAnyag() {
@@ -2488,6 +2489,7 @@ function anRajzol() {
   const ures = sorok.length === 0;
   $('an-ures').hidden = !ures;
   $('an-lista-fej').hidden = ures;
+  $('an-cso').hidden = ures;
   kiir('an-lista-cim', `Anyaglista · ${sorok.length} tétel`);
   // állapotsor a feltöltött bolti árajánlatról
   const f = allapot.feltoltesek ?? {};
@@ -3358,7 +3360,7 @@ async function munkavaAlakitas(id) {
   const uzenet = await ajanlatIdoMentes(id, { kezd: v.kezd, napok: v.napok, kezdesIdo });
   adatlapNyitas(id);
   const hely = document.querySelector('#nezet-adatlap .adatlap-kartya');
-  hely?.insertAdjacentHTML('afterend', `<p class="munkava-uzenet ok-szoveg" role="status">Munka ütemezve – a Naptárban látszik${pakolasElerheto(r) ? ', a pakolólista lent' : ''}. ${escape(uzenet === 'Elmentve.' ? '' : uzenet)}</p>`);
+  hely?.insertAdjacentHTML('afterend', `<p class="munkava-uzenet ok-szoveg" role="status">Munka ütemezve – a Naptárban látszik. ${escape(uzenet === 'Elmentve.' ? '' : uzenet)}</p>`);
 }
 
 // A kezdés ideje (nem kötelező): '' = nincs megadva, null = mégse
@@ -3589,7 +3591,11 @@ const feladatTipusMezok = (f) => {
     <input type="hidden" name="tipus" value="${kiv ? 'kivitelezes' : 'feladat'}">`;
 };
 // Nap · Időpont · Hány napos (− / + léptető), alatta az időszak: „jan. 18. – jan. 22. · 5 munkanap, hétvége nélkül”.
-const feladatIdoMezok = (f) => `<label class="mezo"><span>Nap</span><input name="datum" type="date" required value="${escape(f.datum ?? maISO())}"></label>
+// A Nap az app saját naptáras választójával (idoszakValaszto): látszanak a foglalt napok, és ott a befejező nap is kijelölhető.
+const feladatIdoMezok = (f) => `<div class="mezo"><span id="ft-nap-cim">Nap</span>
+      <button type="button" class="ft-nap-gomb" data-ft-nap aria-labelledby="ft-nap-cim ft-nap-szoveg"${f.id ? ` data-ft-id="${escape(f.id)}"` : ''}>
+        ${ikon('naptar')}<span id="ft-nap-szoveg"></span><span class="ft-nap-nyil" aria-hidden="true">›</span></button>
+      <input type="hidden" name="datum" value="${escape(f.datum || maISO())}"></div>
     <div class="ft-ido-sor">
       <label class="mezo"><span>Időpont (nem kötelező)</span><input name="ido" type="time" step="300" value="${escape(f.ido ?? '')}"></label>
       <div class="mezo ft-napok"><span id="ft-napok-cim">Hány napos?</span>
@@ -3604,6 +3610,8 @@ function feladatNapokFrissit(urlap = document.querySelector('.parbeszed .ft-napo
   if (!kiir) return;
   const datum = urlap.elements.datum.value;
   const n = Math.min(60, Math.max(1, Math.round(Number(urlap.elements.napok.value) || 1)));
+  const napGomb = urlap.querySelector('#ft-nap-szoveg');
+  if (napGomb) napGomb.textContent = /^\d{4}-\d{2}-\d{2}$/.test(datum) ? new Intl.DateTimeFormat('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${datum}T12:00:00`)) : 'Válassz napot';
   const napjai = /^\d{4}-\d{2}-\d{2}$/.test(datum) ? feladatNapjai({ datum, napok: n }) : [];
   const d = (x) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric' }).format(new Date(`${x}T12:00:00`));
   kiir.textContent = napjai.length > 1 ? `${d(napjai[0])} – ${d(napjai.at(-1))} · ${napjai.length} munkanap, hétvége nélkül` : 'Egynapos';
@@ -3627,6 +3635,20 @@ function feladatTipusEsemeny() {
     urlap.elements.tipus.value = kiv ? 'kivitelezes' : 'feladat';
     const nev = urlap.elements.nev;
     if (nev) nev.placeholder = kiv ? 'Pl. Molnár Eszter, WC javítás' : 'Pl. csapcsere Kiss Bélánál';
+  });
+  // Nap: az app naptára (foglalt napok pöttyel); két koppintással a befejező nap is megadható (ez a napok számát is beállítja)
+  document.addEventListener('click', async (ev) => {
+    const g = ev.target.closest('.parbeszed [data-ft-nap]');
+    if (!g) return;
+    const urlap = g.closest('form');
+    const hatter = urlap.closest('.parbeszed-hatter');
+    hatter.hidden = true;
+    const v = await idoszakValaszto({ kezd: urlap.elements.datum.value, napok: Number(urlap.elements.napok.value) || 1,
+      cim: urlap.elements.nev.value.trim() || (urlap.elements.tipus?.value === 'kivitelezes' ? 'Kivitelezés' : 'Feladat'), kizarFeladatId: g.dataset.ftId ?? null, torolheto: false });
+    hatter.hidden = false;
+    if (v?.kezd) { urlap.elements.datum.value = v.kezd; urlap.elements.napok.value = Math.min(60, Math.max(1, v.napok || 1)); }
+    feladatNapokFrissit(urlap);
+    g.focus();
   });
   // Hány napos: − / + léptető és kézi beírás; a dátum változásakor is frissül az időszak
   document.addEventListener('click', (ev) => {
@@ -4610,14 +4632,17 @@ function vanMentetlenMunka() {
 // Saját párbeszédablak egyértelmű gombokkal (a böngésző "OK / Mégse" ablaka helyett).
 // gombok: [{ felirat, ertek, stilus: 'fo' | 'veszelyes' | 'masodlagos' }] -> a választott ertek
 // Időszak kiválasztása a naptárban: koppintás a kezdő, majd a befejező napra; a napok száma magától jön.
-// A foglalt napokon (más munka, felmérés, Google-esemény) pötty. Visszaad: { kezd, napok } vagy null (Mégse).
-function idoszakValaszto({ kezd = '', napok = 1, cim = 'A munka időszaka', kizarId = null } = {}) {
+// A foglalt napokon (más munka, felmérés, saját feladat / kivitelezés, Google-esemény) pötty. Visszaad: { kezd, napok } vagy null (Mégse).
+// kizarId: a szerkesztett ajánlat, kizarFeladatId: a szerkesztett saját bejegyzés (az nem számít foglaltnak); torolheto: „Időpont törlése” gomb.
+function idoszakValaszto({ kezd = '', napok = 1, cim = 'A munka időszaka', kizarId = null, kizarFeladatId = null, torolheto = true } = {}) {
   return new Promise((kesz) => {
     let sel = kezd ? { kezd, veg: utolsoNap(kezd, napok) } : { kezd: null, veg: null };
     const alap = kezd || maNap();
     let ho = { ev: +alap.slice(0, 4), ho: +alap.slice(5, 7) };
-    const foglalt = osszefesul(ajanlatNaptarEsemenyek(allapot.ajanlatok.filter((r) => r.id !== kizarId)),
-      [...googleHonapok.values()].flatMap((x) => x.esemenyek).filter((e) => e.extendedProperties?.private?.arajanlatId !== kizarId));
+    const foglalt = osszefesul([...ajanlatNaptarEsemenyek(allapot.ajanlatok.filter((r) => r.id !== kizarId)),
+      ...feladatNaptarEsemenyek(feladatok().filter((f) => f.id !== kizarFeladatId))],
+      [...googleHonapok.values()].flatMap((x) => x.esemenyek).filter((e) => e.extendedProperties?.private?.arajanlatId !== kizarId
+        && (!kizarFeladatId || e.extendedProperties?.private?.arajanlatFeladat !== String(kizarFeladatId))));
     const hatter = document.createElement('div');
     hatter.className = 'parbeszed-hatter';
     const napSzoveg = (d) => new Intl.DateTimeFormat('hu-HU', { month: 'short', day: 'numeric', weekday: 'long' }).format(new Date(`${d}T12:00:00`));
@@ -4646,10 +4671,15 @@ function idoszakValaszto({ kezd = '', napok = 1, cim = 'A munka időszaka', kiza
             return `<button type="button" class="iv-nap ${o}" data-iv-nap="${d.nap}" aria-pressed="${Boolean(benne)}" title="${escape(mi)}">${Number(d.nap.slice(8))}</button>`;
           }).join('')}</div>
         <p class="iv-allapot" aria-live="polite">${escape(allapotSzoveg)}</p>
-        <p class="muted iv-jel"><span class="iv-pont"></span> foglalt nap (más munka, felmérés vagy esemény)</p>
+        ${(() => { // ami a kijelölt napokon már van (legfeljebb 3 név)
+          if (!sel.kezd) return '';
+          const nevek = [...new Set([...napok2.entries()].filter(([n]) => n >= sel.kezd && n <= vege).flatMap(([, es]) => es.map((e) => e.summary)).filter(Boolean))];
+          return nevek.length ? `<p class="iv-foglalt">Ezen a napon már: ${escape(nevek.slice(0, 3).join(', '))}${nevek.length > 3 ? ` +${nevek.length - 3}` : ''}</p>` : '';
+        })()}
+        <p class="muted iv-jel"><span class="iv-pont"></span> foglalt nap (más munka, felmérés, feladat vagy esemény)</p>
         <div class="parbeszed-gombok">
           <button type="button" data-iv="kesz"${sel.kezd ? '' : ' disabled'}>Kész</button>
-          ${kezd ? '<button type="button" class="button" data-iv="torol">Időpont törlése</button>' : ''}
+          ${kezd && torolheto ? '<button type="button" class="button" data-iv="torol">Időpont törlése</button>' : ''}
           <button type="button" class="button" data-iv="megse">Mégse</button>
         </div>
       </div>`;
@@ -6515,15 +6545,6 @@ function megjelenitKezdolap() {
     sor({ csoport: f.mikor, datum: f.datum || '', ido: f.ido || '', cim: f.nev, al, attr: `data-feladat-szerk="${f.id}"`, jel: kivitelezesFeladat(f) ? 'kivitelezes' : 'feladat',
       elotte: `<button type="button" class="feladat-pipa${kivitelezesFeladat(f) ? ' kivitelezes' : ''}" data-feladat-kesz="${f.id}" aria-label="Kész: ${escape(f.nev)}" title="Kész"></button>` });
   }
-  // anyag-figyelmeztetés: ha a munka ma vagy holnap kezdődik, és az anyag még nincs beszerezve (csak munkadíjnál nem kell)
-  for (const r of allapot.ajanlatok) {
-    if (!pakolasElerheto(r) || r.anyagBeszerezve || r.adat?.adatok?.ajanlat?.anyagMod === 'munkadij') continue;
-    const ido = kivitelezesIdo(r);
-    if (!ido || (ido.kezd !== ma && ido.kezd !== holnapIso)) continue;
-    sor({ csoport: ido.kezd === ma ? 'ma' : 'holnap', datum: ido.kezd, ido: ido.ido || '', cim: `Anyag: ${r.ugyfel || 'munka'}`,
-      al: '<span class="sz-figyel">még nincs beszerezve</span>', attr: `data-teendo-nyit="${r.id}"`,
-      elotte: `<button type="button" class="feladat-pipa" data-anyag-pipa="${r.id}" aria-label="Anyag beszerezve: ${escape(r.ugyfel || 'munka')}" title="Anyag beszerezve"></button>` });
-  }
   for (const t of kozeliTartozasok(tartozasok(), ma, HET_NAPOK)) {
     const nekem = t.irany === 'nekem';
     sor({ csoport: t.mikor, datum: t.hatarido || '', cim: `${nekem ? 'Pénz jár' : 'Fizetni'}: ${t.kinek || (nekem ? 'ügyfél' : 'bolt')}`,
@@ -6617,7 +6638,6 @@ function kezdoBento(ma) {
         <b class="bh-nev">${escape(ajanlatCimke(k))}</b>
         <span class="bh-cim">${BH_IKON.pin}<span>${escape(utca || k.munkaNev || 'nincs megadva cím')}</span></span></button>
       <div class="bh-also">
-        ${r && pakolasElerheto(r) ? anyagPipaGomb(r, 'bh-pakolas-gomb') : ''}
         ${celCim ? `<a class="bh-gyors" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(celCim)}" target="_blank" rel="noopener" aria-label="Navigáció: ${escape(celCim)}">${ikon('terkep')}<span>Navigáció</span></a>` : ''}
         ${tel ? `<a class="bh-gyors" href="tel:${escape(tel)}" aria-label="Hívás: ${escape(k.ugyfel || '')}">${ikon('telefon')}<span>Hívás</span></a>` : ''}
       </div>
@@ -6752,24 +6772,7 @@ document.addEventListener('click', (ev) => {
 });
 
 
-// Anyag beszerezve / nincs beszerezve: egy pipa munkánként (a rekord anyagBeszerezve mezője: a pipálás napja vagy üres).
-// A korábbi pakolólista adatai (pakolas, szerszamok) megmaradnak a mentésben, csak nem látszanak.
-function anyagPipaGomb(r, osztaly) {
-  const be = Boolean(r.anyagBeszerezve);
-  const csak = r.adat?.adatok?.ajanlat?.anyagMod === 'munkadij';
-  return `<button type="button" class="${osztaly} anyag-pipa${be ? ' kesz' : ''}" data-anyag-pipa="${escape(r.id)}" aria-pressed="${be}"
-      aria-label="Anyag ${be ? 'beszerezve – visszavonás' : 'nincs beszerezve – beszerezve jelölés'}">
-    <span class="anyag-doboz" aria-hidden="true">${be ? BH_IKON.pipa : ''}</span>
-    <span class="anyag-szoveg"><b>Anyag</b><small>${be ? `beszerezve${osztaly === 'anyag-pipa-sor' && /^\d{4}-/.test(r.anyagBeszerezve) ? ` · ${escape(datumRovid(r.anyagBeszerezve))}` : ''}` : csak ? 'az ügyfél adja' : 'nincs beszerezve'}</small></span></button>`;
-}
-function anyagPipaValt(id) {
-  const r = allapot.ajanlatok.find((x) => x.id === id);
-  if (!r) return;
-  if (r.anyagBeszerezve) delete r.anyagBeszerezve; else r.anyagBeszerezve = maISO();
-  ajanlatokMentese();
-  megjelenitAjanlatok();
-  if (kezdoLathato()) megjelenitKezdolap();
-}
+// Az anyag beszerzésének jelölése (r.anyagBeszerezve) kikerült a felületről; a mező a régi mentésekben megmarad.
 
 
 // „Naptárban”: a Naptár fülre vált, és ott kijelöli a napot.
@@ -7494,10 +7497,9 @@ function megjelenitAjanlatok() {
     const ev = c.kod !== 'most' && y !== ma.slice(0, 4) ? `<small>${escape(y)}</small>` : '';
     // a profit (munkadíj + anyag haszna − egyéb költség), nem a végösszeg: az anyag beszerzési ára nem a vállalkozó pénze
     const ertek = c.tetelek.reduce((t, a) => t + profit(valosOsszeg(a)), 0);
-    const anyagKell = c.tetelek.filter((a) => !a.anyagBeszerezve && a.adat?.adatok?.ajanlat?.anyagMod !== 'munkadij').length;
-    const allas = c.kod === 'most' ? 'Most zajlik' : anyagKell ? `Ütemezve · ${anyagKell} munkához anyag kell` : 'Ütemezve, anyag megvan';
+    const allas = c.kod === 'most' ? 'Most zajlik' : 'Ütemezve';
     const nyitva = allapot.ajanlatCsoportAllapot?.[c.kod] === false;
-    return `<li class="kz-sor${anyagKell && c.kod !== 'most' ? ' figyel' : ''}">
+    return `<li class="kz-sor">
       <button type="button" class="kz-fo" data-ak-csoport="${c.kod}" aria-expanded="${nyitva}">
         <span class="kz-datum">${ev}${escape(cimke)}</span><span class="kz-pont" aria-hidden="true"></span>
         <span class="kz-szoveg"><b>${c.tetelek.length} munka · <span class="kz-profit${ertek < 0 ? ' negativ' : ''}">${ertek > 0 ? '+' : ''}${escape(penzRovid(ertek))}</span></b><small>${escape(allas)}</small></span></button>
@@ -7637,7 +7639,6 @@ function megjelenitAdatlap() {
         ? `Ajánlott profit ${penz(profit(r.osszeg))} → <b>valós ${penz(profit(vo))}</b>`
         : 'A munka után írd be a valós számokat (tényleges anyag, pótmunka, egyéb költség).'}</span>
         <button type="button" class="kicsi button" data-ak-utokalk="${r.id}" data-ikon="vegosszeg">Utókalkuláció</button></div></section>` : ''}
-    ${pakolasElerheto(r) ? `<section class="kartya adatlap-kartya anyag-kartya"><h3>Anyag</h3>${anyagPipaGomb(r, 'anyag-pipa-sor')}</section>` : ''}
     ${elf ? fizetesKartyaHtml(r) : ''}
     ${elf && kozosBeallitas()?.szerep === 'en' ? `<section class="kartya adatlap-kartya kozos-sav" data-id="${r.id}"><h3>Közös munka</h3>
       <label class="check"><input type="checkbox" data-kozos-be${r.kozos?.be ? ' checked' : ''}><span>Közös munka a társsal – a közös könyvben ${escape(tarsBeallitas()?.tarsNev || 'a társ')} is látja</span></label>
@@ -8693,7 +8694,6 @@ async function inditBelso() {
   csempekInit(form);
   nevJavaslatBekotes();
   aiEsemenyek();
-  document.addEventListener('click', (ev) => { const g = ev.target.closest('[data-anyag-pipa]'); if (g) { ev.stopPropagation(); anyagPipaValt(g.dataset.anyagPipa); } }, true);
   // munkadíj gyors szerkesztése: az Ajánlat oldal Munkadíj csempéje és az alsó sáv „Munka” összege
   document.addEventListener('click', (ev) => { if (ev.target.closest('[data-munkadij-szerk]')) munkadijAblak(); });
   document.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches?.('[data-munkadij-szerk]')) { ev.preventDefault(); munkadijAblak(); } });
@@ -8758,7 +8758,8 @@ async function inditBelso() {
   navigator.storage?.persist?.().catch(() => {});
 
   form.addEventListener('input', frissit);
-  $('cso-rendszer').addEventListener('click', (ev) => {
+  // Rehau / Comap: a részletes nézetben és a kompakt Anyag nézet tetején is
+  for (const hol of [$('cso-rendszer'), $('an-cso')]) hol.addEventListener('click', (ev) => {
     const g = ev.target.closest('[data-cso-rendszer]');
     if (!g) return;
     form.elements.csoRendszer.value = g.dataset.csoRendszer;
