@@ -533,16 +533,24 @@ function ugyfelSavInit() {
 function nezetablakIgazitas() {
   const gyoker = document.documentElement.style;
   const mezoFokuszban = () => Boolean(document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable="true"]'));
+  // Csak billentyűzet bezárása / a látható terület átméretezése után igazítunk: a sima görgetésnél (az oldal alján az iOS
+  // „rugózó” túlgörgetésénél is) a visualViewport eltolása átmeneti, arra nem szabad a fejlécet lejjebb tolni.
+  // figyelIg: a billentyűzet bezárása / átméretezés utáni néhány másodperc; ragadt: ekkor elcsúszást találtunk (helyreállásig igazítunk)
+  let figyelIg = 0;
+  let ragadt = false;
   const kiegyenlit = () => {
     const vv = window.visualViewport;
     let lent = 0; let fent = 0;
     // gépelés közben (nyitott billentyűzetnél) és ránagyításnál nem nyúlunk hozzá
-    if (vv && !mezoFokuszban() && Math.abs(vv.scale - 1) < 0.01) {
+    if ((ragadt || Date.now() < figyelIg) && vv && !mezoFokuszban() && Math.abs(vv.scale - 1) < 0.01) {
       lent = Math.round(vv.offsetTop + vv.height - window.innerHeight);
       fent = Math.round(vv.offsetTop);
     }
-    gyoker.setProperty('--vv-lent', `${Math.abs(lent) > 2 ? lent : 0}px`);
-    gyoker.setProperty('--vv-fent', `${fent > 2 ? fent : 0}px`);
+    lent = Math.abs(lent) > 2 ? lent : 0;
+    fent = fent > 2 ? fent : 0;
+    ragadt = Boolean(lent || fent); // helyreállt: a további görgetés már nem tol semmit
+    gyoker.setProperty('--vv-lent', `${lent}px`);
+    gyoker.setProperty('--vv-fent', `${fent}px`);
   };
   const igazit = () => {
     if (!mezoFokuszban()) {
@@ -554,9 +562,10 @@ function nezetablakIgazitas() {
   };
   let idozito = 0;
   const kesobb = (ms = 60) => { clearTimeout(idozito); idozito = setTimeout(igazit, ms); };
-  document.addEventListener('focusout', () => { kesobb(120); setTimeout(igazit, 600); }); // a billentyűzet bezárása után (az animáció végén is)
+  const figyelj = () => { figyelIg = Date.now() + 2500; };
+  document.addEventListener('focusout', () => { figyelj(); kesobb(120); setTimeout(igazit, 600); }); // a billentyűzet bezárása után (az animáció végén is)
   document.addEventListener('focusin', () => kiegyenlit());
-  window.visualViewport?.addEventListener('resize', () => { kiegyenlit(); kesobb(); });
+  window.visualViewport?.addEventListener('resize', () => { figyelj(); kiegyenlit(); kesobb(); });
   window.visualViewport?.addEventListener('scroll', kiegyenlit);
   window.addEventListener('scroll', kiegyenlit, { passive: true });
   window.addEventListener('resize', () => kesobb());
@@ -716,7 +725,8 @@ function listaAllitas(id, csukva) {
 }
 
 function listakCsukasa() {
-  for (const id of ['kiallasok', 'viz-lista', 'futes-lista', 'gerinc-lista', 'szerelvenyek', 'egyeb', 'altalanos-lista', 'b2b-lista', 'anyagcsomag-lista']) listaAllitas(id, true);
+  for (const id of ['kiallasok', 'viz-lista', 'futes-lista', 'gerinc-lista', 'szerelvenyek', 'egyeb', 'altalanos-lista', 'b2b-lista', 'anyagcsomag-lista',
+    ...sajatCsoportok().map((c) => `${c.kod}-lista`)]) if ($(id)) listaAllitas(id, true);
 }
 
 // ---- Egyéb (saját) munkák ----
@@ -4975,14 +4985,142 @@ function szakaszNevekAlkalmaz() {
     el.closest('.szakasz')?.querySelector('.szakasz-atnevez')?.setAttribute('aria-label', `Csoport átnevezése: ${el.textContent}`);
   }
 }
+// ---- Projekt fő csoportjai: saját csoport felvétele / törlése, beépített csoport eltávolítása / visszahozása ----
+// Saját csoport: { kod: 'csop-…', nev, csakAnyag? } – a tételei saját munkák (szakasz: kod); csakAnyag: munkadíj nélkül, csak anyaglista.
+// Eltávolított beépített csoport: csak elrejtve (az adat marad); ha az ajánlatban van benne megadott tétel, látszik.
+const SAJAT_CSOPORT_KULCS = 'arajanlat.sajat-csoportok';
+const REJTETT_SZAKASZ_KULCS = 'arajanlat.rejtett-szakaszok';
+const sajatCsoportok = () => (betoltMentett(SAJAT_CSOPORT_KULCS) ?? []).filter((c) => c?.kod && c?.nev);
+const rejtettSzakaszok = () => (betoltMentett(REJTETT_SZAKASZ_KULCS) ?? []).filter((x) => typeof x === 'string');
+function sajatCsoportRegisztral(c) {
+  SAJAT_SZAKASZOK[c.kod] = { lista: `${c.kod}-lista`, uj: 'Új tétel', szerk: 'Tétel szerkesztése', pelda: c.csakAnyag ? 'Pl. Bekötő szett' : 'Pl. Hőcserélő csere',
+    ikon: c.csakAnyag ? 'doboz' : 'kalapacs', ...(c.csakAnyag ? { csakAnyag: true } : {}), sajatCsoport: true };
+}
+const sajatCsoportHtml = (c) => `<section class="kartya szakasz sajat-csoport" data-szakasz="${escape(c.kod)}">
+        <h2 data-ikon="${c.csakAnyag ? 'doboz' : 'kalapacs'}">${escape(c.nev)}</h2>
+        <div class="mezolista osszecsukhato" id="${escape(c.kod)}-lista" data-cim="${escape(c.nev)}"></div>
+        <button type="button" class="tobb-gomb" data-lista="${escape(c.kod)}-lista" aria-controls="${escape(c.kod)}-lista"></button>
+        <div class="actions"><button type="button" class="kicsi button" data-uj-tetel="${escape(c.kod)}" data-ikon="plusz">Új tétel</button></div>
+      </section>`;
+// a saját csoport kártyájának eseményei (új tétel, a tételre koppintva szerkesztés)
+function sajatCsoportBekot(sec) {
+  sec.querySelector('[data-uj-tetel]')?.addEventListener('click', (ev) => munkaSzerkeszto(null, ev.currentTarget.dataset.ujTetel));
+  sec.querySelector('.mezolista')?.addEventListener('click', (ev) => {
+    const cel = ev.target.closest('.mezo-nev, .mezo-ikon');
+    if (!cel) return;
+    ev.preventDefault();
+    const kod = cel.closest('label')?.dataset.munka;
+    if (kod) munkaSzerkeszto(kod);
+  });
+}
+// induláskor: a saját csoportok kártyái az „Általános díjak” elé
+function sajatCsoportokFelepit() {
+  const hova = document.querySelector('#projekt > [data-szakasz="altalanos"]');
+  for (const c of sajatCsoportok()) {
+    if (!hova || document.querySelector(`.szakasz[data-szakasz="${CSS.escape(c.kod)}"]`)) continue;
+    sajatCsoportRegisztral(c);
+    hova.insertAdjacentHTML('beforebegin', sajatCsoportHtml(c));
+    sajatCsoportBekot(hova.previousElementSibling);
+  }
+}
+// van-e megadott érték a kártyában (ilyenkor az eltávolított csoport is látszik)
+const szakaszVanErtek = (sz) => [...sz.querySelectorAll('input, select')].some((el) => el.name && (el.type === 'checkbox' ? el.checked
+  : el.tagName === 'SELECT' ? el.value && el.value !== 'nincs' : el.type === 'number' && Number(el.value) > 0));
+function rejtettCsoportokAlkalmaz() {
+  const rejtett = rejtettSzakaszok();
+  let db = 0;
+  for (const sz of document.querySelectorAll('#nezet-projekt .szakasz-racs > .szakasz[data-szakasz], #projekt > .szakasz[data-szakasz]')) {
+    const r = rejtett.includes(sz.dataset.szakasz);
+    if (r) db += 1;
+    sz.classList.toggle('csoport-rejtett', r && !szakaszVanErtek(sz));
+  }
+  const g = $('rejtett-csoportok');
+  if (g) { g.hidden = !db; g.textContent = `Eltávolított csoportok (${db})`; }
+}
+const csoportNeve = (kod) => {
+  const el = document.querySelector(`.szakasz[data-szakasz="${CSS.escape(kod)}"] .szakasz-nev`);
+  return szakaszNevek()[kod] || el?.dataset.alap || kod;
+};
+async function rejtettCsoportokAblak() {
+  const rejtett = rejtettSzakaszok().filter((k) => document.querySelector(`.szakasz[data-szakasz="${CSS.escape(k)}"]`));
+  if (!rejtett.length) return;
+  const v = await kerdes({
+    cim: 'Eltávolított csoportok',
+    szoveg: 'Melyik csoportot hozzam vissza a Projekt lépésbe?',
+    gombok: [...rejtett.map((k) => ({ felirat: csoportNeve(k), ertek: k, stilus: 'masodlagos' })), { felirat: 'Mégse', ertek: '', stilus: 'masodlagos' }],
+  });
+  if (!v) return;
+  ment(REJTETT_SZAKASZ_KULCS, rejtettSzakaszok().filter((k) => k !== v));
+  rejtettCsoportokAlkalmaz();
+  const sz = document.querySelector(`.szakasz[data-szakasz="${CSS.escape(v)}"]`);
+  if (sz) { szakaszAllit(sz, true); sz.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  uzenetToast(`„${csoportNeve(v)}” visszakerült.`);
+}
+function ujCsoportAblak() {
+  szerkesztoAblak({
+    cim: 'Új csoport',
+    leiras: 'Saját fő csoport a Projekt lépésben (pl. Klíma, Csatornatisztítás). A tételeit utána az „Új tétel” gombbal veszed fel; minden ajánlatnál használható.',
+    torzs: `<label class="mezo"><span>Név</span><input name="nev" required maxlength="60" autocomplete="off" placeholder="Pl. Klíma"></label>
+      <div class="mezo"><span>Tételek</span>
+        <label class="check"><input type="radio" name="fajta" value="munka" checked><span>Munka munkadíjjal (és anyaggal)</span></label>
+        <label class="check"><input type="radio" name="fajta" value="anyag"><span>Csak anyag (anyagcsomagok, munkadíj nélkül)</span></label></div>`,
+    mentes: (urlap) => {
+      const nev = urlap.elements.nev.value.trim().replace(/\s+/g, ' ');
+      if (!nev) return false;
+      const lista = sajatCsoportok();
+      const alap = `csop-${nev.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'csoport'}`;
+      let kod = alap;
+      for (let i = 2; lista.some((c) => c.kod === kod) || SAJAT_SZAKASZOK[kod] || document.querySelector(`[data-szakasz="${CSS.escape(kod)}"]`); i++) kod = `${alap}-${i}`;
+      const c = { kod, nev, ...(urlap.elements.fajta.value === 'anyag' ? { csakAnyag: true } : {}) };
+      ment(SAJAT_CSOPORT_KULCS, [...lista, c]);
+      sajatCsoportokFelepit();
+      const sec = document.querySelector(`.szakasz[data-szakasz="${CSS.escape(kod)}"]`);
+      if (sec) {
+        szakaszBekotes(sec);
+        egyebFelepit();
+        ikonozas();
+        szakaszAllit(sec, true);
+        setTimeout(() => sec.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+      }
+      uzenetToast(`„${nev}” csoport létrehozva.`);
+      return true;
+    },
+  });
+}
+// saját csoport törlése: a tételei (mennyiséggel együtt) az Egyéb munkák / Anyagcsomagok közé kerülnek
+function sajatCsoportTorles(kod) {
+  const c = sajatCsoportok().find((x) => x.kod === kod);
+  if (!c) return;
+  const ertekek = olvas().egyeb;
+  for (const m of allapot.sajatMunkak) if (m.szakasz === kod) m.szakasz = c.csakAnyag ? 'anyagcsomag' : 'egyeb';
+  ment(SAJAT_MUNKA_KULCS, allapot.sajatMunkak);
+  ment(SAJAT_CSOPORT_KULCS, sajatCsoportok().filter((x) => x.kod !== kod));
+  const n = szakaszNevek(); if (n[kod]) { delete n[kod]; ment(SZAKASZ_NEV_KULCS, n); }
+  delete SAJAT_SZAKASZOK[kod];
+  document.querySelector(`.szakasz[data-szakasz="${CSS.escape(kod)}"]`)?.remove();
+  egyebFelepit(ertekek);
+  uzenetToast(`„${c.nev}” csoport törölve.`);
+}
+
 function szakaszAtnevezes(sz) {
   const kod = sz.dataset.szakasz;
   const el = sz.querySelector('.szakasz-nev');
   if (!kod || !el) return;
   const nevek = szakaszNevek();
+  const sajat = sajatCsoportok().find((c) => c.kod === kod);
+  const nevNow = nevek[kod] || el.dataset.alap;
   szerkesztoAblak({
-    cim: 'Csoport átnevezése',
-    leiras: `Eredeti név: ${el.dataset.alap}. Minden ajánlatnál így látszik.`,
+    cim: 'Csoport szerkesztése',
+    leiras: sajat ? 'Saját csoport. Minden ajánlatnál így látszik.' : `Eredeti név: ${el.dataset.alap}. Minden ajánlatnál így látszik.`,
+    torles: kod === 'b2b' ? null : sajat ? {
+      felirat: 'Csoport törlése',
+      kerdes: `Törlöd a(z) „${nevNow}” csoportot? A benne lévő tételek nem vesznek el: átkerülnek ide: ${sajat.csakAnyag ? 'Anyagcsomagok' : 'Egyéb munkák'}.`,
+      vegrehajt: () => sajatCsoportTorles(kod),
+    } : {
+      felirat: 'Csoport eltávolítása',
+      kerdes: `Eltávolítod a(z) „${nevNow}” csoportot a Projekt lépésből? Az „Eltávolított csoportok” gombbal visszahozható. Ha egy ajánlatban van benne megadott tétel, ott továbbra is látszik.`,
+      vegrehajt: () => { ment(REJTETT_SZAKASZ_KULCS, [...new Set([...rejtettSzakaszok(), kod])]); szakaszAllit(sz, false); rejtettCsoportokAlkalmaz(); uzenetToast(`„${nevNow}” eltávolítva.`); },
+    },
     torzs: `<label class="mezo"><span>Név</span><input name="nev" required maxlength="60" autocomplete="off" value="${escape(nevek[kod] || el.dataset.alap)}"></label>`,
     modositott: Boolean(nevek[kod]),
     visszaallitas: () => { const n = szakaszNevek(); delete n[kod]; ment(SZAKASZ_NEV_KULCS, n); szakaszNevekAlkalmaz(); },
@@ -5000,8 +5138,18 @@ function szakaszAtnevezes(sz) {
 function szakaszokInit() {
   // a téma vagy a mentés gombja után frissül a csempe összegzése
   document.addEventListener('click', (ev) => { if (ev.target.closest('.tema-gomb, #mentes-fajlba')) setTimeout(szakaszOsszegzes, 300); });
-  for (const sz of document.querySelectorAll('.szakasz[data-szakasz]')) {
-    if (sz.hasAttribute('data-mindig-nyitva')) { sz.classList.add('nyitva'); continue; } // nem csukható (pl. az ügyfélajánlat)
+  sajatCsoportokFelepit();
+  for (const sz of document.querySelectorAll('.szakasz[data-szakasz]')) szakaszBekotes(sz);
+  szakaszNevekAlkalmaz();
+  rejtettCsoportokAlkalmaz();
+  szakaszOsszegzes();
+  $('uj-csoport')?.addEventListener('click', () => ujCsoportAblak());
+  $('rejtett-csoportok')?.addEventListener('click', () => rejtettCsoportokAblak());
+}
+// Egy csempe (szakasz) bekötése: nyitás / csukás, a Projekt csempéinél a ceruza (átnevezés, eltávolítás).
+function szakaszBekotes(sz) {
+  {
+    if (sz.hasAttribute('data-mindig-nyitva')) { sz.classList.add('nyitva'); return; } // nem csukható (pl. az ügyfélajánlat)
     const h2 = sz.querySelector(':scope > h2');
     // a Projekt csempéinek neve átírható: a cím szövege külön span-be, mellé ceruza (csak nyitott csempén látszik)
     if (sz.closest('#nezet-projekt .szakasz-racs')) {
@@ -5033,8 +5181,6 @@ function szakaszokInit() {
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); szakaszAllit(sz, !sz.classList.contains('nyitva')); }
     });
   }
-  szakaszNevekAlkalmaz();
-  szakaszOsszegzes();
 }
 // Csukott csempén az összegzés: mennyi van megadva benne (vagy „nincs megadva”).
 // Kétoszlopos rácsokban a sorban egyedül maradt csempe kitölti a sort (ne lógjon fél szélességben).
@@ -6681,7 +6827,7 @@ function megjelenitKezdolap() {
 
 // ---- Bento kezdőlap (lásd .claude/skills/app-architektura) ----
 // 1. Hero (mély palakék): a legközelebbi ütemezett munka – időpont, név, utca / város, térkép ikon, mentazöld „Pakolás X%”.
-// 2. Két akció csempe: terrakotta „+ Új ajánlat” · égkék „Naptár” (mai / heti munkák száma).
+// 2. Széles, lapos „+ Új ajánlat” (a heti munkák a Hero kis naptárán látszanak).
 // 3. Két statisztika csempe: az e havi profit és bevétel (koppintva a Pénz fül) · „Függő ajánlatok”.
 // 4. Gyors bevétel / kiadás (kézi tételek) és az e havi kézi tételek összege.
 const ALAP_HAVI_CEL = 1000000;
@@ -6752,21 +6898,12 @@ function kezdoBento(ma) {
     : `<section class="bento-hero ures van-mini" aria-label="Következő munka">${mini}
         <div class="bh-fo"><span class="bh-cimke">${BH_IKON.ora}<span>Következő munka</span></span>
         <b class="bh-nev">Nincs ütemezett munka</b><span class="bh-cim"><span>Az elfogadott ajánlatnál add meg a kezdés napját.</span></span></div></section>`;
-  // 2. sor: Új ajánlat · Naptár
-  const het = (() => { const d = new Date(`${ma}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10); })();
-  const munkaEsemenyek = ajanlatNaptarEsemenyek(allapot.ajanlatok).filter((e) => e.tipus === 'kivitelezes');
-  const sajatKiv = feladatok().filter((f) => kivitelezesFeladat(f));
-  const db = (tol, ig) => new Set(munkaEsemenyek.filter((e) => e.munkanapok?.some((d) => d >= tol && d < ig)).map((e) => e.arajanlatId)).size
-    + sajatKiv.filter((f) => feladatNapjai(f).some((d) => d >= tol && d < ig)).length;
-  const maDb = db(ma, holnap);
-  const hetDb = db(ma, het);
+  // 2. sor: Új ajánlat (széles, lapos; a Naptár csempe helyett a Hero kis naptára)
   const aktualis = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
   const felkesz = aktualis && allapotAdat(aktualis.allapot).csoport === 'folyamatban';
-  const sor2 = `<button type="button" class="bento-csempe bc-uj" data-ajanlat-muvelet="uj">
-      <span class="bc-ikon">${BH_IKON.ujDok}</span><b>+ Új ajánlat</b><span class="bc-al">${escape(felkesz ? `Folytatás: ${ajanlatCimke(aktualis)}` : 'Új felmérés & kalkuláció')}</span></button>
-    <button type="button" class="bento-csempe bc-naptar" data-kezdo-ugras="naptar">
-      <span class="bc-ikon">${ikon('naptar')}</span><b>Naptár</b>
-      <span class="bc-al">${escape(maDb ? `${maDb} munka` : `${hetDb} munka a héten`)}<br>${escape(maDb ? 'Ma ütemezve' : 'Ma nincs munka')}</span></button>`;
+  const sor2 = `<button type="button" class="bento-csempe bc-uj bc-lapos" data-ajanlat-muvelet="uj">
+      <span class="bc-ikon">${BH_IKON.ujDok}</span><span class="bc-szoveg"><b>+ Új ajánlat</b><span class="bc-al">${escape(felkesz ? `Folytatás: ${ajanlatCimke(aktualis)}` : 'Új felmérés & kalkuláció')}</span></span>
+      <span class="bc-nyil" aria-hidden="true">›</span></button>`;
   // 3. sor: E havi profit és bevétel · Függő ajánlatok
   const tars = tarsBeallitas();
   const hoKulcs = ma.slice(0, 7);
@@ -6802,7 +6939,7 @@ function kezdoBento(ma) {
       ${hk.db ? `<button type="button" class="gyp-honap" data-kezdo-ugras="bevetel"><span>${escape(honapNev)} · kézi tételek</span>
         <span>${hk.be ? `<b class="gyp-plusz">+${ft.format(hk.be)}</b>` : ''}${hk.be && hk.ki ? ' · ' : ''}${hk.ki ? `<b class="gyp-minusz">−${ft.format(hk.ki)}</b>` : ''} Ft ›</span></button>` : ''}
     </section>`;
-  hol.innerHTML = `${hero}<div class="bento-sor">${sor2}</div><div class="bento-sor">${sor3}</div>${sor4}`;
+  hol.innerHTML = `${hero}<div class="bento-sor bento-sor-egy">${sor2}</div><div class="bento-sor">${sor3}</div>${sor4}`;
 }
 
 // Gyors bevétel / kiadás: az összeg az első mező (számbillentyűzet), egy koppintásos kategóriák, megnevezés és dátum.
@@ -7976,7 +8113,8 @@ function mentesVisszaallitas(mentes) {
   const irasok = [[AJANLATOK_KULCS, mentes.ajanlatok]];
   const kulcsok = { bovitesek: BOVITES_KULCS, sajatMunkak: SAJAT_MUNKA_KULCS, konyvtarFelulirasok: KONYVTAR_FELULIR_KULCS, munkadijFelulirasok: MUNKADIJ_FELULIR_KULCS,
     gerincAnyag: GERINC_ANYAG_KULCS, sajatKiallasok: SAJAT_KIALLAS_KULCS, kiallasNevek: KIALLAS_NEV_KULCS, kiallasArak: KIALLAS_AR_KULCS, armemoria: ARMEMORIA_KULCS,
-    rejtett: REJTETT_KULCS, bevetelek: BEVETEL_KULCS, sablonok: SABLON_KULCS, tars: TARS_KULCS, celok: CEL_KULCS, feladatok: FELADAT_KULCS, tartozasok: TARTOZAS_KULCS, modulok: MODUL_KULCS, szakaszNevek: SZAKASZ_NEV_KULCS };
+    rejtett: REJTETT_KULCS, bevetelek: BEVETEL_KULCS, sablonok: SABLON_KULCS, tars: TARS_KULCS, celok: CEL_KULCS, feladatok: FELADAT_KULCS, tartozasok: TARTOZAS_KULCS, modulok: MODUL_KULCS, szakaszNevek: SZAKASZ_NEV_KULCS,
+    sajatCsoportok: SAJAT_CSOPORT_KULCS, rejtettSzakaszok: REJTETT_SZAKASZ_KULCS };
   for (const [nev, kulcs] of Object.entries(kulcsok)) if (b[nev] !== undefined && b[nev] !== null) irasok.push([kulcs, b[nev]]);
   if (b.vallalkozo && typeof b.vallalkozo === 'object') { const a = olvasAdatok(); irasok.push([ADATOK_KULCS, { ...a, vallalkozo: { ...a.vallalkozo, ...b.vallalkozo } }]); }
   if (!mentes.ajanlatok.some((r) => r.id === allapot.aktualisId)) irasok.push([AKTUALIS_KULCS, null]);
@@ -7988,7 +8126,8 @@ function mentesVisszaallitas(mentes) {
 function mentesTartalom() {
   if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
   return exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas(), szakaszNevek: szakaszNevek() });
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas(), szakaszNevek: szakaszNevek(),
+    sajatCsoportok: sajatCsoportok(), rejtettSzakaszok: rejtettSzakaszok() });
 }
 
 // Biztonsági mentés visszatöltése (fájlból vagy a Google Drive-ról): az ajánlatok összefésülve, a beállítások
@@ -8036,6 +8175,14 @@ function mentesBetoltese(szoveg) {
     ment(SZAKASZ_NEV_KULCS, n);
     szakaszNevekAlkalmaz();
   }
+  // saját csoportok (a hiányzók felvéve); az eltávolított csoportokat a betöltés nem írja felül
+  { const meglevo = sajatCsoportok(); const uj = (r.beallitasok.sajatCsoportok ?? []).filter((c) => c?.kod && c?.nev && !meglevo.some((x) => x.kod === c.kod));
+    if (uj.length) {
+      ment(SAJAT_CSOPORT_KULCS, [...meglevo, ...uj]);
+      sajatCsoportokFelepit();
+      for (const c of uj) { const sec = document.querySelector(`.szakasz[data-szakasz="${CSS.escape(c.kod)}"]`); if (sec) szakaszBekotes(sec); }
+      szakaszNevekAlkalmaz(); ikonozas(); egyebFelepit();
+    } }
   { const meglevo = tartozasok(); const uj = (r.beallitasok.tartozasok ?? []).filter((x) => x?.id && !meglevo.some((y) => y.id === x.id)); if (uj.length) ment(TARTOZAS_KULCS, [...meglevo, ...uj]); }
   { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
   ment(BEVETEL_KULCS, allapot.bevetelek);
@@ -8639,6 +8786,7 @@ function frissit() {
     $('eredmeny').innerHTML = `<p class="error">${escape(err.message)}</p>`;
   }
   allapot.projekt = p;
+  rejtettCsoportokAlkalmaz();
   kitoltesJelolese();
   modositottJeloles();
   rejtettAlkalmaz();
@@ -8766,7 +8914,7 @@ async function inditBelso() {
   allapot.sajatMunkak = (betoltMentett(SAJAT_MUNKA_KULCS) ?? []).filter((m) => m?.kod && m?.tetel);
   egyebFelepit({});
   $('uj-munka').addEventListener('click', () => munkaSzerkeszto(null, 'egyeb'));
-  for (const b of document.querySelectorAll('[data-uj-tetel]')) b.addEventListener('click', () => munkaSzerkeszto(null, b.dataset.ujTetel));
+  for (const b of document.querySelectorAll('#projekt > :not(.sajat-csoport) [data-uj-tetel]')) b.addEventListener('click', () => munkaSzerkeszto(null, b.dataset.ujTetel));
   cimkekFrissitese();
   // Fűtés, szerelvények, gerinc és külső szerelés: a ceruzára, a névre vagy az ikonra koppintva.
   for (const id of ['viz-lista', 'futes-lista', 'szerelvenyek', 'gerinc-lista', 'altalanos-lista', 'b2b-lista', 'anyagcsomag-lista']) {

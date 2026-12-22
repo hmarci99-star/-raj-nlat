@@ -1673,6 +1673,12 @@
     .bh-also:empty { display: none; }
     /* csempék */
     .bento-csempe { min-height: 138px; }
+    .bento-sor-egy { grid-template-columns: minmax(0, 1fr); }
+    .bento-csempe.bc-lapos { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; min-height: 76px; padding: 14px 16px; text-align: left; }
+    .bc-lapos .bc-ikon { flex: none; width: 46px; height: 46px; margin: 0; }
+    .bc-lapos .bc-szoveg { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .bc-lapos .bc-szoveg .bc-al { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bc-lapos .bc-nyil { flex: none; font-size: 1.6rem; line-height: 1; opacity: .7; }
     .bento-csempe .bc-ikon { width: 46px; height: 46px; border-radius: 14px; }
     .bc-fej { display: inline-flex; align-items: center; gap: 8px; margin-bottom: auto; font-size: .92rem; font-weight: 600; color: var(--text); }
     .bc-fej .ikon { width: 20px; height: 20px; margin: 0; stroke: currentColor; fill: none; color: var(--muted); }
@@ -1727,6 +1733,9 @@
     /* ---- 1. lépés: kérdés-felelet harmonika, extra tétel kereső és tétellista fiók ---- */
     #nezet-projekt.bp-lista-rejtve #projekt > .kartya:not([data-szakasz="b2b"]),
     #nezet-projekt.bp-lista-rejtve .szakasz-racs > [data-szakasz="munkadij"] { display: none !important; }
+    #nezet-projekt.bp-lista-rejtve .csoport-muveletek { display: none !important; }
+    .csoport-muveletek { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 12px; }
+    .szakasz.csoport-rejtett { display: none !important; }
     #nezet-projekt { padding-bottom: 110px; }
     body[data-nezet="projekt"] .osszegek > div { display: none; }
     .vz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; min-width: 0; }
@@ -2551,6 +2560,11 @@
       </div>
     </section>
     </div>
+    <!-- fő csoportok: saját csoport felvétele, eltávolított csoportok visszahozása -->
+    <div class="csoport-muveletek">
+      <button type="button" class="kicsi button" id="uj-csoport" data-ikon="plusz">Új csoport</button>
+      <button type="button" class="kicsi button" id="rejtett-csoportok" hidden></button>
+    </div>
 
     <!-- Extra tétel kereső (alulról felúszó fiók) -->
     <section class="ao-fiok" id="ao-fiok-kereso" data-ao-fiok="kereso" role="dialog" aria-modal="true" aria-labelledby="ao-fiok-kereso-cim" hidden>
@@ -3144,6 +3158,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=9e1fa25268"></script>
+<script type="module" src="dist/app.js?v=733f4d36aa"></script>
 </body>
 </html>

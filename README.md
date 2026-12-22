@@ -210,9 +210,17 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Projekt fő csoportok hozzáadása és törlése
+
+A Projekt lépés részletes tétellistájában minden fő csoport ceruzájával (nyitott csempén) a csoport átnevezhető és eltávolítható:
+- **Beépített csoport** (pl. Gerinc és külső szerelés): **Csoport eltávolítása**. Csak elrejtés, az adat megmarad. A csoportok alatti **Eltávolított csoportok (N)** gombbal visszahozható. Ha egy ajánlatban van benne megadott tétel, ott továbbra is látszik.
+- **Saját csoport**: **Csoport törlése**. A tételei nem vesznek el, az Egyéb munkák (illetve csak anyagos csoportnál az Anyagcsomagok) közé kerülnek.
+
+Az **Új csoport** gombbal saját fő csoportot veszel fel névvel. Kétféle lehet: munka munkadíjjal (és anyaggal), vagy csak anyag (munkadíj nélkül). A tételeit a csoport „Új tétel” gombjával adod hozzá. Minden ajánlatnál megjelenik. Tárolás: `arajanlat.sajat-csoportok` (`[{kod: 'csop-…', nev, csakAnyag?}]`) és `arajanlat.rejtett-szakaszok`. Mindkettő a biztonsági mentésben is benne van.
+
 ## Kis naptár a Kezdőlapon
 
-A Kezdőlap „Következő munka” kártyájának jobb oldalán kis naptár látszik a mostani héttől 5 hétre. A következő munka napjai kiemelve, a többi kivitelezés halványabban, a más bejegyzés (feladat, felmérés, Google-esemény) pöttyel. A mai nap keretes. Koppintva a Naptár fül nyílik. 340 px-nél keskenyebb kijelzőn rejtve.
+A Kezdőlap „Következő munka” kártyájának jobb oldalán kis naptár látszik (ezért a külön Naptár csempe kikerült; alatta az „+ Új ajánlat” széles, lapos gomb) a mostani héttől 5 hétre. A következő munka napjai kiemelve, a többi kivitelezés halványabban, a más bejegyzés (feladat, felmérés, Google-esemény) pöttyel. A mai nap keretes. Koppintva a Naptár fül nyílik. 340 px-nél keskenyebb kijelzőn rejtve.
 
 ## Anyagcsomagok (csak anyag, munkadíj nélkül)
 
