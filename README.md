@@ -210,6 +210,10 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Projekt csoportok átnevezése
+
+A Projekt lépés részletes tétellistájában a fő csoportok (Vízszerelési kiállások, Fűtés, Szerelvények, Gerinc és külső szerelés, Egyéb munkák, Általános díjak…) neve átírható: a nyitott csempe címe mellett a **ceruzára** koppintva (Mentés, illetve „Eredeti visszaállítása”). Az új név minden ajánlatnál így látszik (`arajanlat.szakasz-nevek`: `{ szakasz kódja: név }`), és a biztonsági mentésbe is bekerül (`beallitasok.szakaszNevek`); az árakat és a tételeket nem érinti.
+
 ## Anyag lépés – kompakt, fiókos nézet
 
 A 2. lépés tetején három gomb: **Bolti PDF ↑**, **+ Anyag**, **Árrés 🔒** – mind alulról felúszó fiókot nyit. Alattuk az anyaglista kategóriánként csukható csoportokban („› Szerelvények (4) — 75 403 Ft”), soronként a név, „25 m · 1 180 Ft/m” és a sorösszeg; az ár nélküli tétel borostyán „nincs ár” jelzést kap. Egy sorra koppintva kompakt szerkesztő nyílik (mennyiség, bruttó egységár egész forintban, törlés); a módosított tétel kézi (`source: 'manual'`) lesz, a törölt listatétel a „Törölt tételek” közül visszahozható. A lista fejlécén **Küldés a boltnak**; ha elküldted, az állapotsor „Elküldve a boltnak · várjuk az árajánlatot”, a PDF feltöltése után „✓ fájlnév · X/Y ár frissítve” – koppintva a PDF fiók nyílik.

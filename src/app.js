@@ -4936,26 +4936,76 @@ document.addEventListener('click', (ev) => {
   ev.preventDefault();
   csukAllit(k.dataset.csuk, !k.classList.contains('kk-csukott'));
 }, true);
+// A Projekt fő csoportjainak (csempéinek) saját neve: { szakasz kódja: név } – minden ajánlatra érvényes, a mentésbe is bekerül.
+const SZAKASZ_NEV_KULCS = 'arajanlat.szakasz-nevek';
+const szakaszNevek = () => betoltMentett(SZAKASZ_NEV_KULCS) ?? {};
+function szakaszNevekAlkalmaz() {
+  const nevek = szakaszNevek();
+  for (const el of document.querySelectorAll('.szakasz-nev[data-alap]')) {
+    const kod = el.closest('[data-szakasz]')?.dataset.szakasz;
+    el.textContent = nevek[kod] || el.dataset.alap;
+    el.closest('.szakasz')?.querySelector('.szakasz-atnevez')?.setAttribute('aria-label', `Csoport átnevezése: ${el.textContent}`);
+  }
+}
+function szakaszAtnevezes(sz) {
+  const kod = sz.dataset.szakasz;
+  const el = sz.querySelector('.szakasz-nev');
+  if (!kod || !el) return;
+  const nevek = szakaszNevek();
+  szerkesztoAblak({
+    cim: 'Csoport átnevezése',
+    leiras: `Eredeti név: ${el.dataset.alap}. Minden ajánlatnál így látszik.`,
+    torzs: `<label class="mezo"><span>Név</span><input name="nev" required maxlength="60" autocomplete="off" value="${escape(nevek[kod] || el.dataset.alap)}"></label>`,
+    modositott: Boolean(nevek[kod]),
+    visszaallitas: () => { const n = szakaszNevek(); delete n[kod]; ment(SZAKASZ_NEV_KULCS, n); szakaszNevekAlkalmaz(); },
+    mentes: (urlap) => {
+      const uj = urlap.elements.nev.value.trim().replace(/\s+/g, ' ');
+      if (!uj) return false;
+      const n = szakaszNevek();
+      if (uj === el.dataset.alap) delete n[kod]; else n[kod] = uj;
+      ment(SZAKASZ_NEV_KULCS, n);
+      szakaszNevekAlkalmaz();
+      return true;
+    },
+  });
+}
 function szakaszokInit() {
   // a téma vagy a mentés gombja után frissül a csempe összegzése
   document.addEventListener('click', (ev) => { if (ev.target.closest('.tema-gomb, #mentes-fajlba')) setTimeout(szakaszOsszegzes, 300); });
   for (const sz of document.querySelectorAll('.szakasz[data-szakasz]')) {
     if (sz.hasAttribute('data-mindig-nyitva')) { sz.classList.add('nyitva'); continue; } // nem csukható (pl. az ügyfélajánlat)
     const h2 = sz.querySelector(':scope > h2');
+    // a Projekt csempéinek neve átírható: a cím szövege külön span-be, mellé ceruza (csak nyitott csempén látszik)
+    if (sz.closest('#nezet-projekt .szakasz-racs')) {
+      const szoveg = [...h2.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+      if (szoveg.length) {
+        const alap = szoveg.map((n) => n.textContent).join('').trim();
+        const span = document.createElement('span');
+        span.className = 'szakasz-nev';
+        span.dataset.alap = alap;
+        span.textContent = alap;
+        szoveg[0].replaceWith(span);
+        for (const n of szoveg.slice(1)) n.remove();
+        span.insertAdjacentHTML('afterend', `<button type="button" class="szakasz-atnevez" aria-label="Csoport átnevezése: ${escape(alap)}">${ikon('ceruza')}</button>`);
+      }
+    }
     h2.classList.add('szakasz-fej');
     h2.setAttribute('role', 'button');
     h2.tabIndex = 0;
     h2.insertAdjacentHTML('beforeend', '<span class="szakasz-osszegzes"></span>');
     szakaszAllit(sz, Boolean((szakaszAllas ??= { ...(betoltMentett(SZAKASZ_ALLAS_KULCS) ?? {}) })[sz.dataset.szakasz]));
     sz.addEventListener('click', (ev) => {
+      if (ev.target.closest('.szakasz-atnevez')) { ev.stopPropagation(); szakaszAtnevezes(sz); return; }
       // csukott csempe: bárhova koppintva nyílik; nyitottnál a fejléc csukja
       if (sz.classList.contains('csukva')) { szakaszAllit(sz, true); sz.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       if (ev.target.closest('h2.szakasz-fej') === h2) szakaszAllit(sz, false);
     });
     h2.addEventListener('keydown', (ev) => {
+      if (ev.target !== h2) return; // a ceruza gomb saját maga kezeli
       if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); szakaszAllit(sz, !sz.classList.contains('nyitva')); }
     });
   }
+  szakaszNevekAlkalmaz();
   szakaszOsszegzes();
 }
 // Csukott csempén az összegzés: mennyi van megadva benne (vagy „nincs megadva”).
@@ -7869,7 +7919,7 @@ function mentesVisszaallitas(mentes) {
   const irasok = [[AJANLATOK_KULCS, mentes.ajanlatok]];
   const kulcsok = { bovitesek: BOVITES_KULCS, sajatMunkak: SAJAT_MUNKA_KULCS, konyvtarFelulirasok: KONYVTAR_FELULIR_KULCS, munkadijFelulirasok: MUNKADIJ_FELULIR_KULCS,
     gerincAnyag: GERINC_ANYAG_KULCS, sajatKiallasok: SAJAT_KIALLAS_KULCS, kiallasNevek: KIALLAS_NEV_KULCS, kiallasArak: KIALLAS_AR_KULCS, armemoria: ARMEMORIA_KULCS,
-    rejtett: REJTETT_KULCS, bevetelek: BEVETEL_KULCS, sablonok: SABLON_KULCS, tars: TARS_KULCS, celok: CEL_KULCS, feladatok: FELADAT_KULCS, tartozasok: TARTOZAS_KULCS, modulok: MODUL_KULCS };
+    rejtett: REJTETT_KULCS, bevetelek: BEVETEL_KULCS, sablonok: SABLON_KULCS, tars: TARS_KULCS, celok: CEL_KULCS, feladatok: FELADAT_KULCS, tartozasok: TARTOZAS_KULCS, modulok: MODUL_KULCS, szakaszNevek: SZAKASZ_NEV_KULCS };
   for (const [nev, kulcs] of Object.entries(kulcsok)) if (b[nev] !== undefined && b[nev] !== null) irasok.push([kulcs, b[nev]]);
   if (b.vallalkozo && typeof b.vallalkozo === 'object') { const a = olvasAdatok(); irasok.push([ADATOK_KULCS, { ...a, vallalkozo: { ...a.vallalkozo, ...b.vallalkozo } }]); }
   if (!mentes.ajanlatok.some((r) => r.id === allapot.aktualisId)) irasok.push([AKTUALIS_KULCS, null]);
@@ -7881,7 +7931,7 @@ function mentesVisszaallitas(mentes) {
 function mentesTartalom() {
   if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
   return exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
-      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas() });
+      munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas(), szakaszNevek: szakaszNevek() });
 }
 
 // Biztonsági mentés visszatöltése (fájlból vagy a Google Drive-ról): az ajánlatok összefésülve, a beállítások
@@ -7923,6 +7973,12 @@ function mentesBetoltese(szoveg) {
   if (Array.isArray(r.beallitasok.celok) && !celok().length) ment(CEL_KULCS, r.beallitasok.celok);
   if (Array.isArray(r.beallitasok.feladatok) && !feladatok().length) ment(FELADAT_KULCS, r.beallitasok.feladatok);
   if (r.beallitasok.modulok && typeof r.beallitasok.modulok === 'object' && !betoltMentett(MODUL_KULCS)) ment(MODUL_KULCS, r.beallitasok.modulok);
+  if (r.beallitasok.szakaszNevek && typeof r.beallitasok.szakaszNevek === 'object') {
+    const n = szakaszNevek();
+    for (const [k, v] of Object.entries(r.beallitasok.szakaszNevek)) if (!n[k] && typeof v === 'string' && v.trim()) n[k] = v.trim();
+    ment(SZAKASZ_NEV_KULCS, n);
+    szakaszNevekAlkalmaz();
+  }
   { const meglevo = tartozasok(); const uj = (r.beallitasok.tartozasok ?? []).filter((x) => x?.id && !meglevo.some((y) => y.id === x.id)); if (uj.length) ment(TARTOZAS_KULCS, [...meglevo, ...uj]); }
   { const meglevo = sablonok(); for (const x of r.beallitasok.sablonok ?? []) if (x?.id && !meglevo.some((y) => y.id === x.id)) meglevo.push(x); ment(SABLON_KULCS, meglevo); }
   ment(BEVETEL_KULCS, allapot.bevetelek);

@@ -916,6 +916,12 @@
     .munka-urlap .ft-lepteto input { text-align: center; font-weight: 700; min-width: 0; padding-left: 2px; padding-right: 2px; -moz-appearance: textfield; }
     .ft-lepteto input::-webkit-outer-spin-button, .ft-lepteto input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     .ft-idoszak { margin: -4px 0 0; font-size: .85rem; }
+    /* Projekt csempe: a csoport neve átírható (ceruza a nyitott csempe címe mellett) */
+    .szakasz-atnevez { display: none; vertical-align: middle; margin-left: 6px; min-width: 40px; min-height: 40px; padding: 0; border: 0; border-radius: 12px;
+      background: transparent; color: var(--muted); }
+    .szakasz-atnevez .ikon { width: 17px; height: 17px; margin: 0; }
+    .szakasz.nyitva > h2 .szakasz-atnevez { display: inline-grid; place-items: center; }
+    .szakasz-atnevez:hover, .szakasz-atnevez:focus-visible { background: var(--elem); color: var(--text); }
     .ft-nap-gomb { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; text-align: left; font-weight: 600;
       background: var(--elem, var(--card)); color: var(--text); border: 1px solid var(--line); border-radius: 12px; }
     .ft-nap-gomb #ft-nap-szoveg { flex: 1; min-width: 0; }
@@ -3111,6 +3117,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=4f3d9d70b4"></script>
+<script type="module" src="dist/app.js?v=68b8d34eb2"></script>
 </body>
 </html>
