@@ -1890,6 +1890,36 @@
       .uveg .an-kapcsolo input:checked { background: #10B981; box-shadow: 0 0 12px rgba(16,185,129,.5); }
       .uveg .an-cimke { background: rgba(56,189,248,.14); color: #7DD3FC; }
     }
+    /* Kezdőlap: gyors bevétel / kiadás sor és ablak */
+    .bento-penz { display: grid; gap: 8px; }
+    .gyp-gombok { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .gyp-gomb { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 8px 12px; border-radius: 18px;
+      font-weight: 800; font-size: 1rem; background: var(--card); color: var(--text); border: 1.5px solid var(--line-eros); }
+    .gyp-jel { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 1.2rem; line-height: 1; color: #fff; }
+    .gyp-be .gyp-jel { background: #10B981; }
+    .gyp-ki .gyp-jel { background: #EF4444; }
+    .gyp-honap { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 6px; border: 0;
+      background: transparent; color: var(--muted); font-size: .84rem; font-weight: 600; text-align: left; }
+    .gyp-plusz { color: #059669; }
+    .gyp-minusz { color: #DC2626; }
+    .gyors-penz .gyp-tipus { display: flex; }
+    .gyors-penz .gyp-tipus button { flex: 1; }
+    .gyors-penz .gyp-tipus button[aria-pressed="true"] { background: #10B981; border-color: #10B981; color: #fff; }
+    .gyors-penz.kiadas .gyp-tipus button[aria-pressed="true"] { background: #EF4444; border-color: #EF4444; }
+    .gyors-penz .gyp-osszeg input { font-size: 1.6rem; font-weight: 800; min-height: 58px; text-align: right; }
+    .gyors-penz .gyp-chipek { flex-wrap: wrap; overflow: visible; }
+    .gyors-penz .gyp-also { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+    .gyors-penz .parbeszed-gombok .gyp-mentes { background: #10B981; border-color: #10B981; color: #fff; }
+    .gyors-penz.kiadas .parbeszed-gombok .gyp-mentes { background: #EF4444; border-color: #EF4444; }
+    @media screen {
+      .uveg .gyp-gomb { background: rgba(16,23,42,.65); border-color: rgba(255,255,255,.1); color: #F1F5F9; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+      .uveg .gyp-be { box-shadow: inset 0 0 18px rgba(16,185,129,.12); }
+      .uveg .gyp-ki { box-shadow: inset 0 0 18px rgba(239,68,68,.12); }
+      .uveg .gyp-be .gyp-jel { box-shadow: 0 0 12px rgba(16,185,129,.55); }
+      .uveg .gyp-ki .gyp-jel { box-shadow: 0 0 12px rgba(239,68,68,.5); }
+      .uveg .gyp-plusz { color: #34D399; }
+      .uveg .gyp-minusz { color: #F87171; }
+    }
     /* Új ajánlat indítóképernyő */
     .uv-sablonok { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
     .uv-sablonok::-webkit-scrollbar { display: none; }
@@ -3057,6 +3087,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=2f6b2da50b"></script>
+<script type="module" src="dist/app.js?v=54ef8566a8"></script>
 </body>
 </html>

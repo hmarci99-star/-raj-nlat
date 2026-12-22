@@ -25,6 +25,7 @@ import { anyagPillanat, pakolasElerheto } from './pakolas.js';
 import { becsultKitoltes, becslesTorles, arForras, becsultDb, ujBecsles } from './arforras.js';
 import { kuldesElottiHianyok } from './ellenorzes.js';
 import { SEMA_VERZIO, ajanlatokMigralas, mentesEllenorzes, mentesFajlnev, utolsoMentesSzoveg, ajanlatCimke, egeszFt } from './sema.js';
+import { GYORS_KATEGORIAK, gyorsTetel, haviKeziOsszeg } from './gyorspenz.js';
 import { anyagCsoportok, arresSzazalek, szamolasArak, arresOsszegzes } from './anyagnezet.js';
 import { JELLEGEK, FAZISOK, SZERELVENYEK, FUTES, valaszokBeolvas, varazsloTetelek, autoAlkalmaz, osszegzes } from './varazslo.js';
 import { tetelekBeolvasasa, afaValtas, bruttoKezi, kuldhetoTetelek, reszletek, eredmenyOsszesites, biztonsagosLink, ujId as ujWsId } from './webshoparak.js';
@@ -6557,10 +6558,11 @@ function megjelenitKezdolap() {
   csukGombok($('nezet-naptar'));
 }
 
-// ---- Bento kezdőlap (lásd .claude/skills/app-architektura): pontosan 3 sor ----
+// ---- Bento kezdőlap (lásd .claude/skills/app-architektura) ----
 // 1. Hero (mély palakék): a legközelebbi ütemezett munka – időpont, név, utca / város, térkép ikon, mentazöld „Pakolás X%”.
 // 2. Két akció csempe: terrakotta „+ Új ajánlat” · égkék „Naptár” (mai / heti munkák száma).
 // 3. Két fehér statisztika csempe: „Havi cél” gyűrű (a beállított cél, különben 1 000 000 Ft profit) · „Függő ajánlatok”.
+// 4. Gyors bevétel / kiadás (kézi tételek) és az e havi kézi tételek összege.
 const ALAP_HAVI_CEL = 1000000;
 // A Hero és a csempék saját (dekoratív) ikonjai (inline SVG, offline is működik)
 const BH_IKON = {
@@ -6640,8 +6642,92 @@ function kezdoBento(ma) {
       <span class="bc-fej">${BH_IKON.cel}Havi cél<span class="bc-szerk" aria-hidden="true">${ikon('ceruza')}</span></span>
       <span class="bc-iv-doboz">${iv}<span class="bc-iv-szoveg"><b>${escape(rovid(a.tenyleges))} Ft</b><small>${escape(rovid(a.osszeg))} Ft cél</small></span></span></button>
     ${fuggoCsempe}`;
-  hol.innerHTML = `${hero}<div class="bento-sor">${sor2}</div><div class="bento-sor">${sor3}</div>`;
+  // 4. sor: gyors bevétel / kiadás (kézi tételek), alatta az e havi kézi tételek összege
+  const hk = haviKeziOsszeg(allapot.bevetelek, ma.slice(0, 7));
+  const honapNev = new Intl.DateTimeFormat('hu-HU', { month: 'long' }).format(new Date(`${ma}T12:00:00`)).replace(/^./, (x) => x.toUpperCase());
+  const sor4 = `<section class="bento-penz" aria-label="Gyors bevétel és kiadás">
+      <div class="gyp-gombok">
+        <button type="button" class="gyp-gomb gyp-be" data-gyors-penz="1"><span class="gyp-jel" aria-hidden="true">+</span>Bevétel</button>
+        <button type="button" class="gyp-gomb gyp-ki" data-gyors-penz="-1"><span class="gyp-jel" aria-hidden="true">−</span>Kiadás</button>
+      </div>
+      ${hk.db ? `<button type="button" class="gyp-honap" data-kezdo-ugras="bevetel"><span>${escape(honapNev)} · kézi tételek</span>
+        <span>${hk.be ? `<b class="gyp-plusz">+${ft.format(hk.be)}</b>` : ''}${hk.be && hk.ki ? ' · ' : ''}${hk.ki ? `<b class="gyp-minusz">−${ft.format(hk.ki)}</b>` : ''} Ft ›</span></button>` : ''}
+    </section>`;
+  hol.innerHTML = `${hero}<div class="bento-sor">${sor2}</div><div class="bento-sor">${sor3}</div>${sor4}`;
 }
+
+// Gyors bevétel / kiadás: az összeg az első mező (számbillentyűzet), egy koppintásos kategóriák, megnevezés és dátum.
+// Ugyanoda kerül, ahová a Pénz fül „+ Bevétel / − Kiadás” gombja ment (kézi tételek: bevétel, profit, cél).
+function gyorsPenzAblak(elojel0 = 1) {
+  let elojel = elojel0 < 0 ? -1 : 1;
+  const tars = tarsBeallitas();
+  const hatter = document.createElement('div');
+  hatter.className = 'parbeszed-hatter';
+  hatter.innerHTML = `<form class="parbeszed munka-urlap gyors-penz" role="dialog" aria-modal="true" aria-labelledby="gyp-cim" autocomplete="off">
+    <h2 id="gyp-cim"></h2>
+    <div class="szegmens gyp-tipus" role="group" aria-label="Típus">
+      <button type="button" data-gyp-elojel="1">+ Bevétel</button><button type="button" data-gyp-elojel="-1">− Kiadás</button></div>
+    <label class="mezo gyp-osszeg"><span>Összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required placeholder="0" enterkeyhint="done"></label>
+    <div class="fk-chipek gyp-chipek" role="group" aria-label="Kategória"></div>
+    <label class="mezo"><span>Megjegyzés (nem kötelező)</span><input name="nev" placeholder="Pl. Kiss Béla, csapcsere" enterkeyhint="done"></label>
+    <div class="gyp-also">
+      <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${maISO()}"></label>
+      ${tars ? `<label class="mezo"><span>Kié?</span><select name="kie">${[['kozos', 'Közös'], ['en', tars.sajatNev], ['tars', tars.tarsNev]]
+        .map(([v, n]) => `<option value="${v}">${escape(n)}</option>`).join('')}</select></label>` : ''}
+    </div>
+    <div class="parbeszed-gombok">
+      <button type="submit" class="gyp-mentes">Mentés</button>
+      <button type="button" class="button gyp-ujabb">Mentés és újabb</button>
+      <button type="button" class="button mu-megse">Mégse</button>
+    </div>
+  </form>`;
+  const urlap = hatter.querySelector('form');
+  let kategoria = '';
+  const rajzol = () => {
+    urlap.classList.toggle('kiadas', elojel < 0);
+    urlap.querySelector('#gyp-cim').textContent = elojel < 0 ? 'Gyors kiadás' : 'Gyors bevétel';
+    for (const g of urlap.querySelectorAll('[data-gyp-elojel]')) g.setAttribute('aria-pressed', String(Number(g.dataset.gypElojel) === elojel));
+    const lista = GYORS_KATEGORIAK[elojel < 0 ? 'kiadas' : 'bevetel'];
+    if (!lista.includes(kategoria)) kategoria = '';
+    urlap.querySelector('.gyp-chipek').innerHTML = lista.map((k) => `<button type="button" data-gyp-kat="${escape(k)}" aria-pressed="${k === kategoria}">${escape(k)}</button>`).join('');
+  };
+  const zar = () => { hatter.remove(); document.removeEventListener('keydown', esc); };
+  const esc = (ev) => { if (ev.key === 'Escape') zar(); };
+  const mentes = (ujabb) => {
+    const t = gyorsTetel({ osszeg: urlap.elements.osszeg.value, elojel, nev: urlap.elements.nev.value, kategoria,
+      datum: urlap.elements.datum.value, kie: urlap.elements.kie?.value }, `b${Date.now().toString(36)}`);
+    if (!t) { urlap.elements.osszeg.setCustomValidity('Adj meg összeget.'); urlap.elements.osszeg.reportValidity(); return; }
+    allapot.bevetelek = [...allapot.bevetelek, t];
+    ment(BEVETEL_KULCS, allapot.bevetelek);
+    megjelenitAjanlatok();
+    if (kezdoLathato()) megjelenitKezdolap();
+    uzenetToast(`${t.osszeg < 0 ? 'Kiadás' : 'Bevétel'} rögzítve: ${t.osszeg < 0 ? '−' : '+'}${penz(Math.abs(t.osszeg))}`);
+    if (!ujabb) { zar(); return; }
+    urlap.elements.osszeg.value = '';
+    urlap.elements.nev.value = '';
+    kategoria = '';
+    rajzol();
+    urlap.elements.osszeg.focus();
+  };
+  hatter.addEventListener('click', (ev) => {
+    if (ev.target === hatter || ev.target.closest('.mu-megse')) { zar(); return; }
+    const e = ev.target.closest('[data-gyp-elojel]');
+    if (e) { elojel = Number(e.dataset.gypElojel); rajzol(); urlap.elements.osszeg.focus(); return; }
+    const k = ev.target.closest('[data-gyp-kat]');
+    if (k) { kategoria = kategoria === k.dataset.gypKat ? '' : k.dataset.gypKat; rajzol(); return; }
+    if (ev.target.closest('.gyp-ujabb')) mentes(true);
+  });
+  urlap.addEventListener('submit', (ev) => { ev.preventDefault(); mentes(false); });
+  urlap.addEventListener('input', (ev) => ev.target.setCustomValidity?.(''));
+  document.addEventListener('keydown', esc);
+  rajzol();
+  document.body.append(hatter);
+  urlap.elements.osszeg.focus();
+}
+document.addEventListener('click', (ev) => {
+  const g = ev.target.closest('[data-gyors-penz]');
+  if (g) gyorsPenzAblak(Number(g.dataset.gyorsPenz));
+});
 
 
 // Anyag beszerezve / nincs beszerezve: egy pipa munkánként (a rekord anyagBeszerezve mezője: a pipálás napja vagy üres).

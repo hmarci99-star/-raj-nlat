@@ -19,7 +19,8 @@ A lebegő alsó menüsáv elemei:
    - **Felső Hero kártya (mély palakék):** A legközelebbi időpontra ütemezett munka (időpont, név, utca/város, jobb oldalon kis térkép-előnézet vagy ikon, alul mentazöld `Pakolás X%` jelvény). Kattintásra megnyitja a munka részleteit / pakolólistát.
    - **Középső sor (2 egyforma csempe):** Balra terrakotta `+ Új ajánlat` (elindítja a 3 lépéses vizuális ajánlatkészítőt), jobbra égkék `Naptár` (mutatja a napi/heti munkák számát, átvált a Naptár fülre).
    - **Alsó sor (2 fehér csempe):** Balra `Havi cél` gyűrűgrafikon (az 1 000 000 Ft-os célhoz viszonyítva, kattintásra a Pénz fülre visz), jobbra `Függő ajánlatok` darabszáma (kattintásra az Ajánlatok fül `Elküldve` szűrőjére visz).
-   - *Szabály:* Nincs több blokk, nincs havi naptár, nincs mozgáslista a kezdőlapon.
+   - **Gyors pénz sor:** két gomb, zöld `+ Bevétel` és piros `− Kiadás` (`[data-gyors-penz]`) → `gyorsPenzAblak()`: összeg az első mező (számbillentyűzet), típusváltó, egy koppintásos kategóriák (`GYORS_KATEGORIAK`, `src/gyorspenz.js`), megjegyzés, dátum (ma), társnál „Kié?”; `Mentés` / `Mentés és újabb`. A tétel a kézi tételek közé kerül (`allapot.bevetelek`, `arajanlat.bevetelek`, ugyanaz az alak, mint a Pénz fül „+ Bevétel / − Kiadás” gombjánál, egész Ft, kiadás negatív), így a bevételbe, a profitba és a Havi célba is beszámít. Alatta, ha van, „December · kézi tételek +X · −Y Ft ›” (`haviKeziOsszeg()`), koppintva a Pénz fül.
+   - *Szabály:* Ezen kívül nincs több blokk, nincs havi naptár, nincs mozgáslista a kezdőlapon.
 2. **Ajánlatok:**
    - 3 szűrőfül: `Piszkozat` | `Elküldve` | `Elfogadva`.
    - Kártyákon csak: ügyfélnév, település, végösszeg (AAM), dátum, státusz-jelvény.
