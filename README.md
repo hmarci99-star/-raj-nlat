@@ -238,7 +238,7 @@ A Projekt lépés részletes tétellistájában a fő csoportok (Vízszerelési 
 
 A 2. lépés tetején három gomb: **Bolti PDF ↑**, **+ Anyag**, **Árrés 🔒** – mind alulról felúszó fiókot nyit. Alattuk az anyaglista kategóriánként csukható csoportokban („› Szerelvények (4) — 75 403 Ft”), soronként a név, „25 m · 1 180 Ft/m” és a sorösszeg; az ár nélküli tétel borostyán „nincs ár” jelzést kap. Egy sorra koppintva kompakt szerkesztő nyílik (mennyiség, bruttó egységár egész forintban, törlés); a módosított tétel kézi (`source: 'manual'`) lesz, a törölt listatétel a „Törölt tételek” közül visszahozható. A lista fejlécén **Küldés a boltnak**; ha elküldted, az állapotsor „Elküldve a boltnak · várjuk az árajánlatot”, a PDF feltöltése után „✓ fájlnév · X/Y ár frissítve” – koppintva a PDF fiók nyílik.
 
-**Cső és idomok (Rehau / Comap):** a kompakt nézetben a lista fölött, egy koppintással vált (Comapnál MultiSkin cső, préselt idomok, toldóhüvely és O-tartó nélkül); ugyanaz a beállítás, mint a részletes nézetben.
+**Cső és idomok (Rehau / TECE / Comap):** a kompakt nézetben a lista fölött, egy koppintással vált (TECE-nél TECElogo cső és idomok toldóhüvellyel, mint a Rehau; Comapnál MultiSkin cső, préselt idomok, toldóhüvely és O-tartó nélkül); ugyanaz a beállítás, mint a részletes nézetben.
 
 - **Bolti PDF és árak:** szaggatott feltöltő (egy vagy két PDF – kettőnél az olcsóbb a beszerzési/kedvezményes ár), a fájl kártyáján „✓ X tétel ára frissül”, „+ Y új tétel felismerve”. Az **Árak alkalmazása a listára** kapcsolóval (alapból be) dönthető el, hogy a meglévő árakat is felülírja-e (kikapcsolva csak a hiányzókat tölti ki); az **Alkalmazás a listára ✓** gomb veszi át. Az alkalmazott PDF a kuka ikonnal eltávolítható (az árai, mennyiségei és felvett tételei törlődnek). A PDF-ből jött ár egész forintra kerekítve kerül a listára. Hibás / szkennelt PDF-nél magyar értesítés jelzi.
 - **+ Anyag:** élő keresés az ismert tételek között (könyvtár, korábbi plusz tételek, ármemória; ékezet nélkül is), `− db +` léptetővel; alatta gyors kézi anyag: megnevezés, mennyiség, egység, bruttó egységár.
@@ -317,7 +317,9 @@ Az Anyaglista csempén (csukva is) a **Küldés a boltnak** gomb: Megosztás (te
 
 Az e-mailben (és a Másolás / Megosztás lehetőséggel) a tételek soronként mennek, márkánként (Rehau, Pipelife, Grohe…) egy blokkban, köztük üres sorral, sorszám és címek nélkül; a márka nélküli tételek (pl. „1/2" sarokszelep”) a végén. A levél sortörései minden levelezőben megmaradnak. Telefonon a Megosztás gombbal bármilyen alkalmazásba (Gmail, Viber, Messenger…) elküldhető.
 
-**Cső és idomok: Rehau vagy Comap.** Az Anyaglista kártya tetején választható, ajánlatonként mentve (alapból Rehau). Comapnál a Rautitan cső Comap MultiSkin ötrétegű csőre, a PX/RX idomok és falikorongok Comap SkinPress megfelelőire cserélődnek (az azonos tételek összevonva); a toldóhüvely és az O-tartók kimaradnak, mert a Comaphoz nem kellenek. Az ügyfélajánlatban ilyenkor a gyártó Comap, a „német, prémium minőségű” kiemelés nélkül.
+**Cső és idomok: Rehau, TECE vagy Comap.** Az Anyaglista kártya tetején választható, ajánlatonként mentve (alapból Rehau). Comapnál a Rautitan cső Comap MultiSkin ötrétegű csőre, a PX/RX idomok és falikorongok Comap SkinPress megfelelőire cserélődnek (az azonos tételek összevonva); a toldóhüvely és az O-tartók kimaradnak, mert a Comaphoz nem kellenek. Az ügyfélajánlatban ilyenkor a gyártó Comap, a „német, prémium minőségű” kiemelés nélkül.
+
+**TECE (TECElogo):** ugyanúgy toldóhüvelyes préskötés, mint a Rehau, ezért a csomagok és a toldóhüvely-szabály változatlanok, csak a nevek cserélődnek (`teceTetel()`). A Rautitan cső TECElogo ötrétegű csőre cserélődik (16x2,2 / 20x2,8 / 25x3,5 / 32x4,4 mm). A PX/RX idomok, a falikorongok és a toldóhüvelyek a TECElogo megfelelőikre, az O-tartók pedig TECE tartóra. Az ügyfélajánlatban a gyártó TECE, „német, prémium minőségű” kiemeléssel.
 
 ## Utókalkuláció és profit/munkanap
 

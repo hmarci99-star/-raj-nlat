@@ -8807,7 +8807,7 @@ function frissit() {
         else allapot.anyag.sorok.push({ ...t, mennyiseg: q });
       }
     }
-    // a választott csőrendszer (Comapnál a Rehau cső és idomok helyett Comap, toldóhüvely és O-tartó nélkül)
+    // a választott csőrendszer (TECE: a Rehau helyett TECE, toldóhüvellyel; Comap: Comap, toldóhüvely és O-tartó nélkül)
     allapot.anyag.sorok = csoRendszerre(allapot.anyag.sorok, p.csoRendszer);
     for (const t of allapot.plusz) {
       if (!(t.mennyiseg > 0)) continue;
@@ -9022,7 +9022,7 @@ async function inditBelso() {
   navigator.storage?.persist?.().catch(() => {});
 
   form.addEventListener('input', frissit);
-  // Rehau / Comap: a részletes nézetben és a kompakt Anyag nézet tetején is
+  // Rehau / TECE / Comap: a részletes nézetben és a kompakt Anyag nézet tetején is
   for (const hol of [$('cso-rendszer'), $('an-cso')]) hol.addEventListener('click', (ev) => {
     const g = ev.target.closest('[data-cso-rendszer]');
     if (!g) return;

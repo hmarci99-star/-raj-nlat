@@ -165,7 +165,7 @@ const ANYAG_CSOPORTOK = [
       : 'a hideg- és melegvíz-vezeték csövei és kötőelemei') },
 ];
 // A márka eredete és minősége az ügyfélnek (a csoport fő gyártójánál).
-export const MARKA_KIEMELES = { rehau: 'német, prémium minőségű', grohe: 'német, prémium minőségű', geberit: 'svájci, prémium minőségű' };
+export const MARKA_KIEMELES = { rehau: 'német, prémium minőségű', tece: 'német, prémium minőségű', grohe: 'német, prémium minőségű', geberit: 'svájci, prémium minőségű' };
 const SORREND = ['viz', 'lefolyo', 'szigeteles', 'szerelveny', 'wc', 'futes', 'rogzites', 'egyeb'];
 const NEM_GYARTO = new Set(['Vegyes', 'Egyéb']);
 // Maga a cső (nem csőhéj, védőcső, idom): ennek a márkája számít a csőrendszer gyártójának.

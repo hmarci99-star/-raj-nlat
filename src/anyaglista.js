@@ -179,13 +179,32 @@ export function anyaglistaSzoveg(sorok) {
     .join('\n\n');
 }
 
-// ---- Csőrendszer: Rehau (alap) vagy Comap ----
+// ---- Csőrendszer: Rehau (alap), TECE vagy Comap ----
+// A TECE (TECElogo) ugyanúgy toldóhüvelyes préskötés, mint a Rehau: a csomagok és a toldóhüvely-szabály maradnak,
+// csak a cső és az idomok neve cserélődik a TECE megfelelőjére (a toldóhüvely és a falikorong-tartó is TECE lesz).
 // A Comap préselt idomaihoz nem kell toldóhüvely, és a Rehau O-tartók (falikorong-tartók) sem: ezek kimaradnak.
 // A cső és az idomok a Comap megfelelőjére cserélődnek (a méret megmarad).
 export const CSO_RENDSZEREK = [
   { kod: 'rehau', nev: 'Rehau', leiras: 'Rautitan Stabil cső, PX idomok toldóhüvellyel' },
+  { kod: 'tece', nev: 'TECE', leiras: 'TECElogo ötrétegű cső, préselt idomok toldóhüvellyel (mint a Rehau)' },
   { kod: 'comap', nev: 'Comap', leiras: 'MultiSkin ötrétegű cső, préselt idomok – toldóhüvely és O-tartó nélkül' },
 ];
+const TECE_CSO = { 16: '16x2,2', 20: '20x2,8', 25: '25x3,5', 26: '25x3,5', 32: '32x4,4' };
+
+// Egy Rehau tétel TECE megfelelője (a toldóhüvely és a tartó is megmarad, TECE névvel); a nem Rehau tétel változatlan.
+export function teceTetel(cikk) {
+  const c = String(cikk);
+  if (!/^rehau\b/i.test(c)) return c;
+  let m;
+  if ((m = /(?:Rautitan|Stabil|ötrétegű)[^,]*?cső\s+(\d+)/i.exec(c))) return `TECE TECElogo ötrétegű cső ${TECE_CSO[m[1]] ?? m[1]} mm`;
+  if ((m = /PX\s+(\d+)\s+toldóhüvely/i.exec(c))) return `TECE TECElogo toldóhüvely ${m[1]}`;
+  if ((m = /PX\s+(\d+)-(\d+)-(\d+)\s+T-idom/i.exec(c))) return `TECE TECElogo szűkített T-idom ${m[1]}-${m[2]}-${m[3]}`;
+  if ((m = /PX\s+(\d+)\s+T-idom/i.exec(c))) return `TECE TECElogo T-idom ${m[1]}`;
+  if ((m = /RX\+?\s+(\d+)-(?:os|as|es)\s+falikorong/i.exec(c))) return `TECE TECElogo falikorong ${m[1]}x1/2 col`;
+  if ((m = /PX\s+(\d+)(?:-(\d+))?\s+(könyök|toldóidom)/i.exec(c))) return `TECE TECElogo ${m[3]} ${m[1]}${m[2] ? `-${m[2]}` : ''}`;
+  if (/^rehau\s+O\s+/i.test(c)) return c.replace(/^rehau\s+O\s+/i, 'TECE '); // falikorong-tartók
+  return c.replace(/^rehau\s+(?:R?PX|RX\+?)?\s*/i, 'TECE TECElogo ');
+}
 const COMAP_CSO = { 16: '16x2', 20: '20x2', 25: '26x3', 26: '26x3', 32: '32x3' };
 
 // Egy Rehau tétel Comap megfelelője; null = Comapnál nem kell (toldóhüvely, O-tartó); a nem Rehau tétel változatlan.
@@ -205,10 +224,11 @@ export function comapTetel(cikk) {
 
 // Az anyaglista sorai a választott csőrendszerrel (az azonos tételek összevonva).
 export function csoRendszerre(sorok, rendszer = 'rehau') {
-  if (rendszer !== 'comap') return sorok;
+  const csere = { comap: comapTetel, tece: teceTetel }[rendszer];
+  if (!csere) return sorok;
   const ki = new Map();
   for (const s of sorok) {
-    const cikk = comapTetel(s.cikk);
+    const cikk = csere(s.cikk);
     if (cikk === null) continue;
     const kulcs = `${cikk}|${s.egyseg}`;
     const m = ki.get(kulcs);

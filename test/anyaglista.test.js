@@ -130,6 +130,29 @@ test('saját kiállás: a csomagja a mennyiséggel szorozva, és alapszerelés j
   assert.equal(szamolMunkadij(p, tabla).osszesen, 2 * 45000);
 });
 
+test('csoRendszerre: TECE-nél a Rehau helyett TECE, a toldóhüvely és a tartó megmarad', async () => {
+  const { csoRendszerre, teceTetel } = await import('../src/anyaglista.js');
+  const sorok = [
+    { cikk: 'Rehau Rautitan Stabil cső 16,2x2,6 mm', egyseg: 'fm', mennyiseg: 4 },
+    { cikk: 'Rehau PX 20-16-20 T-idom', egyseg: 'db', mennyiseg: 2 },
+    { cikk: 'Rehau PX 20 toldóhüvely', egyseg: 'db', mennyiseg: 6 },
+    { cikk: 'Rehau O falikorong tartó 75/150', egyseg: 'db', mennyiseg: 1 },
+    { cikk: 'Rehau RX+ 16-os falikorong (1/2 col)', egyseg: 'db', mennyiseg: 2 },
+    { cikk: 'Rehau RX 16-os falikorong (1/2 col)', egyseg: 'db', mennyiseg: 1 },
+    { cikk: 'Pipelife KAB lefolyóív 50/45°', egyseg: 'db', mennyiseg: 3 },
+  ];
+  assert.deepEqual(csoRendszerre(sorok, 'tece').map((s) => [s.cikk, s.mennyiseg]), [
+    ['TECE TECElogo ötrétegű cső 16x2,2 mm', 4],
+    ['TECE TECElogo szűkített T-idom 20-16-20', 2],
+    ['TECE TECElogo toldóhüvely 20', 6],
+    ['TECE falikorong tartó 75/150', 1],
+    ['TECE TECElogo falikorong 16x1/2 col', 3],
+    ['Pipelife KAB lefolyóív 50/45°', 3],
+  ]);
+  assert.equal(teceTetel('Rehau PX 20 T-idom'), 'TECE TECElogo T-idom 20');
+  assert.equal(teceTetel('Rehau PX 20 könyök'), 'TECE TECElogo könyök 20');
+});
+
 test('csoRendszerre: Comapnál cső és idomok cseréje, toldóhüvely és O-tartó nélkül, összevonva', async () => {
   const { csoRendszerre, comapTetel } = await import('../src/anyaglista.js');
   const sorok = [
