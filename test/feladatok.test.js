@@ -84,3 +84,16 @@ test('kivitelezés típusú bejegyzés: narancs jel, több munkanap hétvége n�
   // ha a név már „Kivitelezés…”-sel kezdődik, nem duplázza
   assert.equal(feladatEsemeny({ ...f, nev: 'Kivitelezés Kiss' }).summary, 'Kivitelezés Kiss');
 });
+
+test('több napos sima feladat is: munkanapok hétvége nélkül, külön esemény naponként', async () => {
+  const { feladatNapjai } = await import('../src/feladatok.js');
+  const f = { id: 't', nev: 'Szabadság', datum: '2026-12-10', napok: 3 };
+  assert.deepEqual(feladatNapjai(f), ['2026-12-10', '2026-12-11', '2026-12-14']);
+  const app = feladatNaptarEsemenyek([f]);
+  assert.deepEqual(app.map((x) => [x.id, x.feladatTipus, x.napSzam]), [['feladat-t-1', 'feladat', 1], ['feladat-t-2', 'feladat', 2], ['feladat-t-3', 'feladat', 3]]);
+  const e = feladatEsemeny(f);
+  assert.deepEqual([e.summary, e.start, e.end], ['Szabadság', { date: '2026-12-10' }, { date: '2026-12-15' }]);
+  assert.deepEqual(kozeliFeladatok([f], '2026-12-14').map((x) => x.mikor), ['ma']);
+  // régi mentés (napok nélkül) egynapos marad
+  assert.deepEqual(feladatNapjai({ datum: '2026-12-10' }), ['2026-12-10']);
+});

@@ -901,6 +901,17 @@
     .munka-urlap .mezo { display: flex; flex-direction: column; gap: 4px; }
     .munka-urlap .mezo > span { font-size: .85rem; color: var(--muted); }
     .munka-urlap input, .munka-urlap select { width: 100%; text-align: left; }
+    /* iOS: a dátum- és időmező saját (belső) szélessége miatt kilógott a párbeszédablakból */
+    .munka-urlap input[type="date"], .munka-urlap input[type="time"] { display: block; min-width: 0; max-width: 100%; box-sizing: border-box; -webkit-appearance: none; appearance: none; min-height: 44px; }
+    .munka-urlap .mezo { min-width: 0; }
+    /* Feladat / Hozzáadás: Időpont · Hány napos (léptető), alatta az időszak */
+    .ft-ido-sor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .ft-lepteto { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; align-items: stretch; }
+    .ft-lepteto button { min-height: 44px; padding: 0; font-size: 1.3rem; font-weight: 700; line-height: 1; }
+    .ft-lepteto button:disabled { opacity: .35; }
+    .munka-urlap .ft-lepteto input { text-align: center; font-weight: 700; min-width: 0; padding-left: 2px; padding-right: 2px; -moz-appearance: textfield; }
+    .ft-lepteto input::-webkit-outer-spin-button, .ft-lepteto input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .ft-idoszak { margin: -4px 0 0; font-size: .85rem; }
     .munka-urlap .check input[type="checkbox"] { width: auto; flex: none; }
     .ketoszlop { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .anyag-sorok { display: grid; gap: 8px; margin: 4px 0 8px; }
@@ -1648,6 +1659,13 @@
     .bc-fej { display: inline-flex; align-items: center; gap: 8px; margin-bottom: auto; font-size: .92rem; font-weight: 600; color: var(--text); }
     .bc-fej .ikon { width: 20px; height: 20px; margin: 0; stroke: currentColor; fill: none; color: var(--muted); }
     .bc-cel { align-items: stretch; }
+    .kz-profit { color: #059669; }
+    .kz-profit.negativ { color: #DC2626; }
+    /* E havi profit és bevétel csempe */
+    .bc-profit .bc-szam.plusz { color: #059669; }
+    .bc-profit .bc-szam.minusz { color: #DC2626; }
+    .bc-bev { margin-top: 4px; font-size: .8rem; color: var(--muted); }
+    .bc-bev b { color: var(--text); font-weight: 700; }
     .bc-iv-doboz { position: relative; display: block; width: 100%; max-width: 150px; margin: 8px auto 0; }
     .bc-iv { display: block; width: 100%; height: auto; }
     .bc-iv-palya { stroke: var(--elem-hover); }
@@ -1655,7 +1673,7 @@
     .bc-iv-szoveg { position: absolute; left: 0; right: 0; bottom: 0; display: grid; justify-items: center; line-height: 1.1; }
     .bc-iv-szoveg b { font-size: 1.15rem; font-weight: 800; }
     .bc-iv-szoveg small { font-size: .72rem; color: var(--muted); }
-    .bc-fuggo .bc-szam { margin: 0; font-size: 1.75rem; font-weight: 800; }
+    .bc-fuggo .bc-szam, .bc-profit .bc-szam { margin: 0; font-size: 1.75rem; font-weight: 800; }
     @media screen {
       .uveg body { background: radial-gradient(120% 55% at 50% -5%, #1C2A45 0%, rgba(28,42,69,0) 60%), linear-gradient(180deg, #0B1222 0%, #060A14 100%) fixed #080D1A; }
       .uveg .kartya, .uveg .bento-csempe, .uveg .bento-hero, .uveg .ajanlat-kartya { background-color: rgba(30,41,66,.42); border-color: rgba(255,255,255,.12); border-top-color: rgba(255,255,255,.24);
@@ -1678,6 +1696,10 @@
       .uveg .bc-naptar { background-color: rgba(30,41,66,.42); border-color: rgba(255,255,255,.12); }
       .uveg .bc-naptar .bc-ikon { color: #E2E8F0; background: rgba(255,255,255,.08); }
       .uveg .bc-iv-palya { stroke: rgba(255,255,255,.1); }
+      .uveg .kz-profit { color: #34D399; }
+      .uveg .kz-profit.negativ { color: #F87171; }
+      .uveg .bc-profit .bc-szam.plusz { color: #34D399; text-shadow: 0 0 14px rgba(52,211,153,.35); }
+      .uveg .bc-profit .bc-szam.minusz { color: #F87171; }
       .uveg .bc-iv-ertek { filter: drop-shadow(0 0 4px rgba(147,197,253,.6)); }
       .uveg .also-menu { background: rgba(20,28,46,.7); border: 1px solid rgba(255,255,255,.12); }
       .uveg .also-menu button { color: #64748B; }
@@ -3087,6 +3109,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=54ef8566a8"></script>
+<script type="module" src="dist/app.js?v=5a4e5af9ff"></script>
 </body>
 </html>
