@@ -210,6 +210,10 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Kis naptár a Kezdőlapon
+
+A Kezdőlap „Következő munka” kártyájának jobb oldalán kis naptár látszik a mostani héttől 5 hétre. A következő munka napjai kiemelve, a többi kivitelezés halványabban, a más bejegyzés (feladat, felmérés, Google-esemény) pöttyel. A mai nap keretes. Koppintva a Naptár fül nyílik. 340 px-nél keskenyebb kijelzőn rejtve.
+
 ## Anyagcsomagok (csak anyag, munkadíj nélkül)
 
 A Projekt lépésben külön **Anyagcsomagok** csempe van. Az „Új anyagcsomag” gombbal névvel és anyaglistával (egy csomagra számolva) veszel fel csomagot, például fürdőszobai apróanyagot. A csempén megadott darabszámmal szorozva csak az anyaglistába kerül. Munkadíj-sor nem lesz belőle, a munkadíjat és a végösszeget nem növeli. Minden ajánlatnál használható. Tárolás: saját tétel `szakasz: 'anyagcsomag'`, `egysegar: 0` értékkel.

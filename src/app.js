@@ -6694,6 +6694,34 @@ const BH_IKON = {
   cel: '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l7-7M16 5h3v3"/></svg>',
   fuggo: '<svg class="ikon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h6l5 5v2"/><path d="M13 3v5h5"/><circle cx="17" cy="17" r="4"/><path d="M17 15v2l1.4 1"/></svg>',
 };
+// A Hero jobb oldalán kis naptár: a mostani héttől 5 hét. A következő munka napjai kiemelve,
+// a többi kivitelezés halványabban, más bejegyzésnél pötty. Koppintva a Naptár fül.
+function heroMiniNaptar(ma, k) {
+  const k2 = (n) => String(n).padStart(2, '0');
+  const iso = (d) => `${d.getFullYear()}-${k2(d.getMonth() + 1)}-${k2(d.getDate())}`;
+  const elso = new Date(`${ma}T12:00:00`);
+  elso.setDate(elso.getDate() - ((elso.getDay() + 6) % 7));
+  const napok = Array.from({ length: 35 }, (_, i) => new Date(elso.getFullYear(), elso.getMonth(), elso.getDate() + i, 12));
+  const google = csakMunka() ? [] : [...googleHonapok.values()].flatMap((x) => x.esemenyek);
+  const esemenyek = osszefesul([...ajanlatNaptarEsemenyek(allapot.ajanlatok), ...feladatNaptarEsemenyek(feladatok())], google);
+  const naponta = new Map(napokraBontas(esemenyek, iso(napok[0]), 35).map((n) => [n.nap, n.esemenyek]));
+  const munka = (e) => (e.forras === 'ajanlat' && e.tipus === 'kivitelezes') || (e.forras === 'feladat' && e.feladatTipus === 'kivitelezes');
+  const hoRovid = (d) => new Intl.DateTimeFormat('hu-HU', { month: 'short' }).format(d).replace(/\.$/, '');
+  const fej = hoRovid(napok[0]) === hoRovid(napok[34]) ? hoRovid(napok[0]) : `${hoRovid(napok[0])} – ${hoRovid(napok[34])}`;
+  let kovDb = 0;
+  const cellak = napok.map((d) => {
+    const n = iso(d);
+    const ezen = naponta.get(n) ?? [];
+    const kov = k && ezen.some((e) => munka(e) && e.arajanlatId === k.id);
+    if (kov) kovDb += 1;
+    const o = [n < ma && 'mult', n === ma && 'ma', kov ? 'kov' : ezen.some(munka) ? 'munka' : ezen.length && 'esemeny', d.getDate() === 1 && 'ho1'].filter(Boolean).join(' ');
+    return `<span${o ? ` class="${o}"` : ''}>${d.getDate()}</span>`;
+  }).join('');
+  return `<button type="button" class="bh-mini" data-kezdo-ugras="naptar" aria-label="Naptár: a következő 5 hét${kovDb ? `, a következő munka ${kovDb} napja kiemelve` : ''} – koppintva a Naptár fül">
+      <span class="bhm-fej">${escape(fej)}</span>
+      <span class="bhm-racs" aria-hidden="true">${['H', 'K', 'Sz', 'Cs', 'P', 'Sz', 'V'].map((x) => `<i>${x}</i>`).join('')}${cellak}</span></button>`;
+}
+
 function kezdoBento(ma) {
   const hol = $('kezdo-bento');
   if (!hol) return;
@@ -6710,7 +6738,8 @@ function kezdoBento(ma) {
   const u = k ? ugyfelAdatai(k.id) : {};
   const tel = String(u.telefon ?? '').replace(/[^\d+]/g, '');
   const celCim = k ? (u.munkaHelye || k.cim || u.cim || '').trim() : '';
-  const hero = k ? `<section class="bento-hero" aria-label="Következő munka">
+  const mini = heroMiniNaptar(ma, k);
+  const hero = k ? `<section class="bento-hero van-mini" aria-label="Következő munka">${mini}
       <button type="button" class="bh-fo" data-teendo-nyit="${k.id}">
         <span class="bh-cimke">${BH_IKON.ora}<span>Következő · ${escape(when)}${k.napok > 1 ? ` · ${k.napok} nap` : ''}</span></span>
         <b class="bh-nev">${escape(ajanlatCimke(k))}</b>
@@ -6720,7 +6749,7 @@ function kezdoBento(ma) {
         ${tel ? `<a class="bh-gyors" href="tel:${escape(tel)}" aria-label="Hívás: ${escape(k.ugyfel || '')}">${ikon('telefon')}<span>Hívás</span></a>` : ''}
       </div>
     </section>`
-    : `<section class="bento-hero ures" aria-label="Következő munka">
+    : `<section class="bento-hero ures van-mini" aria-label="Következő munka">${mini}
         <div class="bh-fo"><span class="bh-cimke">${BH_IKON.ora}<span>Következő munka</span></span>
         <b class="bh-nev">Nincs ütemezett munka</b><span class="bh-cim"><span>Az elfogadott ajánlatnál add meg a kezdés napját.</span></span></div></section>`;
   // 2. sor: Új ajánlat · Naptár
