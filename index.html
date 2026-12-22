@@ -2498,6 +2498,14 @@
         <div class="actions"><button type="button" class="kicsi button" id="uj-munka" data-ikon="plusz">Új munka</button></div>
       </section>
 
+      <!-- Anyagcsomagok: csak anyaglista, munkadíj nélkül (saját tételek, szakasz: 'anyagcsomag') -->
+      <section class="kartya szakasz" data-szakasz="anyagcsomag">
+        <h2 data-ikon="doboz">Anyagcsomagok</h2>
+        <div class="mezolista osszecsukhato" id="anyagcsomag-lista" data-cim="Anyagcsomagok"></div>
+        <button type="button" class="tobb-gomb" data-lista="anyagcsomag-lista" aria-controls="anyagcsomag-lista"></button>
+        <div class="actions"><button type="button" class="kicsi button" data-uj-tetel="anyagcsomag" data-ikon="plusz">Új anyagcsomag</button></div>
+      </section>
+
       <section class="kartya szakasz" data-szakasz="altalanos">
         <h2 data-ikon="cimke">Általános díjak és kiszállás</h2>
         <div class="mezolista osszecsukhato" id="altalanos-lista" data-cim="Általános díjak"></div>
@@ -3117,6 +3125,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=68b8d34eb2"></script>
+<script type="module" src="dist/app.js?v=eb44a2e86e"></script>
 </body>
 </html>

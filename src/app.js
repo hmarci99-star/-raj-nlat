@@ -716,7 +716,7 @@ function listaAllitas(id, csukva) {
 }
 
 function listakCsukasa() {
-  for (const id of ['kiallasok', 'viz-lista', 'futes-lista', 'gerinc-lista', 'szerelvenyek', 'egyeb', 'altalanos-lista', 'b2b-lista']) listaAllitas(id, true);
+  for (const id of ['kiallasok', 'viz-lista', 'futes-lista', 'gerinc-lista', 'szerelvenyek', 'egyeb', 'altalanos-lista', 'b2b-lista', 'anyagcsomag-lista']) listaAllitas(id, true);
 }
 
 // ---- Egyéb (saját) munkák ----
@@ -757,7 +757,11 @@ const SAJAT_SZAKASZOK = {
   futes: { lista: 'futes-lista', uj: 'Új fűtési tétel', szerk: 'Fűtési tétel szerkesztése', pelda: 'Pl. Termosztát bekötése', ikon: 'radiator' },
   szerelvenyek: { lista: 'szerelvenyek', uj: 'Új szerelvény', szerk: 'Szerelvény szerkesztése', pelda: 'Pl. Bidé csaptelep', ikon: 'csavarkulcs' },
   gerinc: { lista: 'gerinc-lista', uj: 'Új tétel', szerk: 'Tétel szerkesztése', pelda: 'Pl. Vízóraakna bekötés', ikon: 'cso' },
+  // csak anyaglista, munkadíj nélkül: a darabszám csak az anyaglistát szorozza, az ajánlaton nem lesz belőle munkadíj-sor
+  anyagcsomag: { lista: 'anyagcsomag-lista', uj: 'Új anyagcsomag', szerk: 'Anyagcsomag szerkesztése', pelda: 'Pl. Fürdőszoba apróanyag', ikon: 'doboz', csakAnyag: true },
 };
+// Anyagcsomag-e a saját tétel (kód szerint): ezek nem kerülnek a munkadíjba.
+const anyagcsomagKod = (kod) => SAJAT_SZAKASZOK[munkaSzakasz(allapot.sajatMunkak.find((m) => m.kod === kod))]?.csakAnyag === true;
 const munkaSzakasz = (m) => (SAJAT_SZAKASZOK[m?.szakasz] ? m.szakasz : 'egyeb');
 
 // A saját tételek sorai a kártyájuk végén (a beépített sorok után). ertekek: a megtartandó mennyiségek.
@@ -768,12 +772,13 @@ function egyebFelepit(ertekek = olvas().egyeb) {
     const voltCsukva = lista.classList.contains('csukva');
     lista.querySelectorAll(':scope > label[data-munka], :scope > .egyeb-ures').forEach((el) => el.remove());
     const sorok = allapot.sajatMunkak.filter((m) => munkaSzakasz(m) === szakasz).map((m) => `
-    <label data-munka="${m.kod}"><span>${escape(m.tetel)}<small class="munka-ar">${ft.format(Number(m.egysegar) || 0)} Ft / ${escape(m.egyseg)}${
-      m.anyag?.length ? ` · ${m.anyag.length} anyag` : ''}</small></span>
+    <label data-munka="${m.kod}"><span>${escape(m.tetel)}<small class="munka-ar">${sz.csakAnyag ? `csak anyag · ${m.anyag?.length ?? 0} tétel`
+      : `${ft.format(Number(m.egysegar) || 0)} Ft / ${escape(m.egyseg)}${m.anyag?.length ? ` · ${m.anyag.length} anyag` : ''}`}</small></span>
       <input type="number" min="0" step="any" name="egyeb.${m.kod}" value="${Number(ertekek?.[m.kod]) > 0 ? ertekek[m.kod] : ''}">
     </label>`).join('');
     if (sorok) lista.insertAdjacentHTML('beforeend', sorok);
     else if (szakasz === 'egyeb') lista.insertAdjacentHTML('beforeend', '<p class="muted egyeb-ures" style="margin:4px 0 0">Itt veheted fel a táblázatban nem szereplő munkákat (pl. hőcserélő csere) saját egységárral. Minden ajánlatnál használhatók.</p>');
+    else if (sz.csakAnyag) lista.insertAdjacentHTML('beforeend', '<p class="muted egyeb-ures" style="margin:4px 0 0">Csak anyagot tartalmazó csomagok (pl. fürdőszoba apróanyag, radiátor-bekötő szett): a darabszámmal szorozva az anyaglistába kerülnek, munkadíj nélkül. Minden ajánlatnál használhatók.</p>');
     listaAllitas(sz.lista, voltCsukva);
   }
   leptetok();
@@ -1117,16 +1122,19 @@ function modositottJeloles() {
 }
 
 // Saját (új) kiállás felvétele vagy szerkesztése: név és anyagcsomag (egy kiállásra).
-function sajatKiallasSzerkeszto(kod = null) {
+// minta: duplikáláskor az előtöltött { nev, ar, csomag }.
+function sajatKiallasSzerkeszto(kod = null, minta = null) {
   const k = allapot.sajatKiallasok.find((x) => x.kod === kod);
   const regiNev = k?.nev ?? '';
   szerkesztoAblak({
-    cim: k ? 'Kiállás szerkesztése' : 'Új kiállás',
-    leiras: 'Utána ugyanúgy használható, mint a többi kiállás; minden kiállás után vízszerelés alapszerelés jár.',
+    cim: k ? 'Kiállás szerkesztése' : minta ? 'Kiállás duplikálása' : 'Új kiállás',
+    leiras: minta ? 'Új, külön kiállás lesz a másolt munkadíjjal és anyagcsomaggal – nevezd át, és módosítsd, amit kell. Az eredeti nem változik.'
+      : 'Utána ugyanúgy használható, mint a többi kiállás; minden kiállás után vízszerelés alapszerelés jár.',
     torzs: `
-      <label class="mezo"><span>Megnevezés</span><input name="nev" required placeholder="Pl. Bidé, Piszoár, Mosogatógép" value="${escape(regiNev)}"></label>
-      ${kiallasArMezo(kod)}
-      <div class="mezo"><span>Anyagcsomag – egy kiállásra számolva</span>${anyagSzerkesztoHtml(k ? allapot.konyvtar.get(regiNev) ?? [] : [])}</div>`,
+      <label class="mezo"><span>Megnevezés</span><input name="nev" required placeholder="Pl. Bidé, Piszoár, Mosogatógép" value="${escape(regiNev || minta?.nev || '')}"></label>
+      ${kiallasArMezo(kod, minta?.ar ?? null)}
+      <div class="mezo"><span>Anyagcsomag – egy kiállásra számolva</span>${anyagSzerkesztoHtml(k ? allapot.konyvtar.get(regiNev) ?? [] : minta?.csomag ?? [])}</div>
+      ${k ? KIALLAS_DUPLA_GOMB : ''}`,
     mentes: (urlap) => {
       const nev = urlap.elements.nev.value.trim().replace(/\s+/g, ' ');
       if (!nev) return false;
@@ -1201,8 +1209,23 @@ const alapszerelesAr = () => {
   return Number.isFinite(Number(f?.egysegar)) && f?.egysegar !== '' && f ? Number(f.egysegar) : allapot.tabla.get('viz_alapszereles')?.egysegar ?? 0;
 };
 const kiallasAr = (kod) => allapot.kiallasArak[kod] ?? alapszerelesAr();
-const kiallasArMezo = (kod) => `<label class="mezo"><span>Munkadíj (Ft / kiállás) – alapból ${ft.format(alapszerelesAr())} Ft</span>
-  <input name="ar" type="number" min="0" step="any" inputmode="numeric" required value="${kod ? kiallasAr(kod) : alapszerelesAr()}"></label>`;
+const kiallasArMezo = (kod, ertek = null) => `<label class="mezo"><span>Munkadíj (Ft / kiállás) – alapból ${ft.format(alapszerelesAr())} Ft</span>
+  <input name="ar" type="number" min="0" step="any" inputmode="numeric" required value="${ertek ?? (kod ? kiallasAr(kod) : alapszerelesAr())}"></label>`;
+// Duplikálás: az ablakban éppen látható név, munkadíj és anyagcsomag egy új saját kiállásba („… (másolat)”); az eredeti nem változik.
+const KIALLAS_DUPLA_GOMB = '<button type="button" class="button ks-duplikal">Duplikálás</button>';
+document.addEventListener('click', (ev) => {
+  const g = ev.target.closest('.parbeszed .ks-duplikal');
+  if (!g) return;
+  const urlap = g.closest('form');
+  const alap = urlap.elements.nev.value.trim().replace(/\s+/g, ' ') || 'Kiállás';
+  const foglalt = (n) => osszesKiallas().some((t) => t.nev.toLowerCase() === n.toLowerCase() || kiallasCimke(t.nev).toLowerCase() === n.toLowerCase());
+  let nev = `${alap} (másolat)`;
+  for (let i = 2; foglalt(nev); i++) nev = `${alap} (másolat ${i})`;
+  const ar = Number(urlap.elements.ar?.value);
+  const minta = { nev, ar: ar >= 0 ? ar : null, csomag: anyagSorokOlvasasa(urlap) };
+  urlap.querySelector('.mu-megse')?.click(); // az eredeti ablak mentés nélkül bezárul
+  sajatKiallasSzerkeszto(null, minta);
+});
 function kiallasArMentese(urlap, kod) {
   const ar = Number(urlap.elements.ar.value);
   if (!(ar >= 0) || ar === alapszerelesAr()) delete allapot.kiallasArak[kod];
@@ -1227,6 +1250,7 @@ function kiallasSzerkeszto(nev) {
     <div class="mezo"><span>Anyagcsomag – egy kiállásra számolva</span>${anyagSzerkesztoHtml(sorok)}</div>
     <div class="parbeszed-gombok">
       <button type="submit">Mentés</button>
+      ${KIALLAS_DUPLA_GOMB}
       ${felulirt ? '<button type="button" class="button ks-alap">Eredeti visszaállítása</button>' : ''}
       <button type="button" class="veszelyes ks-elrejt">Törlés a listából</button>
       <button type="button" class="button mu-megse">Mégse</button>
@@ -1306,21 +1330,24 @@ function kiallasSzerkeszto(nev) {
 function munkaSzerkeszto(kod = null, ujSzakasz = 'egyeb') {
   const m = allapot.sajatMunkak.find((x) => x.kod === kod) ?? { tetel: '', egyseg: 'db', egysegar: '', megjegyzes: '', anyag: [], szakasz: ujSzakasz };
   const sz = SAJAT_SZAKASZOK[munkaSzakasz(m)];
+  const csak = sz.csakAnyag === true;
   const hatter = document.createElement('div');
   hatter.className = 'parbeszed-hatter';
   hatter.innerHTML = `<form class="parbeszed munka-urlap" role="dialog" aria-modal="true" aria-labelledby="mu-cim">
     <h2 id="mu-cim">${kod ? sz.szerk : sz.uj}</h2>
+    ${csak ? '<p class="muted" style="margin:0">Csak anyaglista, munkadíj nélkül: a Projektben megadott darabszámmal szorozva kerül az anyaglistába.</p>' : ''}
     <label class="mezo"><span>Megnevezés</span><input name="tetel" required placeholder="${escape(sz.pelda)}" value="${escape(m.tetel)}"></label>
-    <div class="ketoszlop">
+    ${csak ? `<input type="hidden" name="egysegar" value="0"><input type="hidden" name="egyseg" value="db"><input type="hidden" name="megjegyzes" value="">
+    <div class="mezo"><span>Anyaglista – egy csomagra számolva</span>${anyagSzerkesztoHtml(m.anyag ?? [])}</div>` : `<div class="ketoszlop">
       <label class="mezo"><span>Egységár (Ft)</span><input name="egysegar" type="number" min="0" step="any" required inputmode="numeric" value="${m.egysegar}"></label>
       <label class="mezo"><span>Egység</span><select name="egyseg">${MUNKA_EGYSEGEK.map((e) => `<option${e === m.egyseg ? ' selected' : ''}>${e}</option>`).join('')}</select></label>
     </div>
     <label class="mezo"><span>Megjegyzés az ajánlaton (nem kötelező)</span><input name="megjegyzes" placeholder="Pl. a régi hőcserélő elszállításával" value="${escape(m.megjegyzes ?? '')}"></label>
     <div class="mezo"><span>Anyag ehhez a munkához (nem kötelező) – egy munkára számolva</span>${anyagSzerkesztoHtml(m.anyag ?? [])}
-    </div>
+    </div>`}
     <div class="parbeszed-gombok">
       <button type="submit">Mentés</button>
-      ${kod ? '<button type="button" class="veszelyes mu-torles">Munka törlése</button>' : ''}
+      ${kod ? `<button type="button" class="veszelyes mu-torles">${csak ? 'Anyagcsomag törlése' : 'Munka törlése'}</button>` : ''}
       <button type="button" class="button mu-megse">Mégse</button>
     </div>
   </form>`;
@@ -1334,8 +1361,9 @@ function munkaSzerkeszto(kod = null, ujSzakasz = 'egyeb') {
     if (ev.target.closest('.mu-torles')) {
       hatter.hidden = true;
       const v = await kerdes({
-        cim: 'Munka törlése',
-        szoveg: `Törlöd a(z) „${m.tetel}” munkát? A már elmentett ajánlatokban a mentett összegük megmarad.`,
+        cim: csak ? 'Anyagcsomag törlése' : 'Munka törlése',
+        szoveg: csak ? `Törlöd a(z) „${m.tetel}” anyagcsomagot? A már elmentett ajánlatok anyaglistája megmarad.`
+          : `Törlöd a(z) „${m.tetel}” munkát? A már elmentett ajánlatokban a mentett összegük megmarad.`,
         gombok: [{ felirat: 'Törlés', ertek: 'torles', stilus: 'veszelyes' }, { felirat: 'Vissza', ertek: 'vissza', stilus: 'masodlagos' }],
       });
       if (v !== 'torles') { hatter.hidden = false; return; }
@@ -8148,6 +8176,7 @@ function tetelMezo(nev) {
 function tetelAr(nev) {
   const [cs, kod] = nev.split('.');
   if (cs === 'kiallasok') return { ar: kiallasAr(kod), egyseg: 'kiállás' };
+  if (cs === 'egyeb' && anyagcsomagKod(kod)) return null; // anyagcsomag: nincs munkadíja
   if (nev === 'hotermelo') { const t = munkadijTabla().get(HOTERMELOK[form.elements.hotermelo.value]); return t ? { ar: t.egysegar, egyseg: t.egyseg } : null; }
   const t = munkadijTabla().get(['extra', 'szerelvenyek', 'egyeb'].includes(cs) ? kod : MEZO_KOD[nev]);
   return t ? { ar: t.egysegar, egyseg: t.egyseg } : null;
@@ -8548,7 +8577,9 @@ function frissit() {
   b2bFelulet();
   try {
     // lakossági ajánlatnál a B2B tételek nem számítanak (a beírt mennyiség megmarad, ha visszaváltasz)
-    const szamolt = b2bMod() ? p : { ...p, extra: Object.fromEntries(Object.entries(p.extra ?? {}).filter(([kod]) => allapot.tabla.get(kod)?.kategoria !== 'b2b')) };
+    const szamolt0 = b2bMod() ? p : { ...p, extra: Object.fromEntries(Object.entries(p.extra ?? {}).filter(([kod]) => allapot.tabla.get(kod)?.kategoria !== 'b2b')) };
+    // az anyagcsomagok csak az anyaglistába számítanak, a munkadíjba nem
+    const szamolt = { ...szamolt0, egyeb: Object.fromEntries(Object.entries(szamolt0.egyeb ?? {}).filter(([kod]) => !anyagcsomagKod(kod))) };
     allapot.munkadij = szamolMunkadij(szamolt, munkadijTabla());
     // egész forint tételszinten (pl. tört egységárú saját tételnél se csússzon a végösszeg)
     for (const sor of allapot.munkadij.sorok) sor.osszeg = egeszFt(sor.osszeg);
@@ -8709,7 +8740,7 @@ async function inditBelso() {
   for (const b of document.querySelectorAll('[data-uj-tetel]')) b.addEventListener('click', () => munkaSzerkeszto(null, b.dataset.ujTetel));
   cimkekFrissitese();
   // Fűtés, szerelvények, gerinc és külső szerelés: a ceruzára, a névre vagy az ikonra koppintva.
-  for (const id of ['viz-lista', 'futes-lista', 'szerelvenyek', 'gerinc-lista', 'altalanos-lista', 'b2b-lista']) {
+  for (const id of ['viz-lista', 'futes-lista', 'szerelvenyek', 'gerinc-lista', 'altalanos-lista', 'b2b-lista', 'anyagcsomag-lista']) {
     $(id).addEventListener('click', async (ev) => {
       const cel = ev.target.closest('.mezo-nev, .mezo-ikon');
       if (!cel) return;

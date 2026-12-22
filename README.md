@@ -210,6 +210,14 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Anyagcsomagok (csak anyag, munkadíj nélkül)
+
+A Projekt lépésben külön **Anyagcsomagok** csempe van. Az „Új anyagcsomag” gombbal névvel és anyaglistával (egy csomagra számolva) veszel fel csomagot, például fürdőszobai apróanyagot. A csempén megadott darabszámmal szorozva csak az anyaglistába kerül. Munkadíj-sor nem lesz belőle, a munkadíjat és a végösszeget nem növeli. Minden ajánlatnál használható. Tárolás: saját tétel `szakasz: 'anyagcsomag'`, `egysegar: 0` értékkel.
+
+## Kiállás duplikálása
+
+A kiállás szerkesztőjében (a kiállás nevére koppintva – beépített és saját kiállásnál is) a **Duplikálás** gomb új, külön saját kiállást nyit „… (másolat)” névvel, az ablakban éppen látható munkadíjjal és anyagcsomaggal; átnevezed, módosítod, és Mentés. Az eredeti kiállás nem változik (a duplikáláskor az eredeti ablakban el nem mentett módosítás csak a másolatba kerül).
+
 ## Projekt csoportok átnevezése
 
 A Projekt lépés részletes tétellistájában a fő csoportok (Vízszerelési kiállások, Fűtés, Szerelvények, Gerinc és külső szerelés, Egyéb munkák, Általános díjak…) neve átírható: a nyitott csempe címe mellett a **ceruzára** koppintva (Mentés, illetve „Eredeti visszaállítása”). Az új név minden ajánlatnál így látszik (`arajanlat.szakasz-nevek`: `{ szakasz kódja: név }`), és a biztonsági mentésbe is bekerül (`beallitasok.szakaszNevek`); az árakat és a tételeket nem érinti.
