@@ -186,6 +186,8 @@
     .adatlap-tars span small { opacity: .7; font-size: .78em; margin-left: 4px; }
     .adatlap-tars b { color: #a78bfa; }
     html:not(.uveg) .adatlap-tars b { color: #7c3aed; }
+    .adatlap-kozos span small { opacity: .7; font-size: .78em; margin-left: 4px; }
+    .adatlap-kozos b { color: var(--muted); font-weight: 600; }
     .tabla-gorgeto { overflow-x: auto; }
     .bolt-tabla td.legolcsobb { color: var(--ok); font-weight: 700; background: var(--ok-bg); }
     .bolt-tabla th, .bolt-tabla td { white-space: nowrap; }
@@ -2286,6 +2288,11 @@
     .pa-resz { flex-basis: 0; min-width: 8px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 12px; border-radius: 12px; color: #fff; overflow: hidden; white-space: nowrap; }
     .pa-resz.zold { background: linear-gradient(135deg, #059669, #34D399); box-shadow: 0 6px 18px rgba(16,185,129,.25); }
     .pa-resz.kek { background: linear-gradient(135deg, #0284C7, #38BDF8); box-shadow: 0 6px 18px rgba(56,189,248,.25); }
+    /* a társ része (pl. Szima) mindenhol lila: Elosztás sáv, csempék alja, havi bontás, adatlap */
+    .pa-resz.lila { background: linear-gradient(135deg, #7C3AED, #A78BFA); box-shadow: 0 6px 18px rgba(167,139,250,.28); }
+    .pa-pont.lila { background: #A78BFA; }
+    .pa-tars-al, .tars-szin { color: #a78bfa; font-weight: 600; }
+    html:not(.uveg) .pa-tars-al, html:not(.uveg) .tars-szin { color: #7c3aed; }
     .pa-resz b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; } .pa-resz small { font-size: .74rem; opacity: .82; overflow: hidden; text-overflow: ellipsis; }
     .pa-jelmagyarazat { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: .8rem; color: var(--muted); }
     .pa-pont { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
@@ -3184,6 +3191,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=1a57271a58"></script>
+<script type="module" src="dist/app.js?v=bca3d53ec8"></script>
 </body>
 </html>

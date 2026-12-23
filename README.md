@@ -210,13 +210,16 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
-## A társ része az ügyfél-adatlapon
+## A társ része és a neked maradó profit
 
-Ha be van állítva a társ (Beállítások → Társ / profitmegosztás), az ügyfél-adatlap Ajánlat kártyáján a Profit alatt két sor jelenik meg:
-- **„<Társ> része · 40% munkadíj”** lila színnel, az ajánlatnál megadott „társ része (%)” szerint, ha az üres, az alapbeállítás szerint;
-- **„Neked marad”**: a profit a társ része nélkül.
+Ha be van állítva a társ (Beállítások → Társ / profitmegosztás), a profit mindenhol a **társ kifizetése után neked maradó rész** (`sajatProfit(r)`; a „Szima” profilnézetben a társ része):
+- **Ajánlatok:** a kártyák profitja, a csoportfejek („3 db · profit …”), a Közelgő idővonal és a Lépni kell kártyák.
+- **Ügyfél-adatlap:** a Profit és a Profit / munkanap sor a saját részed. Alatta a **„<Társ> része · 40% munkadíj”** lila színnel (az ajánlatnál megadott %, üresen az alapbeállítás), majd halványan a **„Közös profit (a kifizetés előtt)”**.
+- **Kezdőlap:** a „várható még” részletezése.
 
-Utókalkuláció után a valós számokból számol (`profitOsztas(valosOsszeg(r), …)`, ugyanúgy, mint a Pénz nézet).
+A **Pénz** nézetben a társ része lila: az Elosztás sávban és jelmagyarázatban, a Zsebben és a Várható csempe alján („Szima: 54e Ft”), és a Havi bontásban.
+
+Utókalkuláció után minden a valós számokból számol (`profitOsztas(valosOsszeg(r), …)`).
 
 ## Ajánlat küldése e-mailben (tagolt levél)
 
