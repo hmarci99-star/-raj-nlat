@@ -210,6 +210,22 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Ajánlat küldése e-mailben (tagolt levél)
+
+A „PDF és küldés” után a **Most küldd el az ügyfélnek** ablak:
+- **E-mail (PDF csatolva):** a PDF szöveg nélkül nyílik meg a levelezőben (pl. Gmail). A tagolt levélszöveg a vágólapra kerül, ezt a levél szövegébe hosszan nyomva → Beillesztés teszed be. Így nem olvad egy bekezdésbe: a Gmail app a megosztott szöveg sortöréseit eldobja, a beillesztettét nem.
+- **Viber, Messenger, más:** a PDF a levél szövegével együtt megy.
+- **E-mail PDF nélkül:** `mailto:` link, kitöltött címzettel, tárggyal és szöveggel.
+
+A levél (`ugyfelLevel()`) tagolt:
+- megszólítás;
+- köszönet, és hogy mellékelten küldöd az ajánlatot (a helyszínnel);
+- „Az ajánlat főbb adatai:” felsorolással (• Munkadíj, • Anyagköltség, • Fizetendő végösszeg), alatta az ÁFA-mentesség;
+- érvényesség és a következő lépés („Elfogadás esetén elegendő erre a levélre válaszolnia…”);
+- aláírás külön sorokban (név, titulus, „Tel.:”, „E-mail:”).
+
+A felsorolásjelek miatt egy bekezdésbe olvasztva is olvasható marad.
+
 ## Az ajánlat formája az előnézet végén
 
 Az Ajánlat lépésben az ügyfélajánlat előnézete alatt az **Az ajánlat formája** kapcsolóval egy koppintással vált a két forma között:

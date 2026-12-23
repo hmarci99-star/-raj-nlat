@@ -42,6 +42,7 @@ test('csak munkadíj PDF: nincs anyag szakasz, a Feltételek között jelzi, a v
 
 test('csak munkadíj levél: kiírja, hogy az anyagot a megrendelő biztosítja', () => {
   const l = ugyfelLevel(ajanlat(munkadij, anyagSorok, arak, { csakMunkadij: true }), adatok()).szoveg;
-  assert.match(l, /csak a munkadíjat tartalmazza \(az anyagot a megrendelő biztosítja\), a fizetendő végösszeg 90\s000 Ft\./);
-  assert.match(ugyfelLevel(ajanlat(munkadij, anyagSorok, arak), adatok()).szoveg, /az anyag 72\s000 Ft/);
+  assert.match(l, /• Munkadíj \(az anyagot a megrendelő biztosítja\): 90\s000 Ft/);
+  assert.doesNotMatch(l, /Anyagköltség/);
+  assert.match(ugyfelLevel(ajanlat(munkadij, anyagSorok, arak), adatok()).szoveg, /• Anyagköltség: 72\s000 Ft/);
 });

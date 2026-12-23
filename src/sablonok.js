@@ -685,24 +685,36 @@ export function ugyfelLevel(a, adatok) {
   const hely = u.munkaHelye || u.cim;
   const ervenyes = hozzaadNap(aj.datum, aj.ervenyesNap);
   const tegez = aj.megszolitas === 'tegezo';
-  // Teljes mondatokban, hogy akkor is jól olvasható legyen, ha a levelező (pl. a Gmail app megosztáskor)
-  // egy bekezdésbe olvasztja a sorokat; az aláírás egy sorban.
-  const osszegMondat = a.csakMunkadij
-    ? `Az ajánlat csak a munkadíjat tartalmazza (az anyagot a megrendelő biztosítja), a fizetendő végösszeg ${f(a.vegosszeg)}.`
+  // Tagolt levél: megszólítás, rövid bevezető, a fő számok felsorolva, érvényesség és a következő lépés, aláírás.
+  // Felsorolásjellel, hogy akkor is olvasható maradjon, ha egy levelező egy bekezdésbe olvasztja.
+  const pontok = a.csakMunkadij
+    ? [`Munkadíj (az anyagot a megrendelő biztosítja): ${f(a.vegosszeg)}`]
     : a.anyagBolti > 0
-    ? `A munkadíj ${f(a.munkadij.osszesen)}, az anyag ${f(a.anyagBolti)}, így a fizetendő végösszeg ${f(a.vegosszeg)}.`
-    : `A fizetendő végösszeg ${f(a.vegosszeg)}.`;
+    ? [`Munkadíj: ${f(a.munkadij.osszesen)}`, `Anyagköltség: ${f(a.anyagBolti)}`, `Fizetendő végösszeg: ${f(a.vegosszeg)}`]
+    : [`Fizetendő végösszeg: ${f(a.vegosszeg)}`];
+  const alairas = [
+    v.nev, v.titulus,
+    v.telefon && `Tel.: ${v.telefon}`,
+    v.email && `E-mail: ${v.email}`,
+  ].filter(Boolean);
   const sorok = [
     megszolitas(u.nev, aj.megszolitas),
     '',
-    `Köszönöm a megkeresést, mellékelten küldöm az árajánlatot${hely ? ` (${hely})` : ''}.`,
+    tegez
+      ? `Köszönöm a megkeresést! Mellékelten küldöm az árajánlatot${hely ? ` (${hely})` : ''}.`
+      : `Köszönöm megkeresését! Mellékelten küldöm az árajánlatot${hely ? ` (${hely})` : ''}.`,
     '',
-    `${osszegMondat} Alanyi adómentes vagyok, az árak ÁFA-t nem tartalmaznak.${ervenyes ? ` Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.` : ''}`,
+    'Az ajánlat főbb adatai:',
+    ...pontok.map((x) => `• ${x}`),
+    'Alanyi adómentes vállalkozóként az árak ÁFA-t nem tartalmaznak.',
     '',
+    ...(ervenyes ? [`Az ajánlat ${datumToldalekkal(ervenyes, 'ig')} érvényes.`] : []),
+    tegez ? 'Ha megfelel, elég erre a levélre válaszolnod, és egyeztetjük a kezdés időpontját.'
+      : 'Elfogadás esetén elegendő erre a levélre válaszolnia, és egyeztetjük a kezdés időpontját.',
     tegez ? 'Ha bármi kérdésed van, keress nyugodtan.' : 'Ha bármilyen kérdése van, keressen bizalommal.',
     '',
-    tegez ? 'Üdv,' : 'Üdvözlettel,',
-    ...[[v.nev, v.titulus].filter(Boolean).join(', '), [v.telefon, v.email].filter(Boolean).join(' · ')].filter(Boolean),
+    tegez ? 'Üdv,' : 'Üdvözlettel:',
+    ...alairas,
   ];
   return {
     cimzett: (u.email ?? '').trim(),

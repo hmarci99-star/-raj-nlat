@@ -5987,18 +5987,26 @@ async function ajanlatKeszKuldes(pdf) {
   const v = await kerdes({
     cim: 'Most küldd el az ügyfélnek',
     szoveg: `Az ajánlat el van mentve, az állapota „Ajánlat elküldve”. ${megoszthato
-      ? 'A „PDF küldése” gombbal a PDF csatolva megy a levelezőbe (vagy Viberre, Messengerre). A levél szövegét a vágólapra is kimásolom: ha a levelező (pl. a Gmail app) egy bekezdésbe olvasztja, töröld ki, és illeszd be a helyére (hosszan nyomva → Beillesztés) – így tagolt marad.'
+      ? `E-mail: a PDF csatolva nyílik meg a levelezőben (pl. Gmail), a tagolt levélszöveg pedig a vágólapra kerül – a levél szövegébe nyomj hosszan → Beillesztés${cimzett ? `. Címzett: ${cimzett}` : ''}. Viber, Messenger: a PDF a levél szövegével együtt megy.`
       : `A PDF ${fajl ? 'letöltve' : 'a nyomtatás menüből menthető'}; nyisd meg a levelet${cimzett ? ` (${cimzett})` : ''}, és csatold.`}`,
     gombok: [
-      ...(megoszthato ? [{ felirat: 'PDF küldése', ertek: 'megoszt', stilus: 'fo' }] : []),
-      { felirat: 'E-mail megnyitása', ertek: 'email', stilus: megoszthato ? 'masodlagos-gomb' : 'fo' },
+      ...(megoszthato ? [{ felirat: 'E-mail (PDF csatolva)', ertek: 'megoszt-email', stilus: 'fo' },
+        { felirat: 'Viber, Messenger, más', ertek: 'megoszt', stilus: 'masodlagos-gomb' }] : []),
+      { felirat: megoszthato ? 'E-mail PDF nélkül' : 'E-mail megnyitása', ertek: 'email', stilus: megoszthato ? 'masodlagos-gomb' : 'fo' },
       { felirat: 'Bezárás', ertek: 'mégse', stilus: 'masodlagos' },
     ],
   });
-  if (v === 'megoszt') {
+  if (v === 'megoszt-email') {
+    // A levelezők (pl. a Gmail app) a megosztott szöveg sortöréseit eldobják: a PDF szöveg nélkül megy,
+    // a tagolt levél a vágólapról illeszthető be (így nem kell a bekezdésbe olvasztott szöveget törölni).
     const level = ugyfelLevel(aktAjanlat(), olvasAdatok());
-    // A Gmail app a megosztott szöveg sortöréseit eldobja; a vágólapról beillesztve tagolt marad.
-    navigator.clipboard?.writeText(level.szoveg).catch(() => {});
+    let masolva = false;
+    try { await navigator.clipboard.writeText(level.szoveg); masolva = true; } catch { /* nincs vágólap-hozzáférés */ }
+    uzenetToast(masolva ? 'A levél szövege a vágólapon: a levél szövegébe nyomj hosszan → Beillesztés.' : 'A PDF csatolva megy; a levél szövegét az „E-mail PDF nélkül” gombbal is megnyithatod.');
+    try { await navigator.share({ files: [fajl], title: level.targy }); } catch { /* megszakítva */ }
+  } else if (v === 'megoszt') {
+    // üzenetküldőbe: a PDF a levél szövegével (ott a sortörés megmarad)
+    const level = ugyfelLevel(aktAjanlat(), olvasAdatok());
     try { await navigator.share({ files: [fajl], title: level.targy, text: level.szoveg }); } catch { /* megszakítva */ }
   } else if (v === 'email') {
     if (fajl && !megoszthato) pdfLetoltes(fajl);
