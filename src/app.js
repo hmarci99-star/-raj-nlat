@@ -9,6 +9,7 @@ import { ikon, MEZO_IKON } from './ikonok.js';
 import { csempekInit, csempekFrissit } from './elrendezes.js';
 import { hasonloNevek } from './nevek.js';
 import { AI_RENDSZER, AI_SEMA, aiUzenet, aiUtofeldolgozas } from './ai.js';
+import { aamHatarAlap, aamAllas, tarsElszamolas } from './elszamolas.js';
 import { bevetelOsszesites, teljesitesNapja, teljesult, profitOsztas, celAllas, varhatoTetelek, celAblak as celIdoablak } from './bevetel.js';
 import { teendok, munkaSablon, lezarandok, ajanlatKlon as ajanlatKlonozas } from './teendok.js';
 import { pdfKeszit, pdfLetoltes, pdfMegoszthato, elonezetDoboz, ELONEZET_SZELES } from './pdfgen.js';
@@ -51,6 +52,8 @@ const KOZOS_KULCS = 'arajanlat.kozos'; // { url, kod, szerep: 'en'|'tars' } – 
 const KOZOS_KONYV_KULCS = 'arajanlat.kozos-konyv'; // a legutóbb letöltött közös könyv (offline is látszódjon)
 const KOZOS_FEL_KULCS = 'arajanlat.kozos-feltoltve'; // a legutóbb feltöltött munkalista (csak változáskor töltünk fel)
 const TARS_KULCS = 'arajanlat.tars'; // { sajatNev, tarsNev, munkaSzazalek, anyagSzazalek }
+const TARS_KIFIZETES_KULCS = 'arajanlat.tars-kifizetesek'; // [{ id, datum, osszeg, ajanlatId?, megj? }] – amit a társnak kifizettél
+const AAM_KULCS = 'arajanlat.aam'; // { ki: true|false, hatar: '' | szám } – az alanyi adómentesség figyelése (üresen a törvényi határ)
 const PROFIL_KULCS = 'arajanlat.profil'; // 'kozos' | 'en' | 'tars' // kézi bevételtételek: [{ id, datum, nev, osszeg }]
 const REJTETT_KULCS = 'arajanlat.rejtett-tetelek';
 const SZERSZAM_KULCS = 'arajanlat.szerszamok'; // a korábban felvett szerszámok nevei (javaslatnak), a legutóbbi elöl
@@ -5788,7 +5791,20 @@ function megjelenitAjanlatOsszefoglalo(a) {
   const teteles = md.value === 'igen';
   for (const g of document.querySelectorAll('[data-ao-mod]')) g.setAttribute('aria-pressed', String((g.dataset.aoMod === 'teteles') === teteles));
   kiir('ao-mod-leiras', `Munkadíj: ${md.selectedOptions[0]?.textContent.toLowerCase() ?? ''} · anyag: ${an.selectedOptions[0]?.textContent.toLowerCase() ?? ''}`);
+  aoAamFrissites();
   kiir('ao-forma-leiras', teteles ? 'Részletes: a munkadíj tételesen, az anyag részletes listával.' : 'Csomagáras: a munkadíj ütemenként összesítve, anyaglista nélkül.');
+}
+// Az ajánlat lépésben: ha ezzel a munkával idén átlépnéd az AAM-határt (vagy már át is lépted), szól.
+function aoAamFrissites() {
+  const hol = $('ao-aam');
+  if (!hol) return;
+  const a = aamMost();
+  const kalk = a && allapot.munkadij ? aktAjanlat() : null;
+  const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId);
+  const ez = kalk && !(r && elfogadott(r.allapot)) ? Math.round(kalk.vegosszeg || 0) : 0; // az elfogadott már benne van a várhatóban
+  const ossz = a ? a.teny + a.varhato + ez : 0;
+  hol.hidden = !a || ossz <= a.hatar;
+  if (!hol.hidden) hol.textContent = `⚠ AAM-határ: ezzel a munkával idén ${rovidM(ossz)} lenne a bevételed (határ: ${rovidM(a.hatar)}). Ha átléped, ÁFA-t kell felszámítanod – egyeztess a könyvelőddel, mielőtt elküldöd.`;
 }
 function aoPmnFrissites(b) {
   const d = olvasAdatok();
@@ -6021,6 +6037,120 @@ const tarsBeallitas = () => {
   return t?.tarsNev ? { sajatNev: 'Én', anyagSzazalek: 0, munkaSzazalek: 40, ...t } : null;
 };
 const profilNezet = () => { const t = tarsBeallitas(); const p = betoltMentett(PROFIL_KULCS); return t && ['en', 'tars'].includes(p) ? p : 'kozos'; };
+// ---- Alanyi adómentesség (AAM) figyelése és a társ kifizetései ----
+const aamBeallitas = () => ({ ki: true, hatar: '', ...(betoltMentett(AAM_KULCS) ?? {}) });
+const aamMost = (ev = maISO().slice(0, 4)) => {
+  const b = aamBeallitas();
+  return b.ki === false ? null : aamAllas(allapot.ajanlatok, allapot.bevetelek, ev, maISO(), Number(b.hatar) || aamHatarAlap(ev));
+};
+const tarsKifizetesek = () => { const l = betoltMentett(TARS_KIFIZETES_KULCS); return Array.isArray(l) ? l : []; };
+const tarsElszamolasMost = () => tarsElszamolas(allapot.ajanlatok, tarsKifizetesek(), tarsBeallitas(), maISO());
+const AAM_SZOVEG = {
+  rendben: 'A teljesült munkák végösszege és a kézi bevételek alapján.',
+  figyelj: 'Közelítesz az értékhatárhoz. Ha átléped, az átlépést okozó munkától ÁFA-t kell felszámítanod – egyeztess a könyvelőddel.',
+  kozel: 'Nagyon közel vagy az értékhatárhoz. Újabb munka előtt egyeztess a könyvelőddel (ÁFA-kötelezettség, árazás).',
+  varhatoan: 'Az elfogadott munkákkal együtt idén várhatóan átléped az értékhatárt. Egyeztess a könyvelőddel, mielőtt újabb munkát vállalsz.',
+  tullepve: 'Átlépted az értékhatárt: ÁFA-fizetési kötelezettség keletkezhetett. Mielőbb egyeztess a könyvelőddel.',
+};
+const rovidM = (x) => (Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(1).replace('.', ',').replace(/,0$/, '')}M Ft` : penzRovid(x));
+
+function aamKartyaHtml(ev) {
+  const a = aamMost(ev);
+  if (!a) return '';
+  const pct = (v) => `${Math.min(100, Math.max(0, (v / a.hatar) * 100)).toFixed(1)}%`;
+  return `<section class="kartya pa-aam aam-${a.szint}" aria-labelledby="pa-aam-cim">
+    <div class="pa-kartya-fej"><h2 id="pa-aam-cim">Alanyi adómentesség · ${escape(a.ev)}</h2>
+      <button type="button" class="link-gomb" data-aam-beallit aria-label="Az értékhatár beállítása">Határ ✎</button></div>
+    <div class="aam-sav" role="img" aria-label="${escape(`${penz(a.teny)} a ${penz(a.hatar)} értékhatárból (${Math.round(a.szazalek)}%)${a.varhato ? `, várható még ${penz(a.varhato)}` : ''}`)}">
+      <span class="aam-teny" style="width:${pct(a.teny)}"></span>${a.varhato ? `<span class="aam-varhato" style="width:${pct(Math.min(a.varhato, Math.max(0, a.hatar - a.teny)))}"></span>` : ''}</div>
+    <div class="aam-szamok"><span><b>${escape(rovidM(a.teny))}</b> / ${escape(rovidM(a.hatar))} · ${Math.round(a.szazalek)}%</span>
+      <span>${a.maradek > 0 ? `Még <b>${escape(rovidM(a.maradek))}</b> fér bele` : `<b>${escape(rovidM(-a.maradek))}</b> a határ felett`}</span></div>
+    ${a.varhato ? `<p class="megj aam-varhato-sor">Elfogadott, idén teljesülő munkák: +${escape(rovidM(a.varhato))}</p>` : ''}
+    <p class="megj">${escape(AAM_SZOVEG[a.szint])} <span class="muted">Becslés – a pontos számítást a könyvelőd végzi.</span></p>
+  </section>`;
+}
+
+function aamAblak() {
+  const b = aamBeallitas();
+  const ev = maISO().slice(0, 4);
+  szerkesztoAblak({
+    cim: 'Alanyi adómentesség',
+    leiras: `Az éves bevételed (a teljesült munkák végösszege és a kézi bevételek) az értékhatárhoz képest. ${ev}-ben a törvényi határ ${penz(aamHatarAlap(ev))}.`,
+    torzs: `<label class="check"><input type="checkbox" name="ki"${b.ki !== false ? ' checked' : ''}><span>Alanyi adómentes vagyok – figyelje az app az értékhatárt</span></label>
+      <label class="mezo"><span>Értékhatár (Ft) – üresen a törvényi határ</span><input name="hatar" ${FT_MEZO} placeholder="${ft.format(aamHatarAlap(ev))}" value="${b.hatar ? ft.format(b.hatar) : ''}"></label>`,
+    mentes: (urlap) => {
+      const h = Math.round(ftSzam(urlap.elements.hatar.value) || 0);
+      ment(AAM_KULCS, { ki: urlap.elements.ki.checked, hatar: h > 0 ? h : '' });
+      megjelenitAjanlatok();
+      return true;
+    },
+  });
+}
+
+// Kifizetés a társnak: összeg, dátum, és (ha egy munkához tartozik) melyik munka. id: meglévő szerkesztése.
+function tarsKifizetesAblak(id = null, ajanlatId = '') {
+  const t = tarsBeallitas();
+  if (!t) return;
+  const lista = tarsKifizetesek();
+  const k = id ? lista.find((x) => x.id === id) : null;
+  const e = tarsElszamolasMost();
+  const munkaId = k?.ajanlatId ?? ajanlatId;
+  const munka = e.munkak.find((m) => m.id === munkaId);
+  const alap = k ? k.osszeg : munka ? munka.hatra : Math.max(0, e.fizetendo);
+  const valaszthato = e.munkak.filter((m) => m.hatra > 0 || m.id === munkaId).reverse();
+  const nev = (mid) => { const r = allapot.ajanlatok.find((x) => x.id === mid); return r ? ajanlatCimke(r) : 'Munka'; };
+  szerkesztoAblak({
+    cim: k ? `Kifizetés – ${t.tarsNev}` : `Kifizetés ${t.tarsNev} részére`,
+    leiras: `Még fizetendő összesen: ${penz(Math.max(0, e.fizetendo))}.`,
+    torzs: `<label class="mezo"><span>Összeg (Ft)</span><input name="osszeg" ${FT_MEZO} required value="${alap ? ft.format(alap) : ''}"></label>
+      <label class="mezo"><span>Dátum</span><input name="datum" type="date" required value="${escape(k?.datum || maISO())}"></label>
+      <label class="mezo"><span>Melyik munkáért?</span><select name="ajanlatId"><option value="">Nem kötöm munkához (a legrégebbi nyitottakra számít)</option>
+        ${valaszthato.map((m) => `<option value="${m.id}"${m.id === munkaId ? ' selected' : ''}>${escape(nev(m.id))} · ${escape(penz(m.hatra || m.resz))}</option>`).join('')}</select></label>
+      <label class="mezo"><span>Megjegyzés (nem kötelező)</span><input name="megj" value="${escape(k?.megj ?? '')}" placeholder="Pl. készpénz, utalás"></label>`,
+    mentes: (urlap) => {
+      const osszeg = Math.round(ftSzam(urlap.elements.osszeg.value) || 0);
+      if (osszeg <= 0) { urlap.elements.osszeg.setCustomValidity('Adj meg összeget.'); urlap.elements.osszeg.reportValidity(); return false; }
+      const uj = { id: k?.id ?? `tk${Date.now().toString(36)}`, datum: urlap.elements.datum.value || maISO(), osszeg,
+        ajanlatId: urlap.elements.ajanlatId.value || '', megj: urlap.elements.megj.value.trim() };
+      ment(TARS_KIFIZETES_KULCS, k ? lista.map((x) => (x.id === k.id ? uj : x)) : [...lista, uj]);
+      megjelenitAjanlatok();
+      uzenetToast(`Rögzítve: ${penz(osszeg)} – ${t.tarsNev}`);
+      return true;
+    },
+    torles: k ? { felirat: 'Törlés', kerdes: 'Törlöd ezt a kifizetést?', vegrehajt: () => {
+      ment(TARS_KIFIZETES_KULCS, tarsKifizetesek().filter((x) => x.id !== k.id));
+      megjelenitAjanlatok();
+    } } : null,
+  });
+}
+
+function tarsKartyaHtml() {
+  const t = tarsBeallitas();
+  const e = t && tarsElszamolasMost();
+  if (!e) return '';
+  const nev = (mid) => { const r = allapot.ajanlatok.find((x) => x.id === mid); return r ? ajanlatCimke(r) : 'Munka'; };
+  const nyitott = e.munkak.filter((m) => m.hatra > 0).reverse();
+  const kif = [...tarsKifizetesek()].sort((x, y) => String(y.datum).localeCompare(String(x.datum)));
+  return `<section class="kartya pa-tarsszamla" aria-labelledby="pa-tarsszamla-cim">
+    <div class="pa-kartya-fej"><h2 id="pa-tarsszamla-cim">${escape(t.tarsNev)} elszámolás</h2><span class="muted">összesen</span></div>
+    <div class="ts-szamok">
+      <div><span>Jár neki</span><b>${escape(penzRovid(e.jar))}</b></div>
+      <div><span>Kifizetve</span><b>${escape(penzRovid(e.kifizetve))}</b></div>
+      <div class="ts-fo${e.fizetendo < 0 ? ' tobb' : ''}"><span>${e.fizetendo < 0 ? 'Többet fizettél' : 'Még fizetendő'}</span><b>${escape(penzRovid(Math.abs(e.fizetendo)))}</b></div>
+    </div>
+    ${e.varhato ? `<p class="megj">Folyamatban lévő munkákból még várható: <b class="tars-szin">${escape(penz(e.varhato))}</b></p>` : ''}
+    ${nyitott.length ? `<ul class="ts-lista">${nyitott.slice(0, 5).map((m) => `<li><button type="button" class="ts-munka" data-tars-kifizet="${m.id}">
+        <span><b>${escape(nev(m.id))}</b><small class="muted">${escape(datumRovid(m.datum))}${m.kifizetve ? ` · ebből kifizetve ${escape(penz(m.kifizetve))}` : ''}</small></span>
+        <span class="ts-hatra">${escape(penz(m.hatra))}<small>Kifizetem ›</small></span></button></li>`).join('')}</ul>
+      ${nyitott.length > 5 ? `<p class="megj">+ még ${nyitott.length - 5} munka</p>` : ''}` : e.jar ? '<p class="megj ts-rendben">✓ Minden teljesült munka része ki van fizetve.</p>' : ''}
+    <button type="button" class="kicsi ts-uj" data-tars-kifizet="">+ Kifizetés rögzítése</button>
+    ${kif.length ? lenyilo('tars-kifizetesek', `Kifizetések (${kif.length})`, penz(e.kifizetve), `<ul class="bevetel-lista">${kif.map((k) => `<li class="bevetel-tetel">
+        <button type="button" class="bevetel-nev" data-tars-kifizetes-szerk="${k.id}"><span>${escape(k.ajanlatId ? nev(k.ajanlatId) : k.megj || 'Kifizetés')}</span>
+          <span class="muted">${escape(datumRovid(k.datum))}${k.ajanlatId && k.megj ? ` · ${escape(k.megj)}` : ''}</span></button>
+        <span class="bevetel-osszeg tars-szin">${escape(penz(k.osszeg))}</span></li>`).join('')}</ul>`) : ''}
+  </section>`;
+}
+
 // Egy ajánlat profitja a társ kifizetése után: ami neked marad (a társ nézetében a társ része). Társ nélkül a teljes profit.
 function sajatProfit(r) {
   const vo = valosOsszeg(r);
@@ -6959,7 +7089,11 @@ function kezdoBento(ma) {
       ${hk.db ? `<button type="button" class="gyp-honap" data-kezdo-ugras="bevetel"><span>${escape(honapNev)} · kézi tételek</span>
         <span>${hk.be ? `<b class="gyp-plusz">+${ft.format(hk.be)}</b>` : ''}${hk.be && hk.ki ? ' · ' : ''}${hk.ki ? `<b class="gyp-minusz">−${ft.format(hk.ki)}</b>` : ''} Ft ›</span></button>` : ''}
     </section>`;
-  hol.innerHTML = `${hero}<div class="bento-sor bento-sor-egy">${sor2}</div><div class="bento-sor">${sor3}</div>${sor4}`;
+  const aam = aamMost();
+  const aamSav = aam && aam.szint !== 'rendben' ? `<button type="button" class="aam-figyelo aam-${aam.szint}" data-kezdo-ugras="bevetel">
+      <span class="aam-f-cim">${aam.szint === 'tullepve' ? 'AAM-határ átlépve' : aam.szint === 'varhatoan' ? 'AAM-határ: idén várhatóan átléped' : 'AAM-határ közel'}</span>
+      <span class="aam-f-al">${escape(rovidM(aam.teny))} / ${escape(rovidM(aam.hatar))} (${Math.round(aam.szazalek)}%)${aam.maradek > 0 ? ` · még ${escape(rovidM(aam.maradek))} fér bele` : ''} ›</span></button>` : '';
+  hol.innerHTML = `${hero}<div class="bento-sor bento-sor-egy">${sor2}</div>${aamSav}<div class="bento-sor">${sor3}</div>${sor4}`;
 }
 
 // Gyors bevétel / kiadás: az összeg az első mező (számbillentyűzet), egy koppintásos kategóriák, megnevezés és dátum.
@@ -7524,7 +7658,7 @@ function penzAttekintes(b, profilok = '') {
     <div class="pa-jelmagyarazat">${reszek.map(([n, v, sz]) => `<span><i class="pa-pont ${sz}"></i>${escape(n)} (${Math.round(szaz(v))}%) · ${escape(penz(v))}</span>`).join('')}</div>
     ${profilok}
   </section>`;
-  hol.innerHTML = csempek + grafikon + elosztas;
+  hol.innerHTML = csempek + grafikon + elosztas + tarsKartyaHtml() + aamKartyaHtml(ip === 'mind' ? ma.slice(0, 4) : ip.slice(0, 4));
 }
 
 // A Pénz időszaka: hónapnál az adott év összesítőjéből a hónap sora (a számítás ugyanaz, csak szűkítve).
@@ -7902,7 +8036,11 @@ function megjelenitAdatlap() {
         const o = profitOsztas(vo, t, ta);
         if (!o.tars) return '';
         const sz = ta !== '' && Number.isFinite(Number(ta)) ? Number(ta) : Number(t.munkaSzazalek) || 0;
-        return `<div class="adatlap-sor adatlap-tars"><span>${escape(t.tarsNev)} része <small>${String(sz).replace('.', ',')}% munkadíj</small></span><b>${penz(o.tars)}</b></div>
+        const em = teljesult(r, maISO()) ? tarsElszamolasMost()?.munkak.find((m) => m.id === r.id) : null;
+        const kifSor = !em ? '' : em.hatra > 0
+          ? `<div class="adatlap-sor adatlap-tars-kif"><span>${em.kifizetve ? `Kifizetve ${penz(em.kifizetve)}, még ${penz(em.hatra)}` : 'Még nincs kifizetve'}</span><button type="button" class="kicsi" data-tars-kifizet="${r.id}">Kifizetem</button></div>`
+          : '<div class="adatlap-sor adatlap-tars-kif"><span class="ok-szoveg">✓ Kifizetve</span></div>';
+        return `<div class="adatlap-sor adatlap-tars"><span>${escape(t.tarsNev)} része <small>${String(sz).replace('.', ',')}% munkadíj</small></span><b>${penz(o.tars)}</b></div>${kifSor}
           <div class="adatlap-sor adatlap-kozos"><span>Közös profit <small>a kifizetés előtt</small></span><b>${penz(o.en + o.tars)}</b></div>`; })()}
       ${pmn !== null ? sor('Profit / munkanap', penz(pmn)) : ''}
       ${sor('Kelte', r.datum ? escape(datumRovid(r.datum)) : '')}
@@ -7986,6 +8124,11 @@ function ajanlatEsemenyek() {
     if (ev.target.closest('[data-sablonok]')) { sablonAblak(); return; }
     if (ev.target.closest('[data-regi-uj]')) { regiAjanlatSzerkeszto(); return; }
     if (ev.target.closest('[data-tars-beallitas]')) { tarsAblak(); return; }
+    if (ev.target.closest('[data-aam-beallit]')) { aamAblak(); return; }
+    const tkif = ev.target.closest('[data-tars-kifizet]');
+    if (tkif) { tarsKifizetesAblak(null, tkif.dataset.tarsKifizet); return; }
+    const tkSz = ev.target.closest('[data-tars-kifizetes-szerk]');
+    if (tkSz) { tarsKifizetesAblak(tkSz.dataset.tarsKifizetesSzerk); return; }
     if (ev.target.closest('[data-cel-uj]')) { celAblak(); return; }
     const celHavi = ev.target.closest('[data-cel-havi]');
     if (celHavi) { celAblak(celHavi.dataset.celHavi || null, { osszeg: ALAP_HAVI_CEL }); return; }
@@ -8151,7 +8294,7 @@ function mentesVisszaallitas(mentes) {
   const kulcsok = { bovitesek: BOVITES_KULCS, sajatMunkak: SAJAT_MUNKA_KULCS, konyvtarFelulirasok: KONYVTAR_FELULIR_KULCS, munkadijFelulirasok: MUNKADIJ_FELULIR_KULCS,
     gerincAnyag: GERINC_ANYAG_KULCS, sajatKiallasok: SAJAT_KIALLAS_KULCS, kiallasNevek: KIALLAS_NEV_KULCS, kiallasArak: KIALLAS_AR_KULCS, armemoria: ARMEMORIA_KULCS,
     rejtett: REJTETT_KULCS, bevetelek: BEVETEL_KULCS, sablonok: SABLON_KULCS, tars: TARS_KULCS, celok: CEL_KULCS, feladatok: FELADAT_KULCS, tartozasok: TARTOZAS_KULCS, modulok: MODUL_KULCS, szakaszNevek: SZAKASZ_NEV_KULCS,
-    sajatCsoportok: SAJAT_CSOPORT_KULCS, rejtettSzakaszok: REJTETT_SZAKASZ_KULCS };
+    sajatCsoportok: SAJAT_CSOPORT_KULCS, rejtettSzakaszok: REJTETT_SZAKASZ_KULCS, tarsKifizetesek: TARS_KIFIZETES_KULCS, aam: AAM_KULCS };
   for (const [nev, kulcs] of Object.entries(kulcsok)) if (b[nev] !== undefined && b[nev] !== null) irasok.push([kulcs, b[nev]]);
   if (b.vallalkozo && typeof b.vallalkozo === 'object') { const a = olvasAdatok(); irasok.push([ADATOK_KULCS, { ...a, vallalkozo: { ...a.vallalkozo, ...b.vallalkozo } }]); }
   if (!mentes.ajanlatok.some((r) => r.id === allapot.aktualisId)) irasok.push([AKTUALIS_KULCS, null]);
@@ -8164,7 +8307,7 @@ function mentesTartalom() {
   if (allapot.aktualisId) { const r = allapot.ajanlatok.find((x) => x.id === allapot.aktualisId); if (r) rekordFrissites(r); }
   return exportAdat(allapot.ajanlatok, { vallalkozo: olvasAdatok().vallalkozo, bovitesek: allapot.bovitesek, sajatMunkak: allapot.sajatMunkak, konyvtarFelulirasok: allapot.konyvtarFelulirasok,
       munkadijFelulirasok: allapot.munkadijFelulirasok, gerincAnyag: allapot.gerincAnyag, sajatKiallasok: allapot.sajatKiallasok, kiallasNevek: allapot.kiallasNevek, kiallasArak: allapot.kiallasArak, armemoria: allapot.armemoria, rejtett: allapot.rejtett, bevetelek: allapot.bevetelek, sablonok: sablonok(), tars: betoltMentett(TARS_KULCS), celok: celok(), feladatok: feladatok(), tartozasok: tartozasok(), modulok: modulBeallitas(), szakaszNevek: szakaszNevek(),
-    sajatCsoportok: sajatCsoportok(), rejtettSzakaszok: rejtettSzakaszok() });
+    sajatCsoportok: sajatCsoportok(), rejtettSzakaszok: rejtettSzakaszok(), tarsKifizetesek: tarsKifizetesek(), aam: betoltMentett(AAM_KULCS) });
 }
 
 // Biztonsági mentés visszatöltése (fájlból vagy a Google Drive-ról): az ajánlatok összefésülve, a beállítások
@@ -8203,6 +8346,13 @@ function mentesBetoltese(szoveg) {
   ment(REJTETT_KULCS, allapot.rejtett);
   for (const k of r.beallitasok.bevetelek ?? []) if (k?.id && !allapot.bevetelek.some((x) => x.id === k.id)) allapot.bevetelek.push(k);
   if (r.beallitasok.tars?.tarsNev && !tarsBeallitas()) ment(TARS_KULCS, r.beallitasok.tars);
+  // a társ kifizetései összefésülve (azonosító szerint), az AAM-beállítás csak ha itt még nincs
+  if (Array.isArray(r.beallitasok.tarsKifizetesek)) {
+    const l = tarsKifizetesek();
+    const uj = r.beallitasok.tarsKifizetesek.filter((k) => k?.id && Number(k.osszeg) > 0 && !l.some((x) => x.id === k.id));
+    if (uj.length) ment(TARS_KIFIZETES_KULCS, [...l, ...uj]);
+  }
+  if (r.beallitasok.aam && typeof r.beallitasok.aam === 'object' && !betoltMentett(AAM_KULCS)) ment(AAM_KULCS, r.beallitasok.aam);
   if (Array.isArray(r.beallitasok.celok) && !celok().length) ment(CEL_KULCS, r.beallitasok.celok);
   if (Array.isArray(r.beallitasok.feladatok) && !feladatok().length) ment(FELADAT_KULCS, r.beallitasok.feladatok);
   if (r.beallitasok.modulok && typeof r.beallitasok.modulok === 'object' && !betoltMentett(MODUL_KULCS)) ment(MODUL_KULCS, r.beallitasok.modulok);

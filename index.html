@@ -188,6 +188,44 @@
     html:not(.uveg) .adatlap-tars b { color: #7c3aed; }
     .adatlap-kozos span small { opacity: .7; font-size: .78em; margin-left: 4px; }
     .adatlap-kozos b { color: var(--muted); font-weight: 600; }
+    .adatlap-tars-kif { padding-top: 0; }
+    .adatlap-tars-kif > span { font-size: .84rem; }
+    .adatlap-tars-kif .kicsi { min-height: 36px; padding: 4px 14px; }
+    /* AAM (alanyi adómentesség) figyelő: Pénz kártya, Kezdőlap sáv, ajánlat-figyelmeztetés */
+    .aam-sav { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--line); margin: 12px 0 8px; }
+    .aam-teny { background: linear-gradient(90deg, #059669, #34D399); }
+    .aam-figyelj .aam-teny, .aam-kozel .aam-teny { background: linear-gradient(90deg, #D97706, #FBBF24); }
+    .aam-varhatoan .aam-teny, .aam-tullepve .aam-teny { background: linear-gradient(90deg, #DC2626, #F87171); }
+    .aam-varhato { background: repeating-linear-gradient(135deg, rgba(148,163,184,.55) 0 6px, rgba(148,163,184,.25) 6px 12px); }
+    .aam-szamok { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .88rem; color: var(--muted); }
+    .aam-szamok b { color: var(--text); }
+    .pa-aam .megj { margin: 8px 0 0; }
+    .aam-figyelo { display: grid; gap: 2px; width: 100%; text-align: left; margin: 0 0 12px; padding: 12px 16px; border-radius: 18px; border: 1px solid rgba(245,158,11,.45); background: rgba(245,158,11,.12); color: inherit; font: inherit; cursor: pointer; }
+    .aam-figyelo.aam-varhatoan, .aam-figyelo.aam-tullepve { border-color: rgba(239,68,68,.5); background: rgba(239,68,68,.12); }
+    .aam-f-cim { font-weight: 700; color: #F59E0B; }
+    .aam-varhatoan .aam-f-cim, .aam-tullepve .aam-f-cim { color: #EF4444; }
+    html:not(.uveg) .aam-f-cim { color: #B45309; }
+    html:not(.uveg) .aam-varhatoan .aam-f-cim, html:not(.uveg) .aam-tullepve .aam-f-cim { color: #B91C1C; }
+    .aam-f-al { font-size: .84rem; color: var(--muted); }
+    .aam-ajanlat-figyelo { margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(239,68,68,.45); background: rgba(239,68,68,.1); font-size: .86rem; line-height: 1.4; }
+    /* a társ elszámolása a Pénz nézetben */
+    .ts-szamok { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .ts-szamok > div { display: grid; gap: 2px; padding: 10px; border-radius: 14px; background: var(--line); }
+    .ts-szamok span { font-size: .74rem; color: var(--muted); }
+    .ts-szamok b { font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .ts-fo b { color: #a78bfa; }
+    html:not(.uveg) .ts-fo b { color: #7c3aed; }
+    .ts-fo.tobb b { color: var(--muted); }
+    .ts-lista { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 6px; }
+    .ts-munka { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .ts-munka > span:first-child { display: grid; min-width: 0; }
+    .ts-munka b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ts-munka small { font-size: .76rem; }
+    .ts-hatra { display: grid; justify-items: end; font-weight: 700; color: #a78bfa; white-space: nowrap; }
+    html:not(.uveg) .ts-hatra { color: #7c3aed; }
+    .ts-hatra small { font-weight: 600; font-size: .74rem; color: var(--muted); }
+    .ts-rendben { color: var(--ok); }
+    .ts-uj { margin-bottom: 6px; }
     .tabla-gorgeto { overflow-x: auto; }
     .bolt-tabla td.legolcsobb { color: var(--ok); font-weight: 700; background: var(--ok-bg); }
     .bolt-tabla th, .bolt-tabla td { white-space: nowrap; }
@@ -2268,7 +2306,7 @@
     .pa-ertek { font-size: clamp(1.08rem, 5.2vw, 1.55rem); font-weight: 800; line-height: 1.15; color: var(--pa-szin); white-space: nowrap; letter-spacing: -.01em; }
     .pa-al { font-size: .74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .pa-kartya-fej { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-    .pa-grafikon h2, .pa-elosztas h2 { margin: 0; font-size: 1.05rem; }
+    .pa-grafikon h2, .pa-elosztas h2, .pa-aam h2, .pa-tarsszamla h2 { margin: 0; font-size: 1.05rem; }
     .pa-kartya-fej .muted { font-size: .85rem; }
     .pa-rajz { position: relative; height: 190px; margin-top: 8px; }
     .pa-racs { position: absolute; inset: 26px 0 26px 0; }
@@ -2842,6 +2880,7 @@
       <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="beallitas" aria-haspopup="dialog">Beállítás ⚙️</button>
       <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="szoveg" aria-haspopup="dialog">Szöveg ✎</button>
     </div>
+    <p class="aam-ajanlat-figyelo" id="ao-aam" role="status" hidden></p>
     <div class="ao-pdf" id="ugyfel-elonezet"></div>
     <!-- az ajánlat formája az előnézet végén is, egy koppintással (ugyanaz a beállítás, mint a Beállítás fiókban) -->
     <div class="ao-forma" id="ao-forma">
@@ -3195,6 +3234,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=7023c2ce06"></script>
+<script type="module" src="dist/app.js?v=dcae32c518"></script>
 </body>
 </html>

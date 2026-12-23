@@ -210,6 +210,38 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Alanyi adómentesség (AAM) figyelése
+
+Az app figyeli, mennyire vagy közel az alanyi adómentesség éves értékhatárához (`src/elszamolas.js`, `aamAllas()`):
+- **Bevétel:** a teljesült munkák végösszege (anyaggal együtt, a teljesítés napja szerint) és a pozitív kézi tételek. A kiadás nem csökkenti.
+- **Várható:** az elfogadott, idén teljesülő munkák.
+- **Értékhatár:** alapból a törvényi határ (2025-ben 18 millió, 2026-tól 20 millió Ft). A Pénz nézet AAM-kártyáján (**Határ ✎**) átírható, és a figyelés kikapcsolható.
+
+Ahol megjelenik:
+- **Pénz:** „Alanyi adómentesség · ÉÉÉÉ” kártya sávval (zöld, 80%-tól sárga, várható vagy tényleges túllépésnél piros) és teendővel.
+- **Kezdőlap:** 80% felett, vagy ha várhatóan átléped, figyelmeztető sáv; koppintásra a Pénz fül nyílik.
+- **Ajánlat lépés:** ha az éppen készülő ajánlattal idén átlépnéd a határt, piros figyelmeztetés az előnézet fölött.
+
+A szám becslés, a pontos számítás a könyvelőé.
+
+## A társ kifizetéseinek követése
+
+A Pénz nézet **„<Társ> elszámolás”** kártyája (`tarsElszamolas()`):
+- **Jár neki:** a társ része az összes teljesült munkából.
+- **Kifizetve:** a rögzített kifizetések összege.
+- **Még fizetendő:** a kettő különbsége, lilával.
+- A folyamatban lévő munkákból várható rész külön sorban látszik.
+
+A még nem kifizetett munkák listában szerepelnek; koppintásra a kifizetés a munka hátralévő összegével előtöltve nyílik meg. A **+ Kifizetés rögzítése** gombbal munkához nem kötött kifizetés is felvehető, ez a legrégebbi nyitott munkákra számít. A kifizetések a lenyíló listában szerkeszthetők és törölhetők.
+
+Az ügyfél-adatlapon a társ része alatt látszik, hogy ki van-e fizetve; ha nincs, ott a **Kifizetem** gomb.
+
+Tárolás:
+- `arajanlat.tars-kifizetesek`: `[{ id, datum, osszeg, ajanlatId?, megj? }]`
+- `arajanlat.aam`: `{ ki, hatar }`
+
+Mindkettő benne van a biztonsági mentésben. Visszatöltéskor a kifizetések azonosító szerint összefésülődnek.
+
 ## Pénz: időszak választása hónapra is
 
 A Pénz nézet jobb felső választójában:
