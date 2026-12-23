@@ -5788,6 +5788,7 @@ function megjelenitAjanlatOsszefoglalo(a) {
   const teteles = md.value === 'igen';
   for (const g of document.querySelectorAll('[data-ao-mod]')) g.setAttribute('aria-pressed', String((g.dataset.aoMod === 'teteles') === teteles));
   kiir('ao-mod-leiras', `Munkadíj: ${md.selectedOptions[0]?.textContent.toLowerCase() ?? ''} · anyag: ${an.selectedOptions[0]?.textContent.toLowerCase() ?? ''}`);
+  kiir('ao-forma-leiras', teteles ? 'Részletes: a munkadíj tételesen, az anyag részletes listával.' : 'Csomagáras: a munkadíj ütemenként összesítve, anyaglista nélkül.');
 }
 function aoPmnFrissites(b) {
   const d = olvasAdatok();

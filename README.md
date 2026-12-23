@@ -210,6 +210,14 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Az ajánlat formája az előnézet végén
+
+Az Ajánlat lépésben az ügyfélajánlat előnézete alatt az **Az ajánlat formája** kapcsolóval egy koppintással vált a két forma között:
+- **Csomagáras:** a munkadíj ütemenként összesítve, anyaglista nélkül, csak a csoportokkal.
+- **Részletes:** a munkadíj tételesen, az anyag részletes listával.
+
+Ugyanez a beállítás a Beállítás ⚙ fiókban is megvan (`data-ao-mod`: `ajanlat.munkadijTetelesen` / `ajanlat.anyagTetelesen`).
+
 ## Projekt fő csoportok hozzáadása és törlése
 
 A Projekt lépés részletes tétellistájában minden fő csoport ceruzájával (nyitott csempén) a csoport átnevezhető és eltávolítható:

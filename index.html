@@ -1418,6 +1418,11 @@
     .ao-mod .szegmens { width: 100%; }
     .ao-mod .szegmens button { flex: 1; }
     .ao-mod .megj { margin: 0; }
+    .ao-forma { display: grid; gap: 6px; margin: 14px 0 8px; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+    .ao-forma-cim { font-weight: 700; font-size: .92rem; }
+    .ao-forma .szegmens { display: flex; width: 100%; }
+    .ao-forma .szegmens button { flex: 1; min-height: 46px; font-weight: 700; }
+    .ao-forma .megj { margin: 0; font-size: .8rem; }
     /* ---- 4. fázis: Pakolólista ---- */
     /* a szerszámok és az anyag egy görgethető részben, két alcímmel */
     /* Szerszámok: a még be nem pakolt figyelmeztető (borostyán), a bepakolt zöld; a választóban a felvett kék */
@@ -2823,6 +2828,12 @@
       <button type="button" class="ao-gyors-gomb" data-ao-fiok-nyit="szoveg" aria-haspopup="dialog">Szöveg ✎</button>
     </div>
     <div class="ao-pdf" id="ugyfel-elonezet"></div>
+    <!-- az ajánlat formája az előnézet végén is, egy koppintással (ugyanaz a beállítás, mint a Beállítás fiókban) -->
+    <div class="ao-forma" id="ao-forma">
+      <span class="ao-forma-cim">Az ajánlat formája</span>
+      <div class="szegmens" role="group" aria-label="Az ajánlat formája"><button type="button" data-ao-mod="csomag" aria-pressed="false">Csomagáras</button><button type="button" data-ao-mod="teteles" aria-pressed="false">Részletes</button></div>
+      <p class="megj megj-marad ao-forma-leiras" id="ao-forma-leiras"></p>
+    </div>
     <button type="button" id="ajanlat-kesz" data-ikon="level" hidden>Kész: PDF és küldés</button>
 
     <!-- Belső 🔒: profit, árrés, munkanap – csak neked -->
@@ -2861,7 +2872,7 @@
         <section class="kartya szakasz racs-szeles" data-szakasz="ugyfelajanlat" data-mindig-nyitva>
           <h2 data-ikon="dokumentum">Ügyfélajánlat</h2>
           <div class="ao-mod">
-            <div class="szegmens" role="group" aria-label="Az ajánlat formája"><button type="button" data-ao-mod="csomag" aria-pressed="false">Csomagáras</button><button type="button" data-ao-mod="teteles" aria-pressed="false">Tételes</button></div>
+            <div class="szegmens" role="group" aria-label="Az ajánlat formája"><button type="button" data-ao-mod="csomag" aria-pressed="false">Csomagáras</button><button type="button" data-ao-mod="teteles" aria-pressed="false">Részletes</button></div>
             <p class="megj megj-marad" id="ao-mod-leiras"></p>
           </div>
           <input type="hidden" form="adatok" name="ajanlat.munkaLeiras">
@@ -3169,6 +3180,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=f0b1211a0f"></script>
+<script type="module" src="dist/app.js?v=b2364c9d92"></script>
 </body>
 </html>
