@@ -6927,7 +6927,7 @@ function kezdoBento(ma) {
   const tars = tarsBeallitas();
   const hoKulcs = ma.slice(0, 7);
   const havi = bevetelOsszesites(allapot.ajanlatok, allapot.bevetelek, ma.slice(0, 4), ma, tars).honapok.find((h) => h.honap === hoKulcs)
-    ?? { bevetel: 0, profit: 0, en: 0 };
+    ?? { bevetel: 0, profit: 0, en: 0, tars: 0 };
   const haviProfit = tars ? havi.en : havi.profit;
   const hoNev = new Intl.DateTimeFormat('hu-HU', { month: 'long' }).format(new Date(`${ma}T12:00:00`)).replace(/^./, (x) => x.toUpperCase());
   const rovid = (x) => { const a = Math.abs(x); const t = a >= 1e6 ? `${(a / 1e6).toFixed(1).replace('.', ',')}M` : a >= 1e3 ? `${Math.round(a / 1e3)}e` : String(Math.round(a)); return x < 0 && t !== '0' ? `−${t}` : t; };
@@ -6941,10 +6941,11 @@ function kezdoBento(ma) {
     : `<button type="button" class="bento-csempe bc-fuggo bc-kint" data-kezdo-ugras="tartozasok">
       <span class="bc-fej">${BH_IKON.fuggo}Kintlévőség</span>
       <span class="bc-szam">${escape(rovid(tartozas.nekemTartoznak))} Ft</span><span class="bc-al">${kintDb} ügyfél tartozik</span></button>`;
-  const sor3 = `<button type="button" class="bento-csempe bc-profit" data-kezdo-ugras="bevetel" aria-label="${escape(`${hoNev}: profit ${penz(haviProfit)}, bevétel ${penz(havi.bevetel)} – koppintva a Pénz fül`)}">
+  const sor3 = `<button type="button" class="bento-csempe bc-profit" data-kezdo-ugras="bevetel" aria-label="${escape(`${hoNev}: profit ${penz(haviProfit)}${tars ? `, ${tars.tarsNev} része ${penz(havi.tars)}` : ''}, bevétel ${penz(havi.bevetel)} – koppintva a Pénz fül`)}">
       <span class="bc-fej">${ikon('vegosszeg')}${escape(hoNev)}</span>
       <span class="bc-szam${haviProfit < 0 ? ' minusz' : haviProfit > 0 ? ' plusz' : ''}">${escape(rovid(haviProfit))} Ft</span>
       <span class="bc-al">${tars ? 'saját profit' : 'profit'}</span>
+      ${tars ? `<span class="bc-bev bc-tars">${escape(tars.tarsNev)} <b>${escape(rovid(havi.tars))} Ft</b></span>` : ''}
       <span class="bc-bev">Bevétel <b>${escape(rovid(havi.bevetel))} Ft</b></span></button>
     ${fuggoCsempe}`;
   // 4. sor: gyors bevétel / kiadás (kézi tételek), alatta az e havi kézi tételek összege

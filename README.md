@@ -215,7 +215,7 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 Ha be van állítva a társ (Beállítások → Társ / profitmegosztás), a profit mindenhol a **társ kifizetése után neked maradó rész** (`sajatProfit(r)`; a „Szima” profilnézetben a társ része):
 - **Ajánlatok:** a kártyák profitja, a csoportfejek („3 db · profit …”), a Közelgő idővonal és a Lépni kell kártyák.
 - **Ügyfél-adatlap:** a Profit és a Profit / munkanap sor a saját részed. Alatta a **„<Társ> része · 40% munkadíj”** lila színnel (az ajánlatnál megadott %, üresen az alapbeállítás), majd halványan a **„Közös profit (a kifizetés előtt)”**.
-- **Kezdőlap:** a „várható még” részletezése.
+- **Kezdőlap:** a havi csempén a saját profit alatt lilával „Szima 54e Ft”, és a „várható még” részletezése is a saját részt mutatja.
 
 A **Pénz** nézetben a társ része lila: az Elosztás sávban és jelmagyarázatban, a Zsebben és a Várható csempe alján („Szima: 54e Ft”), és a Havi bontásban.
 

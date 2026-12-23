@@ -1703,6 +1703,10 @@
     .bc-profit .bc-szam.minusz { color: #DC2626; }
     .bc-bev { margin-top: 4px; font-size: .8rem; color: var(--muted); }
     .bc-bev b { color: var(--text); font-weight: 700; }
+    /* a társ része (pl. Szima) a havi csempén: lila, mint a Pénz nézetben és az adatlapon */
+    .bc-bev.bc-tars, .bc-bev.bc-tars b { color: #a78bfa; }
+    html:not(.uveg) .bc-bev.bc-tars, html:not(.uveg) .bc-bev.bc-tars b { color: #7c3aed; }
+    .bc-tars + .bc-bev { margin-top: 0; }
     .bc-iv-doboz { position: relative; display: block; width: 100%; max-width: 150px; margin: 8px auto 0; }
     .bc-iv { display: block; width: 100%; height: auto; }
     .bc-iv-palya { stroke: var(--elem-hover); }
@@ -3191,6 +3195,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=bca3d53ec8"></script>
+<script type="module" src="dist/app.js?v=a25d62a331"></script>
 </body>
 </html>
