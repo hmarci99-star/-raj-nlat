@@ -210,6 +210,14 @@ Arculat: `.claude/skills/ui-design-system/SKILL.md` (Sötét üveg / Glassmorphi
 - A **Világos** (Bento) téma: homokszürke háttér `#F4F1EA`, fehér kártyák, terrakotta `#C85A28`, palakék `#26354D`, égkék, menta.
 - Az üveg témát a `html.uveg` osztály kapcsolja (Sötét üveg, vagy Automatikus + sötét telefon); minden üveg-szabály `@media screen` alatt van.
 
+## Pénz: időszak választása hónapra is
+
+A Pénz nézet jobb felső választójában:
+- fent a gyors választás: **Ez a hónap**, **Előző hónap**, **Összes év**;
+- alatta évenként csoportosítva az **egész év** és mind a **12 hónap** (pl. „2027. január”).
+
+Évnek mindig ott van az aktuális év, és az is, amelyikben adat van.
+
 ## A társ része és a neked maradó profit
 
 Ha be van állítva a társ (Beállítások → Társ / profitmegosztás), a profit mindenhol a **társ kifizetése után neked maradó rész** (`sajatProfit(r)`; a „Szima” profilnézetben a társ része):

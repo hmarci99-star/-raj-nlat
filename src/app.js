@@ -7668,10 +7668,16 @@ function megjelenitAjanlatok() {
   const ip = allapot.penzIdoszak ??= maISO().slice(0, 7);
   const ezHo = maISO().slice(0, 7);
   const elozoHo = (() => { const d = new Date(`${ezHo}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
-  const opciok = [[ezHo, 'Ez a hónap'], [elozoHo, 'Előző hónap'], ...evLista.map((e) => [e, e]), ['mind', 'Összes év']];
-  if (!opciok.some(([v]) => v === ip)) opciok.unshift([ip, honapSzoveg(ip)]);
+  // Időszak: gyors választás (ez / előző hónap, összes év), alatta évenként az egész év és a 12 hónapja
+  const opt = ([v, n]) => `<option value="${v}"${v === ip ? ' selected' : ''}>${escape(n)}</option>`;
+  const evekP = [...new Set([...evLista, ezHo.slice(0, 4), ...(/^\d{4}/.test(ip) ? [ip.slice(0, 4)] : [])])].sort().reverse();
+  // az ez / előző hónap a fenti gyors választásnál van kijelölve, az évek alatt nem (ugyanaz az érték kétszer szerepel)
+  const gyors = [ezHo, elozoHo, 'mind'];
+  const HO_TELJES = ['január', 'február', 'március', 'április', 'május', 'június', 'július', 'augusztus', 'szeptember', 'október', 'november', 'december'];
   $('bevetel-ev').innerHTML = `<label class="ev-valaszto"><span class="lathatatlan">Időszak</span>
-      <select id="penz-idoszak">${opciok.map(([v, n]) => `<option value="${v}"${v === ip ? ' selected' : ''}>${escape(n)}</option>`).join('')}</select>
+      <select id="penz-idoszak">${[[ezHo, 'Ez a hónap'], [elozoHo, 'Előző hónap'], ['mind', 'Összes év']].map(opt).join('')}
+        ${evekP.map((e) => `<optgroup label="${e}">${[[e, `${e} – egész év`], ...Array.from({ length: 12 }, (_, i) => `${e}-${String(i + 1).padStart(2, '0')}`).map((k, i) => [k, `${e}. ${HO_TELJES[i]}`])]
+          .map(([v, n]) => `<option value="${v}"${v === ip && !gyors.includes(v) ? ' selected' : ''}>${escape(n)}</option>`).join('')}</optgroup>`).join('')}</select>
     </label>`;
   // Teendő-központú lista: fent „Lépni kell”, alatta „Rendben · Közelgő” idővonal, legalul a többi ajánlat.
   const kereses = allapot.ajanlatKereses ?? '';
