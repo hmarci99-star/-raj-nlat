@@ -7876,6 +7876,14 @@ function megjelenitAdatlap() {
       <h3>Ajánlat${r.szam ? ` <span class="muted">#${escape(r.szam)}</span>` : ''}</h3>
       ${sor('Végösszeg', penz(vo.vegosszeg ?? 0))}
       ${sor(r.utokalk ? 'Profit (valós)' : 'Profit', penz(profit(vo)), 'ok-szoveg')}
+      ${(() => { // a társ része a munkadíjból (pl. Szima 40%), külön színnel; alatta, ami neked marad
+        const t = tarsBeallitas(); if (!t) return '';
+        const ta = r.adat?.adatok?.ajanlat?.tarsArany ?? '';
+        const o = profitOsztas(vo, t, ta);
+        if (!o.tars) return '';
+        const sz = ta !== '' && Number.isFinite(Number(ta)) ? Number(ta) : Number(t.munkaSzazalek) || 0;
+        return `<div class="adatlap-sor adatlap-tars"><span>${escape(t.tarsNev)} része <small>${String(sz).replace('.', ',')}% munkadíj</small></span><b>${penz(o.tars)}</b></div>
+          ${sor(`${t.sajatNev && t.sajatNev !== 'Én' ? `${t.sajatNev} része` : 'Neked marad'}`, penz(o.en))}`; })()}
       ${pmn !== null ? sor('Profit / munkanap', penz(pmn)) : ''}
       ${sor('Kelte', r.datum ? escape(datumRovid(r.datum)) : '')}
       ${sor('Kivitelezés', ido ? escape(`${napNev(ido.kezd)}${ido.ido ? ` ${ido.ido}` : ''}${ido.napok > 1 ? ` · ${ido.napok} munkanap` : ''}`) : elf ? '<span class="ak-hiany">még nincs megadva</span>' : '')}

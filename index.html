@@ -182,6 +182,10 @@
     .bolt-kartya .actions { margin-top: auto; padding-top: 6px; flex-wrap: nowrap; gap: 6px; }
     .bolt-kartya .actions button:first-child { flex: 1; }
     .ok-szoveg { color: var(--ok); font-weight: 600; }
+    /* a társ része (pl. Szima 40% munkadíj) az adatlapon: lila kiemelés, mindkét témában olvasható */
+    .adatlap-tars span small { opacity: .7; font-size: .78em; margin-left: 4px; }
+    .adatlap-tars b { color: #a78bfa; }
+    html:not(.uveg) .adatlap-tars b { color: #7c3aed; }
     .tabla-gorgeto { overflow-x: auto; }
     .bolt-tabla td.legolcsobb { color: var(--ok); font-weight: 700; background: var(--ok-bg); }
     .bolt-tabla th, .bolt-tabla td { white-space: nowrap; }
@@ -3180,6 +3184,6 @@
   </div>
 </main>
 <div id="nyomtat"></div>
-<script type="module" src="dist/app.js?v=e916eb2c7a"></script>
+<script type="module" src="dist/app.js?v=1a57271a58"></script>
 </body>
 </html>
